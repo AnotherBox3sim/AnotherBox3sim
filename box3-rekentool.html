@@ -1771,6 +1771,21 @@ body.eenvoudig label[data-uitgebreid] {
   display: none;
 }
 
+/* Uitgebreide weergave: de kop van de tabel Invoer per tabblad blijft onder de vaste paginakop staan tijdens het scrollen. */
+body:not(.eenvoudig) .w:has(#vi) {
+  overflow: clip;
+}
+body:not(.eenvoudig) #vi {
+  overflow: visible;
+}
+body:not(.eenvoudig) #vi thead th {
+  position: sticky;
+  top: var(--kophoogte, 140px);
+  z-index: 5;
+  background: var(--nieuw-zacht);
+  box-shadow: 0 1px 0 var(--lijn);
+}
+
 </style>
   </head>
   <body>
@@ -4260,6 +4275,14 @@ function toonTabkeuze() {
   });
 }
 
+// Het vinkje voor een vast gemiddeld rendement hoort alleen bij de gekozen bron: de dataset bij historische data, de verdeling bij normaal of Student-t.
+function vastRendementRelevant(id) {
+  const bron = element("bron").value;
+  if (id === "gemrend") return bron === "historisch" && heeftData();
+  if (id === "gemmu") return bron === "normaal" || bron === "student";
+  return true;
+}
+
 function toonVergelijking() {
   if (!kanRekenen()) {
     element("vi").innerHTML = "";
@@ -4301,7 +4324,7 @@ function toonVergelijking() {
     blok("Invoer", false, true),
     ...GROEPEN.flatMap(([titel, alleIds]) => {
       // In de simpele weergave staan alleen de velden die ook in het invoerformulier zichtbaar zijn.
-      const ids = alleIds.filter(id => !id.startsWith("#") && (!document.body.classList.contains("eenvoudig") || SIMPELE_VELDEN.includes(id)));
+      const ids = alleIds.filter(id => !id.startsWith("#") && (!document.body.classList.contains("eenvoudig") || SIMPELE_VELDEN.includes(id)) && vastRendementRelevant(id));
       return ids.length ? [blok(titel, false, true, true), ...ids.map(id => {
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>
@@ -4475,17 +4498,20 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     const naam = res.naam;
     if (stelsels.has("2029")) {
       const punten = [res.V0, ...res.u.jaren.map(j => j.nieuw.eindTotaal)];
-      lijnen.push({ naam: naam + " (2029)", kleur, streep: "", punten, belasting: res.u.belasting2029 });
-      if (punten.length >= 2) nettoLijnen.push({ naam: naam + " (2029, netto na uitgestelde belasting)", kleur, van: punten[punten.length - 2], bruto: punten[punten.length - 1], naar: res.u.eind2029 - res.u.latent, belasting: res.u.belasting2029 + res.u.latent, i: punten.length - 1 });
+      lijnen.push({ naam: naam + " (2029)", tab: naam, stelsel: "2029-stelsel", kleur, streep: "", punten, belasting: res.u.belasting2029 });
+      if (punten.length >= 2) nettoLijnen.push({ naam: naam + " (2029, netto na uitgestelde belasting)", tab: naam, stelsel: "2029-stelsel netto", kleur, van: punten[punten.length - 2], bruto: punten[punten.length - 1], naar: res.u.eind2029 - res.u.latent, belasting: res.u.belasting2029 + res.u.latent, i: punten.length - 1 });
     }
-    if (stelsels.has("huidig")) lijnen.push({ naam: naam + " (huidig)", kleur, streep: "7 5", punten: [res.V0, ...res.u.jaren.map(j => j.huidig.eindTotaal)], belasting: res.u.belastingHuidig });
-    if (stelsels.has("geen")) lijnen.push({ naam: naam + " (zonder belasting)", kleur, streep: "10 3 2 3", punten: [res.V0, ...res.u.jaren.map(j => j.geen.eindTotaal)], belasting: 0 });
-    if (stelsels.has("vab")) lijnen.push({ naam: naam + " (VAB)", kleur, streep: "1.5 5", punten: [res.V0, ...res.u.jaren.map(j => j.vab.eindTotaal)], belasting: res.u.belastingVab });
+    if (stelsels.has("huidig")) lijnen.push({ naam: naam + " (huidig)", tab: naam, stelsel: "Huidig stelsel", kleur, streep: "7 5", punten: [res.V0, ...res.u.jaren.map(j => j.huidig.eindTotaal)], belasting: res.u.belastingHuidig });
+    if (stelsels.has("geen")) lijnen.push({ naam: naam + " (zonder belasting)", tab: naam, stelsel: "Zonder belasting", kleur, streep: "10 3 2 3", punten: [res.V0, ...res.u.jaren.map(j => j.geen.eindTotaal)], belasting: 0 });
+    if (stelsels.has("vab")) lijnen.push({ naam: naam + " (VAB)", tab: naam, stelsel: "VAB", kleur, streep: "1.5 5", punten: [res.V0, ...res.u.jaren.map(j => j.vab.eindTotaal)], belasting: res.u.belastingVab });
   });
 
   // Simpele weergave: de grafiek wordt op de echte breedte getekend, zodat de cijfers groter blijven dan bij een verkleinde tekening.
   const eenvoudig = ids.grafiek === "grafiek2" && document.body.classList.contains("eenvoudig");
-  const B = eenvoudig ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = eenvoudig ? 380 : 400, links = 74, rechts = eenvoudig ? 228 : 200, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
+  // Bij Vergelijken staat het belastingstelsel achter de eindbedragen en de legenda onder de grafiek toont de tabbladnamen.
+  const metNaam = ids.grafiek === "grafiek";
+  const naamRuimte = metNaam ? Math.max(0, ...[...lijnen, ...nettoLijnen].map(l => l.stelsel.length)) * 7 + 10 : 0;
+  const B = eenvoudig ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = eenvoudig ? 380 : 400, links = 74, rechts = (eenvoudig ? 228 : 200) + naamRuimte, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
   const aantal = Math.max(...lijnen.map(l => l.punten.length - 1));
   const alle = [...lijnen.flatMap(l => l.punten), ...nettoLijnen.map(n => n.naar)];
   const laagste = Math.min(...alle), hoogste = Math.max(...alle);
@@ -4516,8 +4542,8 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   });
   // Eindbedragen rechts naast de grafiek, op de hoogte van het eindpunt; labels die elkaar raken schuiven uit elkaar.
   const eindpunten = [
-    ...lijnen.map(l => ({ kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: `${euro(l.punten[l.punten.length - 1])} (${euro(l.belasting)})`, xEind: x(l.punten.length - 1) })),
-    ...nettoLijnen.map(n => ({ kleur: n.kleur, y: y(n.naar), tekst: `${euro(n.naar)} (${euro(n.belasting)})`, xEind: x(n.i) })),
+    ...lijnen.map(l => ({ kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: `${euro(l.punten[l.punten.length - 1])} (${euro(l.belasting)})${metNaam ? " " + l.stelsel : ""}`, xEind: x(l.punten.length - 1) })),
+    ...nettoLijnen.map(n => ({ kleur: n.kleur, y: y(n.naar), tekst: `${euro(n.naar)} (${euro(n.belasting)})${metNaam ? " " + n.stelsel : ""}`, xEind: x(n.i) })),
   ].sort((a, b) => a.y - b.y);
   const stapLabel = eenvoudig ? 18 : 14, onderkant = H - onder + 4;
   eindpunten.forEach((e, i) => { e.ly = i && e.y < eindpunten[i - 1].ly + stapLabel ? eindpunten[i - 1].ly + stapLabel : e.y; });
@@ -4537,12 +4563,12 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   figuur.onmousemove = e => {
     const vak = figuur.getBoundingClientRect(), kaderVak = kader.getBoundingClientRect();
     const i = Math.max(0, Math.min(aantal, Math.round(((e.clientX - vak.left) / vak.width * B - links) / (B - links - rechts) * aantal)));
+    if (i === aantal) { tip.hidden = true; gids.setAttribute("visibility", "hidden"); return; } // bij het laatste jaar staan de eindbedragen al rechts
     gids.setAttribute("x1", x(i)); gids.setAttribute("x2", x(i)); gids.setAttribute("visibility", "visible");
     tip.innerHTML = `<b>${jaarTekst(i) === "start" ? "Start" : "Eind " + jaarTekst(i)}</b>` + lijnen.filter(l => i < l.punten.length)
       .sort((a, b) => b.punten[i] - a.punten[i])
-      .map(l => `<span><i style="background:${l.kleur}"></i>${veilig(l.naam)}: ${euro(l.punten[i])}</span>${
-        i > 0 ? `<small>t.o.v. vorig jaar ${verandering(l.punten[i], l.punten[i - 1])} · t.o.v. start ${verandering(l.punten[i], l.punten[0])}</small>` : ""}`).join("") +
-      nettoLijnen.filter(n => n.i === i).map(n => `<span><i style="background:${n.kleur}"></i>${veilig(n.naam)}: ${euro(n.naar)}</span><small>t.o.v. bruto ${verandering(n.naar, n.bruto)} · t.o.v. vorig jaar ${verandering(n.naar, n.van)}</small>`).join("");
+      .map(l => `<span><i style="background:${l.kleur}"></i>${veilig(l.naam)}: ${euro(l.punten[i])}</span>`).join("") +
+      nettoLijnen.filter(n => n.i === i).map(n => `<span><i style="background:${n.kleur}"></i>${veilig(n.naam)}: ${euro(n.naar)}</span>`).join("");
     tip.hidden = false;
     const links0 = x(i) / B * vak.width + (vak.left - kaderVak.left);
     tip.style.left = (links0 + tip.offsetWidth + 20 > kaderVak.width ? links0 - tip.offsetWidth - 12 : links0 + 12) + "px";
@@ -4551,9 +4577,14 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   figuur.onmouseleave = () => { tip.hidden = true; gids.setAttribute("visibility", "hidden"); };
 
   legendaPerGrafiek[ids.grafiek] = [...lijnen, ...nettoLijnen].map(l => ({ naam: l.naam, kleur: l.kleur, streep: l.streep === undefined ? "9 4 2 4" : l.streep }));
-  element(ids.legenda).innerHTML = lijnen
-    .map(l => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${l.streep}"/></svg>${veilig(l.naam)}</span>`).join("") +
-    nettoLijnen.map(n => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${n.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 4 2 4"/></svg>${veilig(n.naam)}</span>`).join("");
+  const lijnStijl = l => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${l.streep === undefined ? "9 4 2 4" : l.streep}"/></svg>${veilig(l.naam)}</span>`;
+  if (metNaam) { // legenda: één regel per tabblad, in de kleur van het tabblad; het stelsel staat achter de eindbedragen
+    const perTab = new Map();
+    lijnen.forEach(l => { if (!perTab.has(l.tab)) perTab.set(l.tab, l); });
+    element(ids.legenda).innerHTML = [...perTab.values()].map(l => lijnStijl({ ...l, naam: l.tab, streep: "" })).join("");
+  } else {
+    element(ids.legenda).innerHTML = [...lijnen, ...nettoLijnen].map(lijnStijl).join("");
+  }
 }
 
 // Boxplot per stelsel: de streep in het vak is de mediaan (het getal erboven), het vak loopt van het 25e tot 75e percentiel, de lijnen van het 10e tot 90e.
@@ -5765,6 +5796,14 @@ kies(0);
 if (bron !== "upload") laadChartsCsv();
 
 element("maxBereken").onclick = berekenMaxOnttrekking;
+
+// Hoogte van de vaste paginakop, zodat tabelkoppen er net onder blijven plakken.
+{
+  const kop = document.querySelector(".vastekop");
+  const zet = () => document.documentElement.style.setProperty("--kophoogte", kop.offsetHeight - 1 + "px");
+  zet();
+  if (window.ResizeObserver) new ResizeObserver(zet).observe(kop); else window.addEventListener("resize", zet);
+}
 
 </script>
   </body>

@@ -35,6 +35,14 @@ function toonTabkeuze() {
   });
 }
 
+// Het vinkje voor een vast gemiddeld rendement hoort alleen bij de gekozen bron: de dataset bij historische data, de verdeling bij normaal of Student-t.
+function vastRendementRelevant(id) {
+  const bron = element("bron").value;
+  if (id === "gemrend") return bron === "historisch" && heeftData();
+  if (id === "gemmu") return bron === "normaal" || bron === "student";
+  return true;
+}
+
 function toonVergelijking() {
   if (!kanRekenen()) {
     element("vi").innerHTML = "";
@@ -76,7 +84,7 @@ function toonVergelijking() {
     blok("Invoer", false, true),
     ...GROEPEN.flatMap(([titel, alleIds]) => {
       // In de simpele weergave staan alleen de velden die ook in het invoerformulier zichtbaar zijn.
-      const ids = alleIds.filter(id => !id.startsWith("#") && (!document.body.classList.contains("eenvoudig") || SIMPELE_VELDEN.includes(id)));
+      const ids = alleIds.filter(id => !id.startsWith("#") && (!document.body.classList.contains("eenvoudig") || SIMPELE_VELDEN.includes(id)) && vastRendementRelevant(id));
       return ids.length ? [blok(titel, false, true, true), ...ids.map(id => {
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>

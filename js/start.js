@@ -557,3 +557,11 @@ kies(0);
 if (bron !== "upload") laadChartsCsv();
 
 element("maxBereken").onclick = berekenMaxOnttrekking;
+
+// Hoogte van de vaste paginakop, zodat tabelkoppen er net onder blijven plakken.
+{
+  const kop = document.querySelector(".vastekop");
+  const zet = () => document.documentElement.style.setProperty("--kophoogte", kop.offsetHeight - 1 + "px");
+  zet();
+  if (window.ResizeObserver) new ResizeObserver(zet).observe(kop); else window.addEventListener("resize", zet);
+}

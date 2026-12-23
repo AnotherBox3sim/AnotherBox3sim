@@ -1762,3 +1762,18 @@ body.eenvoudig label[data-uitgebreid] {
 #scenariorij.alleenweergave #tabs {
   display: none;
 }
+
+/* Uitgebreide weergave: de kop van de tabel Invoer per tabblad blijft onder de vaste paginakop staan tijdens het scrollen. */
+body:not(.eenvoudig) .w:has(#vi) {
+  overflow: clip;
+}
+body:not(.eenvoudig) #vi {
+  overflow: visible;
+}
+body:not(.eenvoudig) #vi thead th {
+  position: sticky;
+  top: var(--kophoogte, 140px);
+  z-index: 5;
+  background: var(--nieuw-zacht);
+  box-shadow: 0 1px 0 var(--lijn);
+}
