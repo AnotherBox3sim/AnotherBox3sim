@@ -1764,6 +1764,13 @@ body.eenvoudig label[data-uitgebreid] {
   min-width: 58px;
 }
 
+/* Op het tabblad Vergelijken blijven in de balk alleen de weergaveknoppen over. */
+#scenariorij.alleenweergave #plus,
+#scenariorij.alleenweergave #kopieer,
+#scenariorij.alleenweergave #tabs {
+  display: none;
+}
+
 </style>
   </head>
   <body>
@@ -2926,6 +2933,9 @@ const STELSELS = [["2029", "2029-stelsel"], ["huidig", "Huidig stelsel"], ["vab"
 
 // Weergave van de scenario-tabbladen (geldt voor alle tabbladen): "eenvoudig" of "uitgebreid".
 const WEERGAVEOPSLAG = "box3-weergave";
+// Invoervelden die in de simpele weergave zichtbaar zijn; de invoertabel op het tabblad Vergelijken toont in die weergave alleen deze velden.
+const SIMPELE_VELDEN = ["V0", "S0", "D0", "dy", "rs", "rd", "Km", "ks", "Wm", "wms", "iinf", "st2029", "sthuidig", "stvab", "stgeen",
+  "startjaar", "n", "inf", "reeel", "partner", "uit", "gemrend", "gemmu"];
 const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg (onbelast)", "Stelsels tonen in dit tabblad", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
 const STELSELOPSLAG = "box3-stelsels";
 
@@ -4131,8 +4141,10 @@ function toonTabs() {
     knop.onclick = () => kies(k === 0 ? Math.min(laatsteTabblad, tabbladen.length - 1) : tabbladen.length + k - 1);
   });
   // Tweede rij: de scenario's, alleen zichtbaar bij Scenario's.
-  element("scenariorij").hidden = actief >= tabbladen.length;
-  element("weergaverij").hidden = actief >= tabbladen.length;
+  // Bij Vergelijken blijven alleen de weergaveknoppen (simpel/uitgebreid) over; die bepalen ook de invoertabel daar.
+  element("scenariorij").hidden = actief > tabbladen.length;
+  element("scenariorij").classList.toggle("alleenweergave", actief === tabbladen.length);
+  element("weergaverij").hidden = actief > tabbladen.length;
   const namen = tabbladen.map(t => t.naam);
   element("tabs").innerHTML = namen
     .map((naam, i) => `<button class="${i === actief ? "aan" : ""}"${i < tabbladen.length ? ' draggable="true" title="Dubbelklik om de naam te wijzigen, sleep om de volgorde te wijzigen"' : ""}>${i === actief && i < tabbladen.length && tabbladen.length > 1
@@ -4287,9 +4299,10 @@ function toonVergelijking() {
   const referentie = gekozenStelsels.has("huidig") ? "huidig" : systemen[0][0];
   const rijen = [
     blok("Invoer", false, true),
-    ...GROEPEN.flatMap(([titel, ids]) => [
-      blok(titel, false, true, true),
-      ...ids.filter(id => !id.startsWith("#")).map(id => {
+    ...GROEPEN.flatMap(([titel, alleIds]) => {
+      // In de simpele weergave staan alleen de velden die ook in het invoerformulier zichtbaar zijn.
+      const ids = alleIds.filter(id => !id.startsWith("#") && (!document.body.classList.contains("eenvoudig") || SIMPELE_VELDEN.includes(id)));
+      return ids.length ? [blok(titel, false, true, true), ...ids.map(id => {
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>
             veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")));
@@ -4303,8 +4316,8 @@ function toonVergelijking() {
           const waarde = tab.waarden[id] ?? standaard;
           return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : veilig(waarde);
         }), id);
-      }),
-    ]),
+      })] : [];
+    }),
     blok("Gekozen reeks rendementen", true),
     // Per rij: de waarde per stelsel. Het verschil in procenten is ten opzichte van het huidige stelsel,
     // of van het eerste gekozen stelsel als het huidige stelsel niet is gekozen.
@@ -5442,7 +5455,8 @@ function zetWeergave(weergave, bewaren = true) {
   if (eenvoudig) element("waardevak").open = true;
   document.body.classList.toggle("eenvoudig", eenvoudig);
   if (typeof zetSpreidingKop === "function") zetSpreidingKop();
-  if (typeof uitkomst !== "undefined" && uitkomst && typeof herbereken === "function") herbereken(); // grafieken opnieuw tekenen op de juiste breedte
+  if (!element("verg").hidden && typeof toonVergelijking === "function") toonVergelijking(); // de invoertabel bij Vergelijken volgt de weergave
+  else if (typeof uitkomst !== "undefined" && uitkomst && typeof herbereken === "function") herbereken(); // grafieken opnieuw tekenen op de juiste breedte
   document.querySelectorAll("#weergaverij button").forEach(knop => knop.classList.toggle("aan", knop.dataset.weergave === weergave));
   if (bewaren) { try { localStorage.setItem(WEERGAVEOPSLAG, weergave); } catch (e) { /* alleen in geheugen */ } }
 }
@@ -5701,7 +5715,7 @@ let hoogsteId = Math.max(-1, ...tabbladen.map(t => t.id ?? -1));
 
 tabbladen.forEach(t => { if (t.id == null) t.id = ++hoogsteId; });
 
-// Uitleg bij een vraagtekenicoon: klik om te openen, klik ergens anders of druk op Escape om te sluiten.
+// Uitleg bij een vraagtekenicoon: hover om te openen (of klik om vast te zetten), klik ergens anders of druk op Escape om te sluiten.
 {
   const vak = document.createElement("div");
   vak.className = "tipvak";
@@ -5709,12 +5723,9 @@ tabbladen.forEach(t => { if (t.id == null) t.id = ++hoogsteId; });
   vak.hidden = true;
   document.body.appendChild(vak);
   let open = null;
-  const sluit = () => { vak.hidden = true; open = null; };
-  document.addEventListener("click", gebeurtenis => {
-    const knop = gebeurtenis.target.closest?.("button.vraag");
-    if (!knop) return sluit();
-    gebeurtenis.preventDefault();
-    if (open === knop) return sluit();
+  let vast = false; // vastgezet door een klik: blijft open tot je ergens anders klikt
+  const sluit = () => { vak.hidden = true; open = null; vast = false; };
+  const toon = knop => {
     vak.textContent = knop.dataset.tip;
     vak.hidden = false;
     const r = knop.getBoundingClientRect();
@@ -5723,6 +5734,23 @@ tabbladen.forEach(t => { if (t.id == null) t.id = ++hoogsteId; });
     vak.style.left = Math.max(8, Math.min(window.innerWidth - breedte - 8, r.left + r.width / 2 - breedte / 2)) + "px";
     vak.style.top = r.bottom + 8 + "px";
     open = knop;
+  };
+  // De uitleg verschijnt al als je met de muis boven het vraagteken staat en verdwijnt als je weggaat (tenzij vastgeklikt).
+  document.addEventListener("mouseover", gebeurtenis => {
+    const knop = gebeurtenis.target.closest?.("button.vraag");
+    if (knop && !vast && open !== knop) toon(knop);
+  });
+  document.addEventListener("mouseout", gebeurtenis => {
+    const knop = gebeurtenis.target.closest?.("button.vraag");
+    if (knop && !vast && !knop.contains(gebeurtenis.relatedTarget)) sluit();
+  });
+  document.addEventListener("click", gebeurtenis => {
+    const knop = gebeurtenis.target.closest?.("button.vraag");
+    if (!knop) return sluit();
+    gebeurtenis.preventDefault();
+    if (vast && open === knop) return sluit();
+    toon(knop);
+    vast = true;
   });
   document.addEventListener("keydown", gebeurtenis => { if (gebeurtenis.key === "Escape") sluit(); });
   window.addEventListener("scroll", sluit, { passive: true });

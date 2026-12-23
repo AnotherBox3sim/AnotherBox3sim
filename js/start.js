@@ -247,7 +247,8 @@ function zetWeergave(weergave, bewaren = true) {
   if (eenvoudig) element("waardevak").open = true;
   document.body.classList.toggle("eenvoudig", eenvoudig);
   if (typeof zetSpreidingKop === "function") zetSpreidingKop();
-  if (typeof uitkomst !== "undefined" && uitkomst && typeof herbereken === "function") herbereken(); // grafieken opnieuw tekenen op de juiste breedte
+  if (!element("verg").hidden && typeof toonVergelijking === "function") toonVergelijking(); // de invoertabel bij Vergelijken volgt de weergave
+  else if (typeof uitkomst !== "undefined" && uitkomst && typeof herbereken === "function") herbereken(); // grafieken opnieuw tekenen op de juiste breedte
   document.querySelectorAll("#weergaverij button").forEach(knop => knop.classList.toggle("aan", knop.dataset.weergave === weergave));
   if (bewaren) { try { localStorage.setItem(WEERGAVEOPSLAG, weergave); } catch (e) { /* alleen in geheugen */ } }
 }
@@ -506,7 +507,7 @@ let hoogsteId = Math.max(-1, ...tabbladen.map(t => t.id ?? -1));
 
 tabbladen.forEach(t => { if (t.id == null) t.id = ++hoogsteId; });
 
-// Uitleg bij een vraagtekenicoon: klik om te openen, klik ergens anders of druk op Escape om te sluiten.
+// Uitleg bij een vraagtekenicoon: hover om te openen (of klik om vast te zetten), klik ergens anders of druk op Escape om te sluiten.
 {
   const vak = document.createElement("div");
   vak.className = "tipvak";
@@ -514,12 +515,9 @@ tabbladen.forEach(t => { if (t.id == null) t.id = ++hoogsteId; });
   vak.hidden = true;
   document.body.appendChild(vak);
   let open = null;
-  const sluit = () => { vak.hidden = true; open = null; };
-  document.addEventListener("click", gebeurtenis => {
-    const knop = gebeurtenis.target.closest?.("button.vraag");
-    if (!knop) return sluit();
-    gebeurtenis.preventDefault();
-    if (open === knop) return sluit();
+  let vast = false; // vastgezet door een klik: blijft open tot je ergens anders klikt
+  const sluit = () => { vak.hidden = true; open = null; vast = false; };
+  const toon = knop => {
     vak.textContent = knop.dataset.tip;
     vak.hidden = false;
     const r = knop.getBoundingClientRect();
@@ -528,6 +526,23 @@ tabbladen.forEach(t => { if (t.id == null) t.id = ++hoogsteId; });
     vak.style.left = Math.max(8, Math.min(window.innerWidth - breedte - 8, r.left + r.width / 2 - breedte / 2)) + "px";
     vak.style.top = r.bottom + 8 + "px";
     open = knop;
+  };
+  // De uitleg verschijnt al als je met de muis boven het vraagteken staat en verdwijnt als je weggaat (tenzij vastgeklikt).
+  document.addEventListener("mouseover", gebeurtenis => {
+    const knop = gebeurtenis.target.closest?.("button.vraag");
+    if (knop && !vast && open !== knop) toon(knop);
+  });
+  document.addEventListener("mouseout", gebeurtenis => {
+    const knop = gebeurtenis.target.closest?.("button.vraag");
+    if (knop && !vast && !knop.contains(gebeurtenis.relatedTarget)) sluit();
+  });
+  document.addEventListener("click", gebeurtenis => {
+    const knop = gebeurtenis.target.closest?.("button.vraag");
+    if (!knop) return sluit();
+    gebeurtenis.preventDefault();
+    if (vast && open === knop) return sluit();
+    toon(knop);
+    vast = true;
   });
   document.addEventListener("keydown", gebeurtenis => { if (gebeurtenis.key === "Escape") sluit(); });
   window.addEventListener("scroll", sluit, { passive: true });

@@ -234,6 +234,9 @@ const STELSELS = [["2029", "2029-stelsel"], ["huidig", "Huidig stelsel"], ["vab"
 
 // Weergave van de scenario-tabbladen (geldt voor alle tabbladen): "eenvoudig" of "uitgebreid".
 const WEERGAVEOPSLAG = "box3-weergave";
+// Invoervelden die in de simpele weergave zichtbaar zijn; de invoertabel op het tabblad Vergelijken toont in die weergave alleen deze velden.
+const SIMPELE_VELDEN = ["V0", "S0", "D0", "dy", "rs", "rd", "Km", "ks", "Wm", "wms", "iinf", "st2029", "sthuidig", "stvab", "stgeen",
+  "startjaar", "n", "inf", "reeel", "partner", "uit", "gemrend", "gemmu"];
 const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg (onbelast)", "Stelsels tonen in dit tabblad", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
 const STELSELOPSLAG = "box3-stelsels";
 

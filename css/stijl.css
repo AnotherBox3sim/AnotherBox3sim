@@ -1755,3 +1755,10 @@ body.eenvoudig label[data-uitgebreid] {
 .inlegtabel td.jaarcel input {
   min-width: 58px;
 }
+
+/* Op het tabblad Vergelijken blijven in de balk alleen de weergaveknoppen over. */
+#scenariorij.alleenweergave #plus,
+#scenariorij.alleenweergave #kopieer,
+#scenariorij.alleenweergave #tabs {
+  display: none;
+}

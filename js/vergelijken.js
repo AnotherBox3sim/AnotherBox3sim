@@ -74,9 +74,10 @@ function toonVergelijking() {
   const referentie = gekozenStelsels.has("huidig") ? "huidig" : systemen[0][0];
   const rijen = [
     blok("Invoer", false, true),
-    ...GROEPEN.flatMap(([titel, ids]) => [
-      blok(titel, false, true, true),
-      ...ids.filter(id => !id.startsWith("#")).map(id => {
+    ...GROEPEN.flatMap(([titel, alleIds]) => {
+      // In de simpele weergave staan alleen de velden die ook in het invoerformulier zichtbaar zijn.
+      const ids = alleIds.filter(id => !id.startsWith("#") && (!document.body.classList.contains("eenvoudig") || SIMPELE_VELDEN.includes(id)));
+      return ids.length ? [blok(titel, false, true, true), ...ids.map(id => {
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>
             veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")));
@@ -90,8 +91,8 @@ function toonVergelijking() {
           const waarde = tab.waarden[id] ?? standaard;
           return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : veilig(waarde);
         }), id);
-      }),
-    ]),
+      })] : [];
+    }),
     blok("Gekozen reeks rendementen", true),
     // Per rij: de waarde per stelsel. Het verschil in procenten is ten opzichte van het huidige stelsel,
     // of van het eerste gekozen stelsel als het huidige stelsel niet is gekozen.
