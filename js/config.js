@@ -14,7 +14,7 @@ const VELDEN = [
   ["is", "Inleg start in (jaartal)", 2030],
   ["Km", "Inleg per maand (€, prijspeil startjaar, onbelast)", 0],
   ["ks", "Inleg per maand start in (jaartal)", 2030],
-  ["iinf", "Inleg per jaar en per maand laten meestijgen met inflatie", 1, "checkbox"],
+  ["iinf", "Inleg per jaar en per maand laten meestijgen met inflatie", 0, "checkbox"],
   ["ws", "Onttrekking per jaar start in (jaartal)", 2030],
   ["Wm", "Onttrekking per maand (€, prijspeil startjaar)", 0],
   ["wms", "Onttrekking per maand start in (jaartal)", 2030],
