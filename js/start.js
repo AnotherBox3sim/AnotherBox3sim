@@ -142,7 +142,7 @@ function herstelDividendBlok() {
 // In de simpele weergave staat de keuze voor het (gemiddelde) rendement onder "Belasting en rendement".
 let inlegTabel = null;
 const SIMPELE_TIPS = {
-  Km: "Een vast bedrag dat je elke maand inlegt, in prijzen van het startjaar. Het is onbelast, bijvoorbeeld een maandelijkse storting. Het begint in het startjaar dat je rechts invult.",
+  Km: "Een vast bedrag dat je elke maand inlegt, in prijzen van het startjaar. Het is onbelast, bijvoorbeeld een maandelijkse storting. Het begint in het startjaar dat je rechts invult en stopt vanaf het jaar waarin de onttrekking begint.",
   Wm: "Een vast bedrag dat je elke maand opneemt, in prijzen van het startjaar. Het telt als uitgaven. Het begint in het startjaar dat je rechts invult.",
   iinf: "De inleg per maand stijgt elk jaar mee met de inflatie. De onttrekking per maand stijgt altijd mee met de inflatie."
 };

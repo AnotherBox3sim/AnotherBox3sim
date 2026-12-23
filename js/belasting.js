@@ -269,9 +269,12 @@ function simuleer(p, rendementen) {
     const herbelegDeel = eenmaligPct > 0 ? vandaag.reduce((som, e) => som + (e.pct || 0) * e.herbeleg, 0) / eenmaligPct : 0; // het jaarlijkse percentage wordt niet herbelegd
     const eenm = { pct: eenmaligPct, herbelegVast, herbelegDeel };
     const onttrekking = periodiek + eenmalig;
+    // De periodieke inleg (per jaar en per maand) stopt vanaf het jaar waarin de onttrekking begint; eenmalige inleg blijft staan.
+    const stopInleg = Math.min(p.W0 > 0 || p.Wp > 0 ? p.ws : Infinity, p.Wm > 0 ? p.wms : Infinity);
+    const inlegActief = jaar < stopInleg;
     const inflatieInleg = p.iinf >= 1 ? index : 1; // inleg en inkomsten laten meestijgen met inflatie (naar keuze)
-    const inleg = (jaar >= p.is ? p.I0 * inflatieInleg : 0) + p.eenmaligeInleg.filter(e => e.jaar === jaar).reduce((som, e) => som + e.bedrag, 0); // eenmalige inleg is een vast bedrag, niet geïndexeerd
-    const inkomsten = jaar >= p.ks ? p.Km * 12 * inflatieInleg : 0; // maandbedrag, per jaar twaalf keer
+    const inleg = (inlegActief && jaar >= p.is ? p.I0 * inflatieInleg : 0) + p.eenmaligeInleg.filter(e => e.jaar === jaar).reduce((som, e) => som + e.bedrag, 0); // eenmalige inleg is een vast bedrag, niet geïndexeerd
+    const inkomsten = inlegActief && jaar >= p.ks ? p.Km * 12 * inflatieInleg : 0; // maandbedrag, per jaar twaalf keer
     // Inleg en inkomsten zijn beide geld dat binnenkomt: ze verlagen wat je moet verkopen, of worden belegd als er overschot is.
     const schuldRente = p.D0 * p.rd / 100; // wordt elk jaar uit de portefeuille betaald, de schuld blijft gelijk
     const instroom = inleg + inkomsten - schuldRente;

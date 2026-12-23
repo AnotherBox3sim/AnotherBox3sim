@@ -2728,7 +2728,7 @@ const VELDEN = [
   ["is", "Inleg start in (jaartal)", 2030],
   ["Km", "Inleg per maand (€, prijspeil startjaar, onbelast)", 0],
   ["ks", "Inleg per maand start in (jaartal)", 2030],
-  ["iinf", "Inleg per jaar en per maand laten meestijgen met inflatie", 1, "checkbox"],
+  ["iinf", "Inleg per jaar en per maand laten meestijgen met inflatie", 0, "checkbox"],
   ["ws", "Onttrekking per jaar start in (jaartal)", 2030],
   ["Wm", "Onttrekking per maand (€, prijspeil startjaar)", 0],
   ["wms", "Onttrekking per maand start in (jaartal)", 2030],
@@ -2841,8 +2841,8 @@ const VELDUITLEG = {
   D0: { label: "Schulden bij de start (€)", tip: "De schuld blijft gelijk: er wordt niet afgelost. De rente betaal je elk jaar uit de portefeuille. Het eindvermogen is zonder aftrek van de schuld." },
   rd: { label: "Rente op schulden (% per jaar)", tip: "Aftrekbaar van het rendement in het 2029-stelsel en de VAB. In het huidige stelsel tellen schulden boven de drempel mee in de forfaitaire berekening; de rente telt mee bij het tegenbewijs." },
   dy: { label: "Dividend (% van de waarde)", tip: "Het dividend is een onderdeel van het totaalrendement en komt dus niet bovenop het rendement." },
-  I0: { label: "Inleg per jaar (€)", tip: "Bedrag in prijzen van het startjaar." },
-  Km: { label: "Inleg per maand (€)", tip: "Onbelast bedrag per maand in prijzen van het startjaar, bijvoorbeeld een uitkering of maandelijkse storting. Per jaar is het twaalf keer dit bedrag." },
+  I0: { label: "Inleg per jaar (€)", tip: "Bedrag in prijzen van het startjaar. De inleg stopt vanaf het jaar waarin de onttrekking begint." },
+  Km: { label: "Inleg per maand (€)", tip: "Onbelast bedrag per maand in prijzen van het startjaar, bijvoorbeeld een uitkering of maandelijkse storting. Per jaar is het twaalf keer dit bedrag. De inleg stopt vanaf het jaar waarin de onttrekking begint." },
   iinf: { label: "Inflatie meerekenen", tip: "De inleg per jaar en de inleg per maand stijgen elk jaar mee met de inflatie. Eenmalige inleg blijft een vast bedrag." },
   pens: { label: "Pensioen voor AOW per jaar (€)", tip: "Bruto pensioen zonder de AOW-uitkering, in prijzen van het startjaar. Dit loopt tot de AOW-leeftijd; daarna geldt het pensioen vanaf de AOW-leeftijd. Het telt mee in box 1 en stijgt mee met de inflatie als \"Box 1 inkomen indexeren\" aanstaat." },
   pstart: { label: "Startjaar pensioen voor AOW", tip: "Vanaf dat jaar komt het pensioen voor de AOW-leeftijd bij het box 1 inkomen, tot de AOW-leeftijd. Het stopt niet bij het stopjaar van het andere box 1 inkomen." },
@@ -3548,9 +3548,12 @@ function simuleer(p, rendementen) {
     const herbelegDeel = eenmaligPct > 0 ? vandaag.reduce((som, e) => som + (e.pct || 0) * e.herbeleg, 0) / eenmaligPct : 0; // het jaarlijkse percentage wordt niet herbelegd
     const eenm = { pct: eenmaligPct, herbelegVast, herbelegDeel };
     const onttrekking = periodiek + eenmalig;
+    // De periodieke inleg (per jaar en per maand) stopt vanaf het jaar waarin de onttrekking begint; eenmalige inleg blijft staan.
+    const stopInleg = Math.min(p.W0 > 0 || p.Wp > 0 ? p.ws : Infinity, p.Wm > 0 ? p.wms : Infinity);
+    const inlegActief = jaar < stopInleg;
     const inflatieInleg = p.iinf >= 1 ? index : 1; // inleg en inkomsten laten meestijgen met inflatie (naar keuze)
-    const inleg = (jaar >= p.is ? p.I0 * inflatieInleg : 0) + p.eenmaligeInleg.filter(e => e.jaar === jaar).reduce((som, e) => som + e.bedrag, 0); // eenmalige inleg is een vast bedrag, niet geïndexeerd
-    const inkomsten = jaar >= p.ks ? p.Km * 12 * inflatieInleg : 0; // maandbedrag, per jaar twaalf keer
+    const inleg = (inlegActief && jaar >= p.is ? p.I0 * inflatieInleg : 0) + p.eenmaligeInleg.filter(e => e.jaar === jaar).reduce((som, e) => som + e.bedrag, 0); // eenmalige inleg is een vast bedrag, niet geïndexeerd
+    const inkomsten = inlegActief && jaar >= p.ks ? p.Km * 12 * inflatieInleg : 0; // maandbedrag, per jaar twaalf keer
     // Inleg en inkomsten zijn beide geld dat binnenkomt: ze verlagen wat je moet verkopen, of worden belegd als er overschot is.
     const schuldRente = p.D0 * p.rd / 100; // wordt elk jaar uit de portefeuille betaald, de schuld blijft gelijk
     const instroom = inleg + inkomsten - schuldRente;
@@ -5381,7 +5384,7 @@ function herstelDividendBlok() {
 // In de simpele weergave staat de keuze voor het (gemiddelde) rendement onder "Belasting en rendement".
 let inlegTabel = null;
 const SIMPELE_TIPS = {
-  Km: "Een vast bedrag dat je elke maand inlegt, in prijzen van het startjaar. Het is onbelast, bijvoorbeeld een maandelijkse storting. Het begint in het startjaar dat je rechts invult.",
+  Km: "Een vast bedrag dat je elke maand inlegt, in prijzen van het startjaar. Het is onbelast, bijvoorbeeld een maandelijkse storting. Het begint in het startjaar dat je rechts invult en stopt vanaf het jaar waarin de onttrekking begint.",
   Wm: "Een vast bedrag dat je elke maand opneemt, in prijzen van het startjaar. Het telt als uitgaven. Het begint in het startjaar dat je rechts invult.",
   iinf: "De inleg per maand stijgt elk jaar mee met de inflatie. De onttrekking per maand stijgt altijd mee met de inflatie."
 };

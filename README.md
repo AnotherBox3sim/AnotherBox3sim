@@ -32,7 +32,7 @@ Deze tool is gevibecoded met Claude (van Anthropic): de code is geschreven in ee
 ## Mogelijkheden
 
 - Rekenen per jaar met inflatie (nominaal of reëel), dividend, rente op spaargeld, schulden, kosten (fonds, broker, transactie) en box 1-inkomen met heffingskortingen.
-- Onttrekking per jaar als vast bedrag of als percentage van het vermogen (bijvoorbeeld `30000` of `4%`), een vast bedrag per maand, plus eenmalige onttrekkingen en eenmalige inleg.
+- Onttrekking per jaar als vast bedrag of als percentage van het vermogen (bijvoorbeeld `30000` of `4%`), een vast bedrag per maand, plus eenmalige onttrekkingen en eenmalige inleg. De periodieke inleg stopt vanaf het jaar waarin de onttrekking begint.
 - Tax gain harvesting, fiscaal partner en een eigen tarief en vrijstelling voor het 2029-stelsel per tabblad.
 - Meerdere scenario's in tabbladen, te kopiëren, te hernoemen en te vergelijken.
 - Rendementen uit historische maandcijfers (willekeurige blokken uit de historische data), een vast rendement, of een normale of Student-t-verdeling.
