@@ -1,0 +1,70 @@
+// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+// Gegevens van de tool opslaan in een bestand en weer laden: tabbladen, tarieven, rendementen, historische data en weergave-keuzes.
+// Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
+
+const STAAT_SLEUTELS = [OPSLAG, TARIEFOPSLAG, REEKSOPSLAG, MAANDOPSLAG, KOERSOPSLAG, KOLOMOPSLAG, STELSELOPSLAG];
+const STAAT_NAMEN = {
+  [OPSLAG]: "tabbladen", [TARIEFOPSLAG]: "belastingtarieven", [REEKSOPSLAG]: "rendementen en simulaties",
+  [MAANDOPSLAG]: "historische data", [KOERSOPSLAG]: "koersen na dividenduitkering", [KOLOMOPSLAG]: "kolomkeuze", [STELSELOPSLAG]: "stelselkeuze",
+};
+let ingelezenStaat = null;
+
+function huidigeStaat() {
+  const gegevens = {};
+  STAAT_SLEUTELS.forEach(sleutel => {
+    try {
+      const tekst = localStorage.getItem(sleutel);
+      if (tekst !== null) gegevens[sleutel] = JSON.parse(tekst);
+    } catch (e) { /* onleesbare waarde overslaan */ }
+  });
+  return { programma: "box3-rekentool", versie: 1, opgeslagen: new Date().toISOString(), gegevens };
+}
+
+function downloadStaat() {
+  bewaar(); // de laatste wijzigingen van het open tabblad zitten dan zeker in het bestand
+  const datum = new Date().toISOString().slice(0, 10);
+  downloadBlob(new Blob([JSON.stringify(huidigeStaat(), null, 1)], { type: "application/json" }), `box3-gegevens-${datum}.json`);
+  element("staatStatus").textContent = "Gegevens gedownload.";
+}
+
+// Leest het bestand en controleert het; toegepast wordt pas na een klik op "Gegevens toepassen".
+function leesStaatBestand(bestand) {
+  const status = element("staatStatus"), toepassen = element("staatToepassen");
+  ingelezenStaat = null; toepassen.hidden = true;
+  if (!bestand) return;
+  const lezer = new FileReader();
+  lezer.onload = () => {
+    try {
+      const staat = JSON.parse(lezer.result);
+      if (!staat || staat.programma !== "box3-rekentool" || typeof staat.gegevens !== "object") throw new Error("Dit is geen bestand met opgeslagen gegevens van deze tool.");
+      const tabs = staat.gegevens[OPSLAG];
+      if (tabs !== undefined && (!Array.isArray(tabs) || !tabs.length || tabs.some(t => !t || typeof t.naam !== "string" || typeof t.waarden !== "object"))) throw new Error("De tabbladen in het bestand zijn onleesbaar.");
+      const gegevens = Object.fromEntries(Object.entries(staat.gegevens).filter(([sleutel]) => STAAT_SLEUTELS.includes(sleutel)));
+      if (!Object.keys(gegevens).length) throw new Error("Het bestand bevat geen gegevens om te laden.");
+      ingelezenStaat = gegevens;
+      const delen = Object.keys(gegevens).map(s => STAAT_NAMEN[s] + (s === OPSLAG ? ` (${gegevens[s].length})` : ""));
+      const datum = staat.opgeslagen ? new Date(staat.opgeslagen).toLocaleString("nl-NL") : "onbekende datum";
+      status.textContent = `Bestand van ${datum} met: ${delen.join(", ")}. Klik op "Gegevens toepassen" om je huidige gegevens te vervangen.`;
+      toepassen.hidden = false;
+    } catch (fout) {
+      status.textContent = fout.message.startsWith("Dit is") || fout.message.startsWith("De ") || fout.message.startsWith("Het ") ? fout.message : "Het bestand is geen geldig JSON-bestand.";
+    }
+  };
+  lezer.readAsText(bestand);
+}
+
+function pasStaatToe() {
+  if (!ingelezenStaat) return;
+  try {
+    STAAT_SLEUTELS.forEach(sleutel => localStorage.removeItem(sleutel));
+    Object.entries(ingelezenStaat).forEach(([sleutel, waarde]) => localStorage.setItem(sleutel, JSON.stringify(waarde)));
+  } catch (e) {
+    element("staatStatus").textContent = "De gegevens konden niet in de browser worden opgeslagen.";
+    return;
+  }
+  location.reload(); // alles wordt opnieuw opgebouwd uit de opgeslagen gegevens
+}
+
+element("staatDownload").onclick = downloadStaat;
+element("staatBestand").onchange = gebeurtenis => leesStaatBestand(gebeurtenis.target.files[0]);
+element("staatToepassen").onclick = pasStaatToe;

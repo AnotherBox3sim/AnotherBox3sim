@@ -1,0 +1,266 @@
+// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+const STARTJAAR = Math.max(2027, new Date().getFullYear()); // standaard startjaar: het huidige jaar, minimaal 2027 (instelbaar per tabblad)
+// Standaardwaarden en constanten: invoervelden met standaardwaarden, groepering, sleutels voor localStorage, kleuren, tabnamen en vaste teksten.
+// Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
+
+const VELDEN = [
+  ["V0", "Startvermogen aandelen (€)", 0],
+  ["S0", "Spaargeld bij de start (€, naast het beleggingsvermogen)", 0],
+  ["rs", "Rente op spaargeld (% per jaar, jaarlijks belast)", 2],
+  ["D0", "Schulden bij de start (€, blijven gelijk)", 0],
+  ["rd", "Rente op schulden (% per jaar)", 5],
+  ["W0", "Gewenste totale onttrekking per jaar (€ of % van het vermogen, inclusief dividend)", "", "tekst"],
+  ["I0", "Inleg per jaar (€, prijspeil startjaar)", 0],
+  ["is", "Inleg start in (jaartal)", 2030],
+  ["Km", "Inleg per maand (€, prijspeil startjaar, onbelast)", 0],
+  ["ks", "Inleg per maand start in (jaartal)", 2030],
+  ["iinf", "Inleg per jaar en per maand laten meestijgen met inflatie", 1, "checkbox"],
+  ["ws", "Onttrekking per jaar start in (jaartal)", 2030],
+  ["Wm", "Onttrekking per maand (€, prijspeil startjaar)", 0],
+  ["wms", "Onttrekking per maand start in (jaartal)", 2030],
+  ["ahkaan", "Algemene heffingskorting meerekenen", 0, "checkbox"],
+  ["b1", "Bruto box 1 inkomen per jaar (€)", 0],
+  ["b1inf", "Box 1 inkomen laten meestijgen met inflatie", 1, "checkbox"],
+  ["pens", "Pensioen voor AOW-leeftijd per jaar (€ bruto, prijspeil startjaar)", 0],
+  ["pstart", "Startjaar pensioen voor AOW", 2040],
+  ["pensA", "Pensioen vanaf AOW-leeftijd per jaar (€ bruto, prijspeil startjaar)", 0],
+  ["b1stop", "Box 1 inkomen stopt in (jaartal; dat jaar en later geen inkomen, 0 = loopt door)", 0],
+  ["b1index", "Schijfgrenzen en heffingskorting meestijgen met inflatie", 1, "checkbox"],
+  ["inf", "Inflatie (%)", 2],
+  ["reeel", "Reële waarden tonen (gecorrigeerd voor inflatie)", 0, "checkbox"],
+  ["startjaar", "Startjaar simulatie (jaartal)", STARTJAAR],
+  ["leeftijd", "Leeftijd bij de start", 20],
+  ["aow", "AOW-leeftijd", 69],
+  ["n", "Aantal jaren", 30],
+  ["dy", "Dividend (% van de waarde, onderdeel van het totaalrendement)", 2],
+  ["herbeleg", "Dividend herbeleggen (uit = uitkeren)", 1, "checkbox"],
+  ["spaarEerst", "Onttrekking na dividend eerst uit spaargeld halen", 0, "checkbox"],
+  ["spaarMin", "Minimaal spaargeld dat je overhoudt (€, vast bedrag; hieruit wordt niet onttrokken)", 0],
+  ["fonds", "Fondskosten (% per jaar, uit het rendement betaald)", 0],
+  ["kosten", "Brokerkosten (% van het vermogen per jaar)", 0],
+  ["tk", "Transactiekosten (% van elke aan- en verkoop)", 0],
+  ["aftrek", "Brokerkosten aftrekbaar in het 2029-stelsel", 1, "checkbox"],
+  ["harvest", "Tax gain harvesting in het 2029-stelsel", 0, "checkbox"],
+  ["partner", "Fiscaal partner", 0, "checkbox"],
+  ["uit", "Belasting uit de portefeuille betalen", 1, "checkbox"],
+  ["st2029", "2029-stelsel", 1, "checkbox"],
+  ["sthuidig", "Huidig stelsel", 1, "checkbox"],
+  ["stvab", "VAB", 0, "checkbox"],
+  ["stgeen", "Zonder belasting", 0, "checkbox"],
+  ["eigen2029", "Eigen tarief en vrijstelling 2029-stelsel", 0, "checkbox"],
+  ["gemrend", "Reken met vast gemiddeld rendement dataset", 0, "checkbox"],
+  ["gemmu", "Reken met vast gemiddeld rendement", 0, "checkbox"],
+  ["e1", "Eigen tarief 2029 laag (%)", 35.5],
+  ["e2", "Eigen tarief 2029 hoog (%)", 38.5],
+  ["evrij", "Eigen heffingsvrij resultaat p.p. (€)", 1800],
+  ["t1", "Tarief 2029 laag (%)", 35.5],
+  ["t2", "Tarief 2029 hoog (%)", 38.5],
+  ["grens", "Schijfgrens p.p. (€)", 60000],
+  ["vrij", "Vrij resultaat p.p. (€)", 1800],
+  ["th", "Tarief huidig (%)", 36],
+  ["f", "Forfait overige bezittingen huidig (%)", 6.38],
+  ["hvv", "Heffingsvrij vermogen p.p. (€)", 60280],
+  ["fs", "Forfait bank en spaargeld huidig (%)", 1.27],
+  ["fd", "Forfait schulden huidig (%)", 2.85],
+  ["sdr", "Drempel schulden p.p. (€)", 3800],
+  ["vab", "Tarief over de toename van het vermogen (%)", 36],
+  ["vabvrij", "Vrijgesteld rendement p.p. (€ per jaar)", 1800],
+  ["b1t1", "Box 1 tarief schijf 1 (%, onder AOW-leeftijd, 2027)", 35.84],
+  ["b1g1", "Box 1 einde schijf 1 (€)", 39337],
+  ["b1t2", "Box 1 tarief schijf 2 (%)", 38.02],
+  ["b1g2", "Box 1 einde schijf 2 (€)", 80819],
+  ["b1t3", "Box 1 tarief schijf 3 (%)", 49.5],
+  ["ahkmax", "Algemene heffingskorting maximaal (€, 2027)", 3164],
+  ["ahkpunt", "Afbouw heffingskorting vanaf verzamelinkomen (€)", 30910],
+  ["ahkperc", "Afbouwpercentage heffingskorting (%)", 6.34],
+  ["b1ta1", "Box 1 tarief schijf 1 vanaf AOW-leeftijd (%)", 17.94],
+  ["ahkamax", "Algemene heffingskorting vanaf AOW-leeftijd maximaal (€)", 1584],
+  ["ahkaperc", "Afbouwpercentage heffingskorting vanaf AOW-leeftijd (%)", 3.174],
+  ["okmax", "Ouderenkorting maximaal (€)", 2100],
+  ["okpunt", "Afbouw ouderenkorting vanaf verzamelinkomen (€)", 46718],
+  ["okperc", "Afbouwpercentage ouderenkorting (%)", 15],
+  ["aokmax", "Alleenstaandeouderenkorting (€)", 549],
+];
+
+const REGELINGSJAAR = 2029; // vanaf dit jaar gelden het 2029-stelsel en de VAB; daarvoor alleen het huidige stelsel
+
+const TARIEVEN = ["t1", "t2", "grens", "vrij", "th", "f", "hvv", "fs", "fd", "sdr", "vab", "vabvrij", "b1t1", "b1g1", "b1t2", "b1g2", "b1t3", "ahkmax", "ahkpunt", "ahkperc", "b1ta1", "ahkamax", "ahkaperc", "okmax", "okpunt", "okperc", "aokmax"];
+
+const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
+
+// Indeling van de invoervelden in groepen. Velden die hier niet in staan komen onder Instellingen.
+const GROEPEN = [
+  ["Vermogen en inkomen", ["#Vermogen", "V0", "S0", "D0", "##Dividend en rente", "dy", "rs", "rd", "#Inleg (onbelast)", "I0", "is", "Km", "ks", "iinf",
+    "#Box 1 inkomen", "b1", "b1stop", "pens", "pstart", "pensA", "b1inf", "b1index", "ahkaan"]],
+  ["Eenmalige inleg", ["@inleg"]],
+  ["Onttrekkingen (jaarlijks en eenmalig)", ["#Onttrekking", "W0", "ws", "Wm", "wms", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin", "#Eenmalige onttrekkingen", "@eenmalig"]],
+  ["Kosten en instellingen", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Stelsels tonen in dit tabblad", "st2029", "sthuidig", "stvab", "stgeen", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
+];
+{
+  const ingedeeld = GROEPEN.flatMap(([, ids]) => ids);
+  GROEPEN[GROEPEN.length - 1][1].push(...SIMVELDEN.map(([id]) => id).filter(id => !ingedeeld.includes(id)));
+}
+
+const TARIEFVELDEN = VELDEN.filter(([id]) => TARIEVEN.includes(id));
+
+// Indeling van de belastingtarieven in groepen. Velden die hier niet in staan komen onder "Overig".
+const TARIEFGROEPEN = [
+  ["Box 3 vanaf 2029 (werkelijk rendement)", ["t1", "t2", "grens", "vrij"]],
+  ["Box 3 huidig stelsel (forfaitair)", ["th", "f", "fs", "fd", "sdr", "hvv"],
+    "Dit zijn de tarieven van 2027 die je gebruikt als je een voorlopige aanslag indient: bank en spaargeld 1,27%, overige bezittingen 6,38%, schulden 2,85% en een heffingsvrij vermogen van € 60.280 per persoon."],
+  ["Vermogensaanwasbelasting (VAB)", ["vab", "vabvrij"]],
+  ["Box 1 en algemene heffingskorting (2027)", ["b1t1", "b1g1", "b1t2", "b1g2", "b1t3", "ahkmax", "ahkpunt", "ahkperc"]],
+  ["Box 1 en heffingskortingen vanaf de AOW-leeftijd (2027)", ["b1ta1", "ahkamax", "ahkaperc", "okmax", "okpunt", "okperc", "aokmax"],
+    "Vanaf de AOW-leeftijd geldt een lager tarief in de eerste schijf (geen AOW-premie meer). De schijfgrenzen en de tarieven van schijf 2 en 3 blijven gelijk aan die hierboven. De algemene heffingskorting is lager en wordt afgebouwd vanaf hetzelfde verzamelinkomen. Daarbij komen de ouderenkorting en, als je geen fiscaal partner hebt, de alleenstaandeouderenkorting. Het afbouwpercentage van de algemene heffingskorting vanaf de AOW-leeftijd is afgeleid uit het maximum en de grens waar de korting nul wordt (€ 80.819)."],
+];
+{
+  const ingedeeld = TARIEFGROEPEN.flatMap(([, ids]) => ids);
+  const overig = TARIEFVELDEN.map(([id]) => id).filter(id => !ingedeeld.includes(id));
+  if (overig.length) TARIEFGROEPEN.push(["Overig", overig]);
+}
+
+// Uitleg bij invoervelden: een kortere naam in het formulier en (als er een tip is) de uitleg achter het vraagtekenicoon.
+// De volledige naam in VELDEN blijft gelden voor de tabel op het tabblad Vergelijken.
+const VELDUITLEG = {
+  S0: { label: "Spaargeld bij de start (€)" },
+  rs: { label: "Rente op spaargeld (% per jaar)", tip: "De rente op spaargeld wordt elk jaar belast." },
+  D0: { label: "Schulden bij de start (€)", tip: "De schuld blijft gelijk: er wordt niet afgelost. De rente betaal je elk jaar uit de portefeuille. Het eindvermogen is zonder aftrek van de schuld." },
+  rd: { label: "Rente op schulden (% per jaar)", tip: "Aftrekbaar van het rendement in het 2029-stelsel en de VAB. In het huidige stelsel tellen schulden boven de drempel mee in de forfaitaire berekening; de rente telt mee bij het tegenbewijs." },
+  dy: { label: "Dividend (% van de waarde)", tip: "Het dividend is een onderdeel van het totaalrendement en komt dus niet bovenop het rendement." },
+  I0: { label: "Inleg per jaar (€)", tip: "Bedrag in prijzen van het startjaar." },
+  Km: { label: "Inleg per maand (€)", tip: "Onbelast bedrag per maand in prijzen van het startjaar, bijvoorbeeld een uitkering of maandelijkse storting. Per jaar is het twaalf keer dit bedrag." },
+  iinf: { label: "Inflatie meerekenen", tip: "De inleg per jaar en de inleg per maand stijgen elk jaar mee met de inflatie. Eenmalige inleg blijft een vast bedrag." },
+  pens: { label: "Pensioen voor AOW per jaar (€)", tip: "Bruto pensioen zonder de AOW-uitkering, in prijzen van het startjaar. Dit loopt tot de AOW-leeftijd; daarna geldt het pensioen vanaf de AOW-leeftijd. Het telt mee in box 1 en stijgt mee met de inflatie als \"Box 1 inkomen indexeren\" aanstaat." },
+  pstart: { label: "Startjaar pensioen voor AOW", tip: "Vanaf dat jaar komt het pensioen voor de AOW-leeftijd bij het box 1 inkomen, tot de AOW-leeftijd. Het stopt niet bij het stopjaar van het andere box 1 inkomen." },
+  pensA: { label: "Pensioen na AOW per jaar (€)", tip: "Bruto bedrag per jaar in prijzen van het startjaar, inclusief de AOW-uitkering als je die wilt meerekenen. Vanaf het jaar waarin je de AOW-leeftijd bereikt vervangt dit het pensioen hierboven. Met 0 stopt het pensioen." },
+  b1inf: { label: "Box 1 inkomen indexeren", tip: "Het box 1 inkomen stijgt elk jaar mee met de inflatie." },
+  b1index: { label: "Schijfgrenzen indexeren", tip: "De schijfgrenzen en de heffingskorting stijgen elk jaar mee met de inflatie." },
+  ahkaan: { label: "AHK meerekenen", tip: "AHK is de algemene heffingskorting, afgebouwd volgens de regels van 2027 (zie het tabblad Aannames). Vanaf de AOW-leeftijd gaat het om de lagere AHK plus de ouderenkorting en, zonder fiscaal partner, de alleenstaandeouderenkorting." },
+  leeftijd: { label: "Leeftijd bij de start", tip: "Je leeftijd op 1 januari van het startjaar. Samen met de AOW-leeftijd bepaalt dit vanaf welk jaar de box 1-tarieven en heffingskortingen voor AOW'ers gelden." },
+  aow: { label: "AOW-leeftijd", tip: "Vanaf het jaar waarin je deze leeftijd bereikt, gelden voor de hele jaarberekening het AOW-tarief en de kortingen voor AOW'ers. Bij een fiscaal partner rekent de tool met dezelfde leeftijd voor beiden." },
+  startjaar: { label: "Startjaar", tip: "Het eerste jaar van de simulatie (minimaal 2027; standaard het huidige jaar). Begin je vóór 2029 (bijvoorbeeld in 2027), dan geldt in de jaren tot 2029 voor alle stelsels alleen het huidige stelsel. Het 2029-stelsel en de VAB gaan in 2029 in; het 2029-stelsel rekent dan met de waarde van dat moment als aankoopprijs. Bedragen met 'prijspeil startjaar' zijn in prijzen van het startjaar." },
+  Wm: { label: "Bedrag per maand (€)", tip: "Een vast bedrag dat je elke maand onttrekt, in prijzen van het startjaar. Per jaar is het twaalf keer dit bedrag. Het komt bovenop de onttrekking per jaar en wordt elk jaar met de inflatie verhoogd." },
+  wms: { label: "Onttrekking per maand start in (jaartal)", tip: "Vanaf dit jaar wordt het bedrag per maand onttrokken." },
+  W0: { label: "Bedrag per jaar (€) of percentage", tip: "Een bedrag (bijvoorbeeld 30000) of een percentage van je totale vermogen (bijvoorbeeld 4%). Een bedrag is het totaal per jaar, inclusief dividend, in prijzen van het startjaar en wordt elk jaar met de inflatie verhoogd. Een percentage is een deel van je vermogen (beleggingen plus spaargeld) op het moment van onttrekken. De onttrekking telt als uitgaven: alleen de winst op wat je verkoopt, het dividend en de rente zijn belast." },
+  herbeleg: { label: "Dividend herbeleggen", tip: "Uit betekent dat het dividend wordt uitgekeerd." },
+  spaarEerst: { label: "Spaargeld eerst gebruiken", tip: "Wat je na het dividend nog moet onttrekken, haal je eerst uit spaargeld." },
+  spaarMin: { label: "Minimaal spaargeld (€)", tip: "Een vast bedrag dat je op de spaarrekening overhoudt. Hieruit wordt niet onttrokken." },
+  fonds: { label: "Fondskosten (% per jaar)", tip: "De fondskosten worden uit het rendement betaald." },
+  kosten: { label: "Brokerkosten (% per jaar)", tip: "Percentage van het vermogen. De brokerkosten worden uit de portefeuille betaald." },
+  tk: { label: "Transactiekosten (%)", tip: "Percentage over elke verkoop en aankoop van beleggingen: verkoop voor onttrekkingen, belasting en kosten, aankoop van inleg en herbelegd dividend, en verkopen en direct terugkopen (herbeleggen, tax gain harvesting; die tellen dubbel). De kosten worden uit de portefeuille betaald. Aftrekbaar in het 2029-stelsel als brokerkosten aftrekbaar zijn; in de andere stelsels niet." },
+  aftrek: { label: "Brokerkosten aftrekbaar", tip: "Alleen in het 2029-stelsel: de brokerkosten (en transactiekosten) mogen van het rendement worden afgetrokken." },
+  reeel: { label: "Reële waarden", tip: "Toon alle bedragen in tabellen en grafieken gecorrigeerd voor inflatie, in prijzen van het startjaar. Elk jaar wordt gedeeld door de opgebouwde inflatie, eindbedragen door de inflatie tot het laatste jaar. De simulatie zelf verandert niet; de berekening van het gekozen jaar blijft in nominale bedragen." },
+  st2029: { label: "2029-stelsel", tip: "Welke stelsels dit tabblad toont in de grafieken en tabellen. Minimaal één stelsel blijft geselecteerd. Standaard staan het 2029-stelsel en het huidige stelsel aan." },
+  sthuidig: { label: "Huidig stelsel", tip: "Toon het huidige stelsel (forfaitair, met tegenbewijs) in dit tabblad. Zonder het huidige stelsel verdwijnen ook de percentages ten opzichte van het huidige stelsel." },
+  eigen2029: { label: "Eigen tarief en vrijstelling", tip: "Gebruik voor het 2029-stelsel in dit tabblad een eigen tarief en heffingsvrij resultaat, in plaats van de waarden op het tabblad Belastingtarieven. Alleen dit tabblad; de andere stelsels en tabbladen blijven ongewijzigd." },
+  gemmu: { label: "Reken met vast gemiddeld rendement", tip: "Elk jaar krijgt in dit tabblad hetzelfde rendement: het gemiddelde (samengestelde jaarrendement) van de gekozen normale of Student-t-verdeling, zoals ingesteld bij Rendementen en simulaties. De spreiding over de simulaties blijft op de verdeling gebaseerd. Dit geldt alleen voor dit tabblad." },
+  gemrend: { label: "Reken met vast gemiddeld rendement dataset", tip: "Elk jaar krijgt in dit tabblad hetzelfde rendement: het samengestelde jaargemiddelde van de geladen historische data (met dividend zoals ingesteld). Dit geldt alleen voor dit tabblad en alleen als er data is geladen; de spreiding over de simulaties blijft op de historische data gebaseerd." },
+  e1: { label: "Tarief laag (%)", tip: "Tarief over het deel van het resultaat tot de schijfgrens (zie Belastingtarieven). Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
+  e2: { label: "Tarief hoog (%)", tip: "Tarief over het deel van het resultaat boven de schijfgrens. Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
+  evrij: { label: "Heffingsvrij resultaat p.p. (€)", tip: "In het 2029-stelsel is de vrijstelling een bedrag aan resultaat (rendement) per persoon, geen vermogen. Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
+  stgeen: { label: "Zonder belasting", tip: "Toon ook het verloop zonder box 3-belasting, als referentie. Standaard uit." },
+  stvab: { label: "VAB", tip: "Toon de vermogensaanwasbelasting in dit tabblad." },
+  partner: { label: "Fiscaal partner", tip: "Je rekent dan met twee personen, dus met de vrijstellingen voor twee personen." },
+  uit: { label: "Belasting uit portefeuille", tip: "Aan: de belasting wordt betaald uit de portefeuille, door daarvoor beleggingen te verkopen." },
+  harvest: { label: "Tax gain harvesting", tip: "Alleen in het 2029-stelsel: in jaren waarin je onttrekking onder de vrijstelling blijft, verkoop je tot aan de vrijstelling en herbeleg je dat direct." },
+  b1stop: { label: "Box 1 inkomen stopt in (jaartal)", tip: "Vanaf dat jaar is er geen box 1 inkomen meer. Met 0 loopt het inkomen door." },
+};
+
+// Groepen waarin het invoerveld naast de tekst staat (label links, veld rechts in een vaste kolom).
+// Alle andere groepen tonen het label boven het veld.
+// Breedte van de subgroepen per groep (CSS grid-template-columns), voor groepen die niet gelijk verdeeld zijn.
+// Bij Onttrekkingen staan de eenmalige onttrekkingen onder elkaar in de derde kolom.
+// Uitleg bij de velden van een eenmalige onttrekking (achter het vraagtekenicoon).
+const EENMALIG_TIPS = {
+  bedrag: "Vul een bedrag in (bijvoorbeeld 50000) of een percentage van het totale vermogen op het moment van onttrekken (bijvoorbeeld 25%). Bij een percentage komt de belasting er bovenop; is er niet genoeg, dan wordt een kleiner percentage onttrokken.",
+  herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
+};
+
+const KOLOMBREEDTES = { "Onttrekkingen (jaarlijks en eenmalig)": "1fr 1fr 1fr", "Kosten en instellingen": "1fr 1fr 1fr" };
+
+const NAAST_GROEPEN = ["Vermogen en inkomen", "Onttrekkingen (jaarlijks en eenmalig)", "Kosten en instellingen"];
+
+const VERLIESDREMPEL = 500;
+
+const MINIMUM_MAANDEN = 24;
+
+const GEEN_DATA = "Er is nog geen (of te weinig) historische data geladen. Laad eerst maandrendementen via het tabblad Historische data.";
+
+// Kolommen van de tabel per jaar. Met "standaard" bepaal je welke kolommen vanaf het begin zichtbaar zijn;
+// de rest kan de gebruiker aanvinken onder "Kolommen kiezen".
+const JAARKOLOMMEN = [
+  { id: "jaar", kop: "Jaar", waarde: r => r.jaar, standaard: true, vast: true },
+  { id: "rendement", kop: "Totaalrendement", waarde: r => procent(r.rendement), standaard: true },
+  { id: "rendementNetto", kop: "Rendement na fondskosten", waarde: r => procent(r.rendementNetto) },
+  { id: "dividend", kop: "Dividend", waarde: r => euro(r.nieuw.dividend), standaard: true },
+  { id: "dividendHerbelegd", kop: "Dividend herbelegd", waarde: r => euro(r.nieuw.dividendHerbelegd) },
+  { id: "onttrekking", kop: "Gewenste onttrekking", waarde: r => euro(r.onttrekking + r.nieuw.pctGewenst), standaard: true },
+  { id: "pctUitgevoerd", kop: "Waarvan als % van vermogen uitgevoerd 2029", waarde: r => euro(r.nieuw.pctUitgevoerd) },
+  { id: "opnieuwBelegd", kop: "Direct herbelegd 2029", waarde: r => euro(r.nieuw.opnieuwBelegd) },
+  { id: "inleg", kop: "Inleg", waarde: r => euro(r.inleg) },
+  { id: "inkomsten", kop: "Inleg per maand", waarde: r => euro(r.inkomsten) },
+  { id: "box1", kop: "Box 1 inkomen", waarde: r => euro(r.box1) },
+  { id: "extraOnttrokken", kop: "Extra onttrokken 2029", waarde: r => euro(r.extraOnttrokken) },
+  { id: "verkoop", kop: "Verkoop (− = aankoop)", waarde: r => euro(r.nieuw.verkoop), standaard: true },
+  { id: "winst", kop: "Belaste winst", waarde: r => euro(r.nieuw.winst), standaard: true },
+  { id: "geoogst", kop: "Geoogste winst", waarde: r => euro(r.nieuw.geoogst) },
+  { id: "kosten", kop: "Brokerkosten", waarde: r => euro(r.nieuw.kosten) },
+  { id: "transactie", kop: "Transactiekosten", waarde: r => euro(r.nieuw.transactie) },
+  { id: "korting", kop: "Heffingskorting verrekend 2029", waarde: r => euro(r.nieuw.kortingToegepast) },
+  { id: "belasting2029", kop: "Belasting 2029", waarde: r => nadruk(euro(r.nieuw.belasting)), standaard: true },
+  { id: "schuldRente", kop: "Rente schulden", waarde: r => euro(r.schuldRente) },
+  { id: "rente", kop: "Rente spaargeld", waarde: r => euro(r.nieuw.rente) },
+  { id: "spaarEind", kop: "Spaargeld 2029", waarde: r => euro(r.nieuw.spaarEind) },
+  { id: "vermogen2029", kop: "Vermogen 2029 (incl. spaargeld)", waarde: r => euro(r.nieuw.eindTotaal), standaard: true },
+  { id: "belastingHuidig", kop: "Belasting huidig", waarde: r => euro(r.huidig.belasting), standaard: true },
+  { id: "vermogenHuidig", kop: "Vermogen huidig (incl. spaargeld)", waarde: r => euro(r.huidig.eindTotaal), standaard: true },
+  { id: "vabToename", kop: "Belastbare toename VAB", waarde: r => euro(r.vab.belastbaar) },
+  { id: "belastingVab", kop: "Belasting VAB", waarde: r => euro(r.vab.belasting), standaard: true },
+  { id: "vermogenVab", kop: "Vermogen VAB (incl. spaargeld)", waarde: r => euro(r.vab.eindTotaal), standaard: true },
+  { id: "vermogenGeen", kop: "Vermogen zonder belasting (incl. spaargeld)", waarde: r => euro(r.geen.eindTotaal), standaard: true },
+];
+
+const KOLOMOPSLAG = "box3-kolommen";
+
+// Een tabblad bewaart de ingevoerde waarden. Zaad en reekscnummer zijn voor alle tabbladen gelijk, dus ook de rendementen.
+const OPSLAG = "box3-tabbladen";
+
+// Bovenste rij: Scenario's, Vergelijken, Belastingtarieven, Historische data, Rendementen en simulaties.
+const HOOFDTABS = ["Scenario's", "Vergelijken", "Belastingtarieven", "Historische data", "Rendementen en simulaties", "Aannames", "Opslaan en laden"];
+
+// Vinkjes om tabbladen wel of niet in de vergelijking te tonen.
+// Welke stelsels in de vergelijking staan; minimaal één. Bij één stelsel vergelijk je de tabbladen met elkaar.
+const STELSELS = [["2029", "2029-stelsel"], ["huidig", "Huidig stelsel"], ["vab", "VAB"], ["geen", "Zonder belasting"]];
+
+// Weergave van de scenario-tabbladen (geldt voor alle tabbladen): "eenvoudig" of "uitgebreid".
+const WEERGAVEOPSLAG = "box3-weergave";
+const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg (onbelast)", "Stelsels tonen in dit tabblad", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
+const STELSELOPSLAG = "box3-stelsels";
+
+const KLEUREN = ["#1f77b4", "#e8730c", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17a2b8"];
+
+const STELSELKLEUR = { "2029": "#0a6c8f", bruto2029: "#8cc3d6", huidig: "#e8730c", vab: "#7b4fb5", geen: "#5f6b6d" };
+
+const MAANDOPSLAG = "box3-maanden";
+const KOERSOPSLAG = "box3-koersdata"; // 1 = de data zijn koersen na dividenduitkering
+
+// Zoekt charts.csv in dezelfde map. Dat lukt alleen als de pagina via een server wordt geopend;
+// bij openen van schijf (file://) blokkeren browsers dit meestal.
+const CSV_NAMEN = ["charts.csv", "chart.csv"]; // de tool probeert beide namen
+
+const INLEG_UITLEG = `<p class="uitleg">Een vast bedrag dat je in het gekozen jaar eenmalig inlegt (niet geïndexeerd met inflatie). Het komt bovenop de jaarlijkse inleg en wordt belegd, of verlaagt wat je dat jaar moet verkopen voor je onttrekking.</p>
+<div id="inleggen"></div><button type="button" id="inlegToevoegen">+ Eenmalige inleg toevoegen</button>`;
+
+const EENMALIG_UITLEG = `<div id="eenmalige"></div><button type="button" id="eenmaligToevoegen">+ Eenmalige onttrekking toevoegen</button>`;
+
+const TARIEFOPSLAG = "box3-tarieven";
+
+const REEKSOPSLAG = "box3-reeks";
+
+const BRONUITLEG = {
+  historisch: "Elk jaar komt uit aaneengesloten blokken maanden uit de geladen data (de bootstrap).",
+  "data-gemiddeld": "Elk jaar krijgt hetzelfde rendement: het samengestelde jaargemiddelde van de geladen data. De extra simulaties blijven historische data gebruiken.",
+  vast: "Elk jaar krijgt het rendement dat je hierboven invult. Er is geen historische data voor nodig. De extra simulaties gebruiken historische data als die geladen is, anders zijn ze allemaal gelijk.",
+  normaal: "Maandelijkse logrendementen zijn normaal verdeeld (jaarrendementen lognormaal); de maanden zijn onafhankelijk van elkaar. De extra simulaties gebruiken dezelfde verdeling.",
+  student: "Zoals de normale verdeling, maar met zwaardere staarten: vaker grote dalingen en stijgingen, zoals in echte maandrendementen. Dat is meestal de betere pasvorm. De extra simulaties gebruiken dezelfde verdeling."
+};

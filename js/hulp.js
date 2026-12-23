@@ -1,0 +1,119 @@
+// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+// Hulpfuncties: DOM, opmaak, invoervelden lezen en schrijven, eenmalige bedragen.
+// Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
+
+const element = id => document.getElementById(id);
+
+const euro = bedrag => "€ " + Math.round(bedrag).toLocaleString("nl-NL");
+
+const procent = deel => (deel * 100).toLocaleString("nl-NL", { maximumFractionDigits: 2 }) + "%";
+
+const aantalPersonen = p => (p.partner ? 2 : 1);
+
+// Invoervelden zijn getallen of vinkjes (die tellen als 1 of 0).
+const leesVeld = id => (element(id).type === "checkbox" ? (element(id).checked ? 1 : 0) : element(id).value);
+
+const zetVeld = (id, waarde) => { if (element(id).type === "checkbox") element(id).checked = +waarde >= 1; else element(id).value = (element(id).type === "text" || "leegbij0" in element(id).dataset) && +waarde === 0 ? "" : waarde; }; // een 0 uit een oude versie wordt weer een leeg vakje met voorbeeld
+
+// Leest "50000", "50.000" of "€ 50.000,50" als bedrag, of "25%" als percentage van het totale vermogen.
+function leesEenmalig(tekst) {
+  let s = String(tekst ?? "").replace(/[€\s]/g, "");
+  const percentage = s.includes("%");
+  s = s.replace("%", "");
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, ""); // punten als duizendtallen
+  const getal = parseFloat(s.replace(",", "."));
+  if (!(getal > 0)) return {};
+  return percentage ? { pct: getal / 100 } : { bedrag: getal };
+}
+
+const inleggenVanTab = tab => (Array.isArray(tab.waarden.inleggen) ? tab.waarden.inleggen : []);
+
+// Tabbladen uit een oudere versie hadden één eenmalige onttrekking in twee losse velden.
+function eenmaligenVanTab(tab) {
+  if (Array.isArray(tab.waarden.eenmalige)) return tab.waarden.eenmalige;
+  const oud = +tab.waarden.eenmalig;
+  return oud > 0 ? [{ jaar: +tab.waarden.ejaar || STARTJAAR, bedrag: String(oud) }] : [];
+}
+
+function leesInvoer() {
+  const p = {};
+  VELDEN.forEach(([id]) => (p[id] = Math.max(0, +leesVeld(id) || 0)));
+  if (p.eigen2029 >= 1) { p.t1 = p.e1; p.t2 = p.e2; p.vrij = p.evrij; } // eigen tarief en vrijstelling voor het 2029-stelsel, alleen in dit tabblad
+  const w = leesEenmalig(leesVeld("W0")); // één veld: een bedrag of een percentage van het vermogen
+  p.W0 = w.bedrag || 0;
+  p.Wp = (w.pct || 0) * 100;
+  p.n = Math.min(60, Math.max(1, Math.round(p.n)));
+  p.startjaar = Math.max(2027, Math.round(p.startjaar) || STARTJAAR); // eerder dan 2027 kan niet
+  p.sims = Math.min(100000, Math.max(10, Math.round(+element("sims").value || 4000))); // geldt voor alle tabbladen
+  if (+element("sims").value !== p.sims) element("sims").value = p.sims; // toon wat er echt gebruikt wordt
+  p.blok = Math.max(1, Math.round(+element("blok").value || 12));
+  p.eenmalige = eenmaligen
+    .map(e => ({ jaar: Math.round(+e.jaar) || 0, herbeleg: Math.min(100, Math.max(0, +e.herbeleg || 0)) / 100, ...leesEenmalig(e.bedrag) }))
+    .filter(e => e.jaar && (e.bedrag > 0 || e.pct > 0));
+  p.eenmaligeInleg = inleggen.map(e => ({ jaar: Math.round(+e.jaar) || 0, bedrag: leesEenmalig(e.bedrag).bedrag || 0 })).filter(e => e.jaar && e.bedrag > 0);
+  p.bron = element("bron").value; // historisch | data-gemiddeld | vast | normaal | student; geldt voor alle tabbladen
+  p.reeks = p.bron === "data-gemiddeld" ? 0 : 1; // 0 = vast gemiddelde uit de data, 1 = een getrokken reeks
+  p.vastRend = p.bron === "vast" ? +element("vastRend").value || 0 : 0;
+  if (p.bron === "normaal" || p.bron === "student") {
+    p.mu = +element("mu").value || 0;
+    p.sigma = Math.max(0, +element("sigma").value || 0);
+    p.nu = p.bron === "student" ? Math.min(100, Math.max(2.5, +element("nu").value || 5)) : 0;
+  }
+  // Per tabblad: rekenen met het vaste gemiddelde uit de dataset (alleen als er data is geladen).
+  const verdeling = p.bron === "normaal" || p.bron === "student";
+  if (p.gemrend >= 1 && heeftData() && p.bron === "historisch") { p.bron = "data-gemiddeld"; p.reeks = 0; p.vastRend = 0; } else p.gemrend = 0;
+  if (!verdeling) p.gemmu = 0; // alleen bij een normale of Student-t-verdeling: elk jaar het gemiddelde (mu) van de verdeling
+  return p;
+}
+
+const maakVelden = velden => velden
+  .map(([id, label, waarde, soort]) => {
+    const uitleg = VELDUITLEG[id];
+    const knop = uitleg?.tip
+      ? `<button type="button" class="vraag" data-tip="${uitleg.tip}" aria-label="Uitleg bij ${uitleg.label}">?</button>`
+      : "";
+    const tekst = uitleg ? `<span class="lt">${uitleg.label}${knop}</span>` : label;
+    if (soort === "tekst") return `<label>${tekst}<input id="${id}" type="text" inputmode="decimal" value="${waarde}" placeholder="10000 of 4%"></label>`;
+    return soort === "checkbox"
+      ? `<label style="flex-direction:row;align-items:center;gap:8px"><input id="${id}" type="checkbox" ${waarde ? "checked" : ""}> ${tekst}</label>`
+      : `<label>${tekst}<input id="${id}" type="number" step="any" value="${waarde}"></label>`;
+  })
+  .join("");
+
+// Welke stelsels een tabblad toont (instelling in "Kosten en instellingen"); minimaal één. Standaard 2029 en huidig.
+function stelselsVan(p) {
+  const aan = (waarde, standaard) => (waarde === undefined ? standaard : waarde >= 1);
+  const set = new Set([["2029", aan(p.st2029, true)], ["huidig", aan(p.sthuidig, true)], ["vab", aan(p.stvab, false)], ["geen", aan(p.stgeen, false)]].filter(([, ja]) => ja).map(([id]) => id));
+  return set.size ? set : new Set(["2029", "huidig"]);
+}
+
+// De velden voor het eigen tarief en de vrijstelling zijn alleen zichtbaar als "Eigen tarief en vrijstelling" aan staat.
+function toonEigenTarief() {
+  const aan = element("eigen2029").checked;
+  ["e1", "e2", "evrij"].forEach(id => { element(id).closest("label").hidden = !aan; });
+}
+
+// Het blok "Rekenen met vast rendement": welke keuze er zichtbaar is hangt af van de bron van de rendementen.
+// Rekent het tabblad al met een vast rendement, dan staat er in plaats van de vinkjes een zin met dat rendement.
+function toonVastRendement() {
+  const bron = element("bron").value;
+  const sub = document.querySelector('.sub[data-sub="Rekenen met vast rendement"]');
+  if (!sub) return;
+  const labelRend = element("gemrend").closest("label"), labelMu = element("gemmu").closest("label");
+  let tekst = element("vastrendtekst");
+  if (!tekst) {
+    tekst = document.createElement("p");
+    tekst.id = "vastrendtekst";
+    tekst.className = "zacht";
+    labelRend.parentNode.before(tekst);
+  }
+  let zin = "";
+  if (bron === "vast") zin = `${(+element("vastRend").value || 0).toLocaleString("nl-NL", { maximumFractionDigits: 2 })}% per jaar`;
+  else if (bron === "data-gemiddeld" && heeftData()) zin = procent(schatVerdeling().mu / 100) + " per jaar";
+  tekst.textContent = zin ? `We rekenen met het volgende vaste rendement: ${zin}.` : "";
+  tekst.hidden = !zin;
+  const verdeling = bron === "normaal" || bron === "student";
+  labelRend.hidden = !(bron === "historisch" && heeftData());
+  labelMu.hidden = !verdeling;
+  if (!document.body.classList.contains("eenvoudig")) sub.hidden = !zin && labelRend.hidden && labelMu.hidden;
+}

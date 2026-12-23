@@ -1,0 +1,178 @@
+// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+// Grafieken (SVG, geen externe bibliotheken): waardeontwikkeling en staafdiagrammen.
+// Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
+
+function kortBedrag(waarde) {
+  if (waarde >= 1e6) return "€ " + (waarde / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " mln";
+  return "€ " + Math.round(waarde / 1000) + "k";
+}
+
+// Mooie assen: afgeronde stap en bovengrens.
+function mooieSchaal(onder, boven, aantal = 5) {
+  const spanne = boven - onder || Math.abs(boven) || 1;
+  const ruw = spanne / aantal, grootte = 10 ** Math.floor(Math.log10(ruw)), norm = ruw / grootte;
+  const stap = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * grootte;
+  const min = Math.floor(onder / stap) * stap, max = Math.ceil(boven / stap) * stap;
+  const ticks = [];
+  for (let w = min; w <= max + stap / 2; w += stap) ticks.push(w);
+  return { min, max, ticks };
+}
+
+// Verandering van het vermogen in procenten, met kleur: groen bij een stijging, rood bij een daling.
+// Dit is de verandering van het vermogen zelf, dus inclusief inleg, onttrekkingen en belasting.
+function verandering(nu, eerder) {
+  if (!(eerder > 0)) return "–";
+  const procentueel = (nu / eerder - 1) * 100;
+  const tekst = procentueel.toLocaleString("nl-NL", { maximumFractionDigits: 1, minimumFractionDigits: 1, signDisplay: "always" }) + "%";
+  return `<b class="${procentueel >= 0 ? "pos" : "neg"}">${tekst}</b>`;
+}
+
+function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek", legenda: "legenda" }, stelsels = gekozenStelsels) {
+  // Eén lijn per tabblad en stelsel: begint met het startvermogen, daarna de waarde na elk jaar.
+  const lijnen = [];
+  // Extra lijn bij het 2029-stelsel: van het één-na-laatste naar het laatste jaar, maar dan met het nettobedrag
+  // (na aftrek van de uitgestelde belasting over de nog niet gerealiseerde winst).
+  const nettoLijnen = [];
+  resultaten.forEach(res => {
+    const kleur = KLEUREN[res.index % KLEUREN.length]; // kleur blijft per tabblad gelijk
+    const naam = res.naam;
+    if (stelsels.has("2029")) {
+      const punten = [res.V0, ...res.u.jaren.map(j => j.nieuw.eindTotaal)];
+      lijnen.push({ naam: naam + " (2029)", kleur, streep: "", punten, belasting: res.u.belasting2029 });
+      if (punten.length >= 2) nettoLijnen.push({ naam: naam + " (2029, netto na uitgestelde belasting)", kleur, van: punten[punten.length - 2], bruto: punten[punten.length - 1], naar: res.u.eind2029 - res.u.latent, belasting: res.u.belasting2029 + res.u.latent, i: punten.length - 1 });
+    }
+    if (stelsels.has("huidig")) lijnen.push({ naam: naam + " (huidig)", kleur, streep: "7 5", punten: [res.V0, ...res.u.jaren.map(j => j.huidig.eindTotaal)], belasting: res.u.belastingHuidig });
+    if (stelsels.has("geen")) lijnen.push({ naam: naam + " (zonder belasting)", kleur, streep: "10 3 2 3", punten: [res.V0, ...res.u.jaren.map(j => j.geen.eindTotaal)], belasting: 0 });
+    if (stelsels.has("vab")) lijnen.push({ naam: naam + " (VAB)", kleur, streep: "1.5 5", punten: [res.V0, ...res.u.jaren.map(j => j.vab.eindTotaal)], belasting: res.u.belastingVab });
+  });
+
+  // Simpele weergave: de grafiek wordt op de echte breedte getekend, zodat de cijfers groter blijven dan bij een verkleinde tekening.
+  const eenvoudig = ids.grafiek === "grafiek2" && document.body.classList.contains("eenvoudig");
+  const B = eenvoudig ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = eenvoudig ? 380 : 400, links = 74, rechts = eenvoudig ? 228 : 200, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
+  const aantal = Math.max(...lijnen.map(l => l.punten.length - 1));
+  const alle = [...lijnen.flatMap(l => l.punten), ...nettoLijnen.map(n => n.naar)];
+  const laagste = Math.min(...alle), hoogste = Math.max(...alle);
+  // Begin bij nul, tenzij alle lijnen ver daarboven blijven; dan is inzoomen leesbaarder.
+  const schaal = mooieSchaal(laagste >= 0.5 * hoogste ? laagste * 0.9 : Math.min(0, laagste), hoogste);
+  const x = i => links + (aantal ? i / aantal : 0) * (B - links - rechts);
+  const y = w => H - onder - ((w - schaal.min) / (schaal.max - schaal.min || 1)) * (H - boven - onder);
+  const eerstejaar = resultaten[0]?.u.jaren[0]?.jaar ?? STARTJAAR;
+  const jaarTekst = i => (i === 0 ? "start" : eerstejaar + i - 1);
+
+  let svg = `<svg viewBox="0 0 ${B} ${H}" width="100%" role="img" aria-label="Waardeontwikkeling per tabblad" style="display:block">`;
+  schaal.ticks.forEach(w => {
+    svg += `<line x1="${links}" x2="${B - rechts}" y1="${y(w)}" y2="${y(w)}" style="stroke:var(--lijn)" stroke-width="1"${w === schaal.min ? "" : ' stroke-dasharray="2 4"'}/>` +
+      `<text x="${links - 10}" y="${y(w) + 4}" text-anchor="end">${kortBedrag(w)}</text>`;
+  });
+  const stapJaar = Math.max(1, Math.ceil(aantal / (eenvoudig ? Math.max(3, Math.floor((B - links - rechts) / 52)) : 12)));
+  for (let i = 0; i <= aantal; i += stapJaar) svg += `<text x="${x(i)}" y="${H - 16}" text-anchor="middle">${jaarTekst(i)}</text>`;
+  svg += `<line id="gids" y1="${boven}" y2="${H - onder}" style="stroke:var(--zacht)" stroke-width="1" visibility="hidden"/>`;
+  nettoLijnen.forEach(n => {
+    svg += `<line x1="${x(n.i - 1)}" y1="${y(n.van)}" x2="${x(n.i)}" y2="${y(n.naar)}" stroke="${n.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 4 2 4"/>` +
+      `<circle cx="${x(n.i)}" cy="${y(n.naar)}" r="4.5" fill="var(--vlak)" stroke="${n.kleur}" stroke-width="2.4"/>`;
+  });
+  lijnen.forEach(l => {
+    svg += `<polyline points="${l.punten.map((w, i) => `${x(i)},${y(w)}`).join(" ")}" fill="none" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${l.streep}"/>`;
+    const laatste = l.punten.length - 1;
+    svg += `<circle cx="${x(0)}" cy="${y(l.punten[0])}" r="3.5" fill="${l.kleur}" style="stroke:var(--vlak)" stroke-width="1.5"/>` +
+      `<circle cx="${x(laatste)}" cy="${y(l.punten[laatste])}" r="4.5" fill="${l.kleur}" style="stroke:var(--vlak)" stroke-width="2"/>`;
+  });
+  // Eindbedragen rechts naast de grafiek, op de hoogte van het eindpunt; labels die elkaar raken schuiven uit elkaar.
+  const eindpunten = [
+    ...lijnen.map(l => ({ kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: `${euro(l.punten[l.punten.length - 1])} (${euro(l.belasting)})`, xEind: x(l.punten.length - 1) })),
+    ...nettoLijnen.map(n => ({ kleur: n.kleur, y: y(n.naar), tekst: `${euro(n.naar)} (${euro(n.belasting)})`, xEind: x(n.i) })),
+  ].sort((a, b) => a.y - b.y);
+  const stapLabel = eenvoudig ? 18 : 14, onderkant = H - onder + 4;
+  eindpunten.forEach((e, i) => { e.ly = i && e.y < eindpunten[i - 1].ly + stapLabel ? eindpunten[i - 1].ly + stapLabel : e.y; });
+  for (let i = eindpunten.length - 1; i >= 0; i--) { // tegen de onderkant: terugschuiven
+    const grens = i === eindpunten.length - 1 ? onderkant : eindpunten[i + 1].ly - stapLabel;
+    if (eindpunten[i].ly > grens) eindpunten[i].ly = grens;
+  }
+  svg += `<text x="${x(aantal) + 14}" y="${boven - 12}" font-size="11.5" font-weight="600">Vermogen (betaalde belasting)</text>`;
+  eindpunten.forEach(e => {
+    svg += (Math.abs(e.ly - e.y) > 1 ? `<line x1="${e.xEind + 6}" y1="${e.y}" x2="${e.xEind + 12}" y2="${e.ly}" stroke="${e.kleur}" stroke-width="1"/>` : "") +
+      `<text x="${e.xEind + 14}" y="${e.ly + 4}" style="fill:${e.kleur};font-weight:600" font-size="11.5">${e.tekst}</text>`;
+  });
+  element(ids.grafiek).innerHTML = svg + `</svg><div class="tip" hidden></div>`;
+
+  // Bij het bewegen over de grafiek toont een hulplijn het jaar en de waarden van alle lijnen.
+  const kader = element(ids.grafiek), figuur = kader.querySelector("svg"), tip = kader.querySelector(".tip"), gids = kader.querySelector("#gids");
+  figuur.onmousemove = e => {
+    const vak = figuur.getBoundingClientRect(), kaderVak = kader.getBoundingClientRect();
+    const i = Math.max(0, Math.min(aantal, Math.round(((e.clientX - vak.left) / vak.width * B - links) / (B - links - rechts) * aantal)));
+    gids.setAttribute("x1", x(i)); gids.setAttribute("x2", x(i)); gids.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>${jaarTekst(i) === "start" ? "Start" : "Eind " + jaarTekst(i)}</b>` + lijnen.filter(l => i < l.punten.length)
+      .sort((a, b) => b.punten[i] - a.punten[i])
+      .map(l => `<span><i style="background:${l.kleur}"></i>${veilig(l.naam)}: ${euro(l.punten[i])}</span>${
+        i > 0 ? `<small>t.o.v. vorig jaar ${verandering(l.punten[i], l.punten[i - 1])} · t.o.v. start ${verandering(l.punten[i], l.punten[0])}</small>` : ""}`).join("") +
+      nettoLijnen.filter(n => n.i === i).map(n => `<span><i style="background:${n.kleur}"></i>${veilig(n.naam)}: ${euro(n.naar)}</span><small>t.o.v. bruto ${verandering(n.naar, n.bruto)} · t.o.v. vorig jaar ${verandering(n.naar, n.van)}</small>`).join("");
+    tip.hidden = false;
+    const links0 = x(i) / B * vak.width + (vak.left - kaderVak.left);
+    tip.style.left = (links0 + tip.offsetWidth + 20 > kaderVak.width ? links0 - tip.offsetWidth - 12 : links0 + 12) + "px";
+    tip.style.top = "14px";
+  };
+  figuur.onmouseleave = () => { tip.hidden = true; gids.setAttribute("visibility", "hidden"); };
+
+  legendaPerGrafiek[ids.grafiek] = [...lijnen, ...nettoLijnen].map(l => ({ naam: l.naam, kleur: l.kleur, streep: l.streep === undefined ? "9 4 2 4" : l.streep }));
+  element(ids.legenda).innerHTML = lijnen
+    .map(l => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${l.streep}"/></svg>${veilig(l.naam)}</span>`).join("") +
+    nettoLijnen.map(n => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${n.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 4 2 4"/></svg>${veilig(n.naam)}</span>`).join("");
+}
+
+// Boxplot per stelsel: de streep in het vak is de mediaan (het getal erboven), het vak loopt van het 25e tot 75e percentiel, de lijnen van het 10e tot 90e.
+// waarden: [10e, mediaan, 90e, 25e, 75e percentiel]
+// groepen: [{ naam, balken: [{ naam, kleur, waarden: [laag, mediaan, hoog, q1, q3] }] }]
+function staafGrafiek(titel, groepen, metLegenda, altijdWaarde, legendaFilter = () => true, breedtePx = 0) {
+  const compact = breedtePx > 0; // simpele weergave: echte breedte en grotere cijfers
+  const B = compact ? Math.max(280, breedtePx) : 520, H = 300, links = compact ? 74 : 64, rechts = 12, boven = 26, onder = 44;
+  const schaal = mooieSchaal(0, Math.max(1, ...groepen.flatMap(g => g.balken.map(b => b.waarden[2]))));
+  const y = w => H - onder - (w / schaal.max) * (H - boven - onder);
+  const ruimte = compact ? 20 : 0; // smalle diagrammen: iets ruimte tussen de as en de eerste staaf, zodat labels de aslabels niet raken
+  const breedteGroep = (B - links - rechts - ruimte) / groepen.length;
+  let svg = `<svg viewBox="0 0 ${B} ${H}" width="100%" role="img" aria-label="${veilig(titel)}" style="display:block">`;
+  schaal.ticks.forEach(w => {
+    svg += `<line x1="${links}" x2="${B - rechts}" y1="${y(w)}" y2="${y(w)}" style="stroke:var(--lijn)"${w === 0 ? "" : ' stroke-dasharray="2 4"'}/>` +
+      `<text x="${links - 8}" y="${y(w) + 4}" text-anchor="end">${kortBedrag(w)}</text>`;
+  });
+  groepen.forEach((g, gi) => {
+    const midden = links + ruimte + breedteGroep * (gi + 0.5), n = g.balken.length;
+    const breedte = Math.min(56, breedteGroep * 0.7 / n), tussen = Math.min(8, breedte * 0.2);
+    const begin = midden - (n * breedte + (n - 1) * tussen) / 2;
+    g.balken.forEach((b, bi) => {
+      const [laag, mediaan, hoog, q1 = laag, q3 = hoog] = b.waarden, x0 = begin + bi * (breedte + tussen), xm = x0 + breedte / 2;
+      const kap = Math.min(6, breedte / 3);
+      svg += `<g><title>${veilig(g.naam)} – ${veilig(b.naam)}: mediaan ${euro(mediaan)} (10%: ${euro(laag)}, 25%: ${euro(q1)}, 75%: ${euro(q3)}, 90%: ${euro(hoog)})</title>` +
+        `<line x1="${xm}" x2="${xm}" y1="${y(laag)}" y2="${y(q1)}" style="stroke:var(--tekst)" stroke-width="1.6"/>` +
+        `<line x1="${xm}" x2="${xm}" y1="${y(q3)}" y2="${y(hoog)}" style="stroke:var(--tekst)" stroke-width="1.6"/>` +
+        `<line x1="${xm - kap}" x2="${xm + kap}" y1="${y(laag)}" y2="${y(laag)}" style="stroke:var(--tekst)" stroke-width="1.6"/>` +
+        `<line x1="${xm - kap}" x2="${xm + kap}" y1="${y(hoog)}" y2="${y(hoog)}" style="stroke:var(--tekst)" stroke-width="1.6"/>` +
+        `<rect x="${x0}" y="${y(q3)}" width="${breedte}" height="${Math.max(1, y(q1) - y(q3))}" rx="2" fill="${b.kleur}" fill-opacity="${b.licht ? ".4" : ".88"}" style="stroke:var(--tekst)" stroke-width="1.2"/>` +
+        `<line x1="${x0}" x2="${x0 + breedte}" y1="${y(mediaan)}" y2="${y(mediaan)}" style="stroke:var(--tekst)" stroke-width="2.4"/>` +
+        (breedte >= 46 || altijdWaarde ? `<text x="${xm}" y="${y(hoog) - 6}" text-anchor="middle" style="fill:var(--tekst);font-weight:600${breedte < 46 && !compact ? ";font-size:10.5px" : ""}">${breedte < 46 || compact ? kortBedrag(mediaan).replace("€ ", "") : kortBedrag(mediaan)}</text>` : "") + `</g>`;
+    });
+    const regels = compact ? g.naam.split(/ – | |(?<=-)/) : g.naam.split(" – "); // smalle diagrammen: elk woord op een eigen regel, zodat de namen niet overlappen
+    svg += `<text x="${midden}" y="${H - 26 + (regels.length > 1 ? 0 : 8)}" text-anchor="middle"${compact ? ' style="font-size:12px"' : ""}>${regels.map((r, i) => `<tspan x="${midden}" dy="${i ? 14 : 0}">${veilig(r)}</tspan>`).join("")}</text>`;
+  });
+  // Legenda: bij "alle" de unieke staven van alle groepen, anders de staven van de eerste groep.
+  const legendaBalken = metLegenda === "alle"
+    ? groepen.flatMap(g => g.balken).filter((b, i, rij) => rij.findIndex(x => x.naam === b.naam) === i).filter(legendaFilter) : groepen[0].balken.filter(legendaFilter);
+  const legenda = metLegenda
+    ? `<div class="staaflegenda">${legendaBalken.map(b => `<span><i style="background:${b.kleur};opacity:${b.licht ? ".4" : "1"}"></i>${veilig(b.naam)}</span>`).join("")}</div>` : "";
+  return `<div class="w"><h3>${veilig(titel)}</h3>${svg}</svg>${legenda}</div>`;
+}
+
+// Rijen van berekenSpreiding in de volgorde van toonSpreiding: belasting 2029, belasting huidig, netto 2029, eind huidig, belasting VAB, eind VAB.
+function tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st = new Set(["2029", "huidig", "vab"])) {
+  const groep = (naam, kleur, rij) => ({ naam, balken: [{ naam, kleur, waarden: rij.waarden }] });
+  const groep2029 = { naam: "2029-stelsel", balken: [
+    { naam: "2029 bruto (vóór uitgestelde belasting)", kleur: STELSELKLEUR.bruto2029, waarden: bruto.waarden },
+    { naam: "2029 netto (na uitgestelde belasting)", kleur: STELSELKLEUR["2029"], waarden: netto.waarden }] };
+  const zonderEigenNaam = b => b.naam !== "Huidig stelsel" && b.naam !== "VAB" && b.naam !== "Zonder belasting"; // staan al onder de staaf
+  const belasting2029 = { naam: "2029-stelsel", balken: [
+    { naam: "2029 (zonder uitgestelde belasting)", kleur: STELSELKLEUR.bruto2029, waarden: bel2029.waarden },
+    { naam: "2029 incl. uitgestelde belasting", kleur: STELSELKLEUR["2029"], waarden: belNetto.waarden }] };
+  const breedtePx = document.body.classList.contains("eenvoudig") ? (element("mcgrafieken").clientWidth || 370) - 34 : 0;
+  element("mcgrafieken").innerHTML =
+    staafGrafiek("Belasting over de hele periode", [[belasting2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, belHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, belVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, belGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x), "alle", true, zonderEigenNaam) +
+    staafGrafiek("Eindvermogen", [[groep2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, eindHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, eindVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, eindGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x), "alle", true, zonderEigenNaam, breedtePx);
+}
