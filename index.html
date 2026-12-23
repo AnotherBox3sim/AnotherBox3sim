@@ -1,0 +1,948 @@
+<!doctype html>
+<!-- Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE. -->
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AnotherBox3sim - Simuleer de ontwikkeling van je vermogen</title>
+    <link rel="stylesheet" href="css/stijl.css" />
+  </head>
+  <body>
+    <!-- Rode banner: verschijnt zolang er geen historische data is geladen -->
+    <div id="databanner" hidden>
+      <b class="t">Er is geen historische data geladen</b>
+      Tot die tijd rekent de tool met een Student-t-verdeling (gemiddeld 8,41%
+      per jaar, standaardafwijking 14,76%, 9,4 vrijheidsgraden) in plaats van
+      echte historische maandrendementen.
+      <ol>
+        <li>
+          Download de maandrendementen van een wereldwijd gespreid fonds of
+          index, bijvoorbeeld van
+          <a
+            href="https://curvo.eu/backtest/nl/markt-index/msci-world"
+            target="_blank"
+            rel="noopener"
+            >curvo.eu (MSCI World)</a
+          >, als CSV-bestand. Let op de gebruiksvoorwaarden van de bron.
+        </li>
+        <li>
+          Het bestand heeft een kopregel en daarna per regel
+          <code>MM-YYYY,waarde</code> (bijvoorbeeld <code>12-1969,10000</code>).
+        </li>
+        <li>Upload of plak de data op het tabblad Historische data.</li>
+      </ol>
+      <button id="naarData">Naar Historische data</button>
+    </div>
+
+    <!-- Koptekst en hoofdtabs -->
+    <div class="vastekop">
+      <header class="kop">
+        <h1>AnotherBox3sim - Simuleer de ontwikkeling van je vermogen</h1>
+      </header>
+      <nav id="hoofdtabs"></nav>
+      <!-- Rij met scenario-tabbladen (+ nieuw tabblad met standaardwaarden, kopieer-icoon kopieert het huidige tabblad) -->
+      <div class="tabrij" id="scenariorij">
+        <button
+          id="plus"
+          title="Nieuw tabblad met standaardwaarden"
+          aria-label="Nieuw tabblad"
+        >
+          +
+        </button>
+        <button
+          id="kopieer"
+          title="Huidig tabblad kopiëren naar een nieuw tabblad"
+          aria-label="Tabblad kopiëren"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+            <path d="M5 15V6a2 2 0 0 1 2-2h9"></path>
+          </svg>
+        </button>
+        <nav id="tabs"></nav>
+        <div
+          class="weergaverij"
+          id="weergaverij"
+          role="group"
+          aria-label="Weergave"
+        >
+          <button type="button" data-weergave="eenvoudig">Simpel</button>
+          <button type="button" data-weergave="uitgebreid">Uitgebreid</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Belastingtarieven -->
+    <div id="tarief" hidden>
+      <p>
+        <button id="herstel">Standaardtarieven herstellen</button>
+        <span class="zacht">Deze waarden gelden voor alle simulaties.</span>
+      </p>
+      <div id="tv"></div>
+    </div>
+
+    <!-- Tab Historische data -->
+    <div id="data" hidden>
+      <fieldset class="groep">
+        <legend>Huidige data</legend>
+        <p>
+          Bij het openen zoekt de tool naar <code>charts.csv</code> (of
+          <code>chart.csv</code>) in dezelfde map. Eigen data die je uploadt of
+          plakt gaat voor.
+        </p>
+        <div id="datastatus"></div>
+        <p>
+          <label class="vink"
+            ><input type="checkbox" id="koersdata" /> De koersen zijn waarden na
+            dividenduitkering (koersindex, zonder herbelegd dividend)</label
+          >
+        </p>
+        <p class="zacht">
+          Aan: de tool telt het dividend uit de instellingen van het tabblad
+          (percentage per jaar) bij elk maandrendement op om het totaalrendement
+          te krijgen. Uit: de data zijn al een totaalrendement, inclusief
+          herbelegd dividend.
+        </p>
+        <p>
+          <button id="herlaad">Laad charts.csv opnieuw</button>
+          <button id="wisdata" class="gevaar">Data wissen</button>
+        </p>
+      </fieldset>
+      <fieldset class="groep">
+        <legend>Eigen data uploaden of plakken</legend>
+        <p>
+          Laad een CSV met maandcijfers van een wereldwijde aandelenindex, bij
+          voorkeur een rendementsindex met herbelegd dividend (zoals MSCI World,
+          netto). Zijn het koersen na dividenduitkering, vink dat dan aan bij
+          Huidige data. Het mag een reeks indexstanden zijn of een reeks
+          maandrendementen (in procenten of als decimalen). Per regel telt het
+          laatste getal. Kopregels worden overgeslagen. Gebruik één valuta, het
+          liefst euro. De data blijft in je browser en gaat nergens heen.
+        </p>
+        <p>
+          <input
+            type="file"
+            id="bestand"
+            accept=".csv,.txt,text/csv,text/plain"
+          />
+        </p>
+        <p>
+          <textarea
+            id="plak"
+            rows="6"
+            style="width: 100%"
+            placeholder="Of plak hier de regels, bijvoorbeeld: 12-1969,10000"
+          ></textarea>
+        </p>
+        <p><button id="laad">Gebruik geplakte data</button></p>
+      </fieldset>
+    </div>
+
+    <!-- Tab Rendementen en simulaties -->
+    <div id="rendementen" hidden>
+      <p>
+        Deze instellingen gelden voor alle tabbladen, zodat de tabbladen eerlijk
+        te vergelijken zijn.
+      </p>
+      <fieldset class="groep">
+        <legend>Gekozen reeks rendementen</legend>
+        <p>
+          De tabellen en grafieken met jaarcijfers gebruiken één reeks
+          rendementen (totaalrendement inclusief dividend). Een nieuwe reeks
+          trekken verandert alle tabbladen tegelijk.
+        </p>
+        <div class="velden">
+          <label
+            >Bron van de rendementen<select id="bron">
+              <option value="historisch">
+                Historische data: willekeurige blokken maanden
+              </option>
+              <option value="data-gemiddeld">
+                Vast: gemiddeld rendement van de geladen data
+              </option>
+              <option value="vast">Vast: zelf ingevoerd rendement</option>
+              <option value="normaal">
+                Kansverdeling: normale verdeling (lognormaal)
+              </option>
+              <option value="student">
+                Kansverdeling: Student-t (zwaardere staarten)
+              </option>
+            </select></label
+          >
+          <label id="vastvak"
+            >Vast rendement per jaar (%, inclusief dividend)<input
+              id="vastRend"
+              type="number"
+              step="any"
+              value="7"
+          /></label>
+        </div>
+        <div id="verdelingsvak">
+          <div class="velden">
+            <label
+              >Gemiddeld rendement per jaar (%, samengesteld)<input
+                id="mu"
+                type="number"
+                step="any"
+                value="8.41"
+            /></label>
+            <label
+              >Standaardafwijking per jaar (%)<input
+                id="sigma"
+                type="number"
+                step="any"
+                min="0"
+                value="14.76"
+            /></label>
+            <label id="nuvak"
+              >Vrijheidsgraden ν (kleiner = zwaardere staarten)<input
+                id="nu"
+                type="number"
+                step="any"
+                min="2.5"
+                max="100"
+                value="9.4"
+            /></label>
+          </div>
+          <p>
+            <button id="schat">Schat de parameters uit de geladen data</button>
+          </p>
+          <p id="verdelingInfo" class="uitleg"></p>
+        </div>
+        <p id="broninfo" class="uitleg"></p>
+        <p>
+          <button id="nieuw" class="trek-groot">Trek nieuwe rendementen</button>
+        </p>
+      </fieldset>
+      <fieldset class="groep">
+        <legend>Extra simulaties</legend>
+        <p>
+          Voor de spreiding en de medianen: altijd willekeurige trekkingen, los
+          van de gekozen reeks hierboven. Bij een kansverdeling komen ze uit die
+          verdeling, anders uit de hele dataset (ook als je hierboven een vast
+          rendement kiest). Alle tabbladen gebruiken dezelfde set.
+        </p>
+        <div class="velden">
+          <label
+            >Aantal simulaties (10 tot 100.000; veel simulaties duren
+            even)<input
+              id="sims"
+              type="number"
+              min="10"
+              max="100000"
+              step="10"
+              value="4000"
+          /></label>
+          <label
+            >Blokgrootte (maanden)<input
+              id="blok"
+              type="number"
+              min="1"
+              step="1"
+              value="12"
+          /></label>
+        </div>
+        <p class="uitleg">
+          Bij historische data worden de rendementen getrokken in aaneengesloten
+          blokken maanden uit de geschiedenis (de blokgrootte geldt niet voor
+          een kansverdeling). Bij 12 komen telkens hele jaren aan elkaar uit de
+          data, waardoor de samenhang tussen opeenvolgende maanden behouden
+          blijft; bij 1 is elke maand een losse trekking.
+        </p>
+        <p>
+          <button id="nieuwesims" class="trek-groot">
+            Voer nieuwe simulaties uit
+          </button>
+        </p>
+      </fieldset>
+      <p id="trekstatus"></p>
+    </div>
+
+    <!-- Tab Scenario's: invoer, resultaten, grafiek en tabel per jaar -->
+    <div id="sim">
+      <div id="in"></div>
+      <p id="modelmelding"></p>
+      <p id="reeelmelding" class="zacht"></p>
+      <details class="vouw" id="waardevak" open>
+        <summary>
+          <span class="rand">Waardeontwikkeling</span>
+          <button
+            type="button"
+            class="trek"
+            data-trek="nieuw"
+            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+          >
+            Trek nieuwe rendementen
+          </button>
+        </summary>
+        <p>
+          Waarde op 31 december voor de getoonde reeks. Doorgetrokken lijn is
+          het 2029-stelsel, gestreept het huidige stelsel, gestippeld de VAB en
+          streep-punt de situatie zonder belasting.
+        </p>
+        <div id="grafiek2" class="w"></div>
+        <div id="legenda2"></div>
+        <p><button type="button" id="exportpng2">Exporteer als PNG</button></p>
+      </details>
+      <details class="vouw" data-uitgebreid>
+        <summary>
+          <span class="rand">Totalen van de getoonde reeks</span>
+          <button
+            type="button"
+            class="trek"
+            data-trek="nieuw"
+            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+          >
+            Trek nieuwe rendementen
+          </button>
+        </summary>
+        <div class="w"><table id="tot"></table></div>
+      </details>
+      <details class="vouw" data-uitgebreid>
+        <summary>
+          <span class="rand">Resultaten per jaar</span>
+          <button
+            type="button"
+            class="trek"
+            data-trek="nieuw"
+            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+          >
+            Trek nieuwe rendementen
+          </button>
+        </summary>
+        <p>
+          Klik op een jaar om de berekening direct onder die rij te zien; klik
+          nog een keer om hem te sluiten.
+        </p>
+        <details id="kolomkeuze" class="tabelvouw">
+          <summary id="kolomsamenvatting">Kolommen kiezen</summary>
+          <p>
+            <button type="button" id="kolommenAlle">Alles tonen</button>
+            <button type="button" id="kolommenKern">
+              Alleen hoofdkolommen
+            </button>
+          </p>
+          <div id="kolomlijst"></div>
+        </details>
+        <div class="w"><table id="jaren"></table></div>
+        <p class="exportrij">
+          <button type="button" id="exportjarencompact">
+            Exporteer compact als PNG
+          </button>
+          <button type="button" id="exporttabel">
+            Exporteer tabel als PNG
+          </button>
+        </p>
+      </details>
+
+      <div class="vouw" id="spreidingvak">
+        <div class="kaartrij">
+          <h3 class="kaartkop rand" id="spreidingkop">
+            Spreiding over alle simulaties
+          </h3>
+          <button
+            type="button"
+            class="trek"
+            data-trek="nieuwesims"
+            title="Trek een nieuwe set simulaties voor alle tabbladen"
+          >
+            Voer nieuwe simulaties uit
+          </button>
+        </div>
+        <p id="spreidingtoelichting" class="zacht alleen-eenvoudig"></p>
+        <p data-uitgebreid>
+          Uitkomsten van alle simulaties, per stelsel: het 10e percentiel, de
+          mediaan en het 90e percentiel, en de kans dat er aan het eind meer dan
+          € 0 overblijft. In de boxplots is het getal boven de boxplot de
+          mediaan (de streep in het vak); het vak loopt van het 25e tot 75e
+          percentiel en de lijnen van het 10e tot 90e percentiel.
+        </p>
+        <div id="mcgrafieken" class="grafieken"></div>
+        <p class="exportrij">
+          <button
+            type="button"
+            data-staafgroep="mcgrafieken"
+            data-bestand="staafdiagrammen-simulatie.png"
+          >
+            Exporteer als PNG
+          </button>
+        </p>
+        <details class="tabelvouw" data-uitgebreid open>
+          <summary>Getallentabellen</summary>
+          <h4 class="tabelkop">Belasting over de hele periode</h4>
+          <div class="w"><table id="mcBelasting"></table></div>
+          <h4 class="tabelkop">Eindvermogen</h4>
+          <div class="w"><table id="mcVermogen"></table></div>
+        </details>
+        <h4 class="tabelkop" data-uitgebreid>
+          Slagingskans (kans dat er meer dan € 0 overblijft)
+        </h4>
+        <div class="w" data-uitgebreid><table id="mcKans"></table></div>
+        <h4 class="tabelkop" data-uitgebreid>
+          Maximale onttrekking bij een gewenste slagingskans
+        </h4>
+        <p class="uitleg" data-uitgebreid>
+          Berekent per stelsel de hoogste jaarlijkse onttrekking (op € 100
+          nauwkeurig, in prijzen van het startjaar) waarbij het eindvermogen in
+          minstens het gekozen percentage van de simulaties boven € 0 blijft.
+          Alle andere invoer blijft gelijk; alleen het veld "Gewenste
+          onttrekking" wordt gevarieerd.
+        </p>
+        <div class="maxrij" data-uitgebreid>
+          <label>
+            Gewenste slagingskans (%)
+            <input
+              type="number"
+              id="maxKans"
+              value="95"
+              min="1"
+              max="100"
+              step="1"
+            />
+          </label>
+          <button type="button" id="maxBereken">
+            Bereken maximale onttrekking
+          </button>
+          <span id="maxStatus" class="zacht"></span>
+        </div>
+        <div class="w" data-uitgebreid><table id="mcMax"></table></div>
+      </div>
+    </div>
+
+    <!-- Tab Vergelijken -->
+    <div id="verg" hidden>
+      <details class="vouw" open>
+        <summary>
+          <span class="rand">Vergelijking van de tabbladen</span>
+        </summary>
+        <div id="tabkeuze"></div>
+      </details>
+      <details class="vouw">
+        <summary><span class="rand">Invoer per tabblad</span></summary>
+        <div class="w"><table id="vi"></table></div>
+      </details>
+      <details class="vouw">
+        <summary>
+          <span class="rand">Resultaten</span>
+          <button
+            type="button"
+            class="trek"
+            data-trek="nieuw"
+            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+          >
+            Trek nieuwe rendementen
+          </button>
+        </summary>
+        <div class="w"><table id="vt"></table></div>
+        <p class="exportrij">
+          <button type="button" id="exportvtgif">Exporteer als GIF</button>
+        </p>
+      </details>
+      <details class="vouw" open>
+        <summary>
+          <span class="rand">Waardeontwikkeling</span>
+          <button
+            type="button"
+            class="trek"
+            data-trek="nieuw"
+            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+          >
+            Trek nieuwe rendementen
+          </button>
+        </summary>
+        <p>
+          Waarde per tabblad op 31 december, voor de gekozen reeks rendementen.
+          Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel
+          gestippeld de VAB en streep-punt de situatie zonder belasting.
+        </p>
+        <div id="grafiek" class="w"></div>
+        <div id="legenda"></div>
+        <p><button type="button" id="exportpng">Exporteer als PNG</button></p>
+      </details>
+      <details class="vouw" open>
+        <summary>
+          <span class="rand" id="vgspreidingkop"
+            >Spreiding over alle simulaties</span
+          >
+          <button
+            type="button"
+            class="trek"
+            data-trek="nieuwesims"
+            title="Trek een nieuwe set simulaties voor alle tabbladen"
+          >
+            Voer nieuwe simulaties uit
+          </button>
+        </summary>
+        <p>
+          Boxplots van alle simulaties: het getal boven de boxplot en de streep in het vak is de mediaan, het vak loopt van het 25e tot 75e percentiel en de lijnen van het 10e tot 90e percentiel.
+        </p>
+        <div id="vgrafieken" class="grafieken"></div>
+        <p class="exportrij">
+          <button
+            type="button"
+            data-staafgroep="vgrafieken"
+            data-bestand="staafdiagrammen-vergelijking.png"
+          >
+            Exporteer diagrammen als PNG
+          </button>
+        </p>
+      </details>
+    </div>
+
+    <!-- Tab Opslaan en laden -->
+    <div id="staatTab" hidden>
+      <details class="vouw" open>
+        <summary><span class="rand">Gegevens downloaden</span></summary>
+        <p>
+          Download alles wat je hebt ingesteld in één bestand: de tabbladen met
+          hun invoer, de belastingtarieven, de instellingen voor rendementen en
+          simulaties, de geladen historische data en je keuzes voor kolommen en
+          stelsels. Met dat bestand zet je de tool later of op een andere
+          computer weer met dezelfde gegevens.
+        </p>
+        <p>
+          <button type="button" id="staatDownload">Download gegevens</button>
+        </p>
+      </details>
+      <details class="vouw" open>
+        <summary><span class="rand">Gegevens uploaden</span></summary>
+        <p>
+          Kies een eerder gedownload bestand. Je ziet eerst wat erin zit; pas na
+          "Gegevens toepassen" worden je huidige instellingen vervangen.
+        </p>
+        <p>
+          <label class="bestandskeuze">
+            Gegevens uploaden
+            <input
+              type="file"
+              id="staatBestand"
+              accept=".json,application/json"
+            />
+          </label>
+        </p>
+        <p>
+          <button type="button" id="staatToepassen" hidden>
+            Gegevens toepassen
+          </button>
+        </p>
+        <p id="staatStatus" class="zacht"></p>
+      </details>
+    </div>
+
+    <!-- Tab Aannames -->
+    <div id="aannames" hidden>
+      <details class="aannames vast" open>
+        <summary><span class="rand">Rendementen</span></summary>
+        <ul>
+          <li>
+            De tool rekent met fictieve rendementen: het totaalrendement (koers
+            plus dividend) is gesimuleerd, uit blokken van de geladen
+            historische maandrendementen, uit een kansverdeling (standaard een
+            Student-t-verdeling) of uit een vast rendement. Het zijn geen
+            voorspellingen en geen werkelijk behaalde resultaten.
+          </li>
+          <li>
+            Koersdata: zijn de geladen data koersen na dividenduitkering (aan te
+            vinken bij Historische data), dan telt de tool het dividend van het
+            tabblad (percentage per jaar, gelijk verdeeld over de maanden) bij
+            elk maandrendement op. Het totaalrendement is dan koersrendement
+            plus dividend, zoals de rest van de berekening het gebruikt. Omdat
+            het dividend per tabblad kan verschillen, kunnen ook de rendementen
+            per tabblad verschillen.
+          </li>
+          <li>
+            Historische simulatie: uit de geladen maandrendementen worden
+            aaneengesloten blokken getrokken (met teruggeleggen, aan het eind
+            weer bij het begin beginnend) en per jaar samengesteld. Dat bewaart
+            de ongelijke verdeling en de extreme maanden, maar neemt aan dat de
+            toekomst op het verleden lijkt. Fondskosten, valutawinst en verlies
+            tussen de data en jouw valuta zitten alleen erin voor zover de data
+            die bevat.
+          </li>
+        </ul>
+      </details>
+      <details class="aannames vast" open>
+        <summary>
+          <span class="rand">Vermogen, onttrekking en inleg</span>
+        </summary>
+        <ul>
+          <li>
+            Reële waarden (instelling bij Looptijd en inflatie): de simulatie
+            rekent altijd nominaal, met belasting op nominale bedragen. Met de
+            optie aan worden de uitkomsten omgerekend naar prijzen van het
+            startjaar: elk jaar wordt gedeeld door de opgebouwde inflatie,
+            totalen zijn de som van die reële jaarbedragen en eindbedragen
+            worden gedeeld door de inflatie tot het laatste jaar. De
+            slagingskans verandert niet. Op het tabblad Vergelijken kunnen
+            tabbladen met en zonder deze optie naast elkaar staan; let dan op de
+            eenheden.
+          </li>
+          <li>
+            Dividend is een percentage van de waarde op 1 januari en is
+            onderdeel van het totaalrendement; de koersverandering is
+            totaalrendement min dividend. De onttrekking wordt vanaf het
+            startjaar met de inflatie verhoogd (ook vóór het startjaar van de
+            onttrekking) en aan het eind van het jaar verwerkt. De gewenste
+            onttrekking is het totaal, dus inclusief dividend: die wordt eerst
+            uit dividend betaald en het tekort uit verkoop (de extra
+            onttrekking). Inleg per jaar en inleg per maand zijn onbelast. De
+            maandelijkse inleg vul je als bedrag per maand in. Beide groeien mee
+            met de inflatie als je dat aanvinkt en verlagen wat je uit de
+            portefeuille moet halen; is het meer dan de onttrekking, dan wordt
+            het overschot belegd. Een overschot aan dividend wordt herbelegd,
+            tenzij je kiest voor uitkeren: dan verlaat het de portefeuille.
+            Verkoop en belasting vallen aan het eind van hetzelfde jaar.
+          </li>
+          <li>
+            Schulden: de schuld blijft gelijk (er wordt niet afgelost) en de
+            rente wordt elk jaar uit de portefeuille betaald, net als een
+            uitgave. Het eindvermogen is het vermogen zonder aftrek van de
+            schuld.
+            <ul>
+              <li>
+                2029-stelsel: de rente op schulden verlaagt het werkelijke
+                rendement (net als brokerkosten, maar altijd aftrekbaar).
+              </li>
+              <li>
+                Huidig stelsel: schulden boven de drempel verlagen het
+                heffingsgrondslag en het forfaitaire rendement (met het forfait
+                voor schulden). Bij tegenbewijs telt de betaalde rente mee.
+              </li>
+              <li>
+                VAB: de rente op schulden verlaagt de toename van het vermogen.
+              </li>
+            </ul>
+          </li>
+          <li>
+            Spaargeld staat naast het beleggingsvermogen. De rente wordt elk
+            jaar bijgeschreven en belast, net als dividend (2029-stelsel:
+            onderdeel van het resultaat; huidig stelsel: onderdeel van het
+            werkelijke rendement bij tegenbewijs, en het forfait voor spaargeld
+            geldt voor het spaargeldaandeel). Wat na het dividend nog nodig is,
+            komt (naar keuze) eerst uit spaargeld en pas daarna uit verkoop van
+            beleggingen. Het vermogen in tabellen en grafiek is beleggingen plus
+            spaargeld. Inleg, inkomsten en een overschot aan dividend gaan naar
+            de beleggingen, niet naar spaargeld.
+          </li>
+          <li>
+            Eenmalige onttrekkingen: je kunt er meerdere toevoegen, elk met een
+            jaar en een bedrag of een percentage (bijvoorbeeld 25%). Een
+            percentage is een deel van het totale vermogen (beleggingen plus
+            spaargeld) aan het eind van dat jaar, na rendement en vóór de
+            onttrekking, gerekend in het stelsel waarin je kijkt. Spaargeld
+            wordt dan zo nodig ook gebruikt, ook als je het niet eerst wilt
+            aanspreken. De belasting over de verkoop komt daar bovenop (als je
+            die uit de portefeuille betaalt); is er niet genoeg, dan wordt een
+            kleiner bedrag onttrokken. Vaste bedragen worden altijd uitgevoerd,
+            ook als het vermogen tekortschiet.
+          </li>
+          <li>
+            Herbeleggen bij een eenmalige onttrekking: het opgegeven percentage
+            van het onttrokken bedrag (dat is het bedrag na belasting, want de
+            belasting komt erbovenop) wordt direct opnieuw belegd in de
+            aandelen. In het 2029-stelsel is dat een verkoop met belaste winst
+            en een aankoop tegen de huidige koers, dus de aankoopprijs stijgt;
+            in het forfaitaire stelsel heeft het geen belastingeffect. Het
+            herbelegde deel verlaat de portefeuille niet en telt niet mee als
+            extra onttrekking.
+          </li>
+        </ul>
+      </details>
+      <details class="aannames vast" open>
+        <summary><span class="rand">Kosten</span></summary>
+        <ul>
+          <li>
+            Fondskosten (bijvoorbeeld de lopende kosten van een ETF) worden van
+            het jaarlijkse rendement afgetrokken, vóór dividend en belasting. Ze
+            komen dus niet apart uit de portefeuille en zijn niet apart
+            aftrekbaar: de belasting gaat over het rendement na fondskosten, in
+            alle drie de stelsels. De historische rendementen worden
+            verondersteld vóór fondskosten te zijn; haal je data uit een fonds
+            of ETF, dan zitten die er al in en moet je dit veld op 0 laten.
+          </li>
+          <li>
+            Brokerkosten zijn een percentage van het vermogen op 1 januari en
+            worden altijd uit de portefeuille betaald. In het 2029-stelsel kun
+            je ze (naar keuze) aftrekken van het resultaat; volgens de bronnen
+            die ik vond zijn kosten van een beleggingsrekening en
+            transactiekosten daar aftrekbaar, maar de uitwerking kan nog
+            wijzigen. Een negatief resultaat schuift door als verlies. In het
+            huidige stelsel zijn ze niet aftrekbaar. De historische rendementen
+            worden verondersteld vóór deze kosten te zijn.
+          </li>
+          <li>
+            Transactiekosten zijn een percentage van elke verkoop en aankoop van
+            beleggingen: verkoop voor onttrekkingen, belasting en kosten, en
+            aankoop van inleg en herbelegd dividend. Wat je verkoopt en direct
+            terugkoopt (herbeleggen en tax gain harvesting) telt twee keer. De
+            kosten worden uit de portefeuille betaald. In het 2029-stelsel zijn
+            ze aftrekbaar als je brokerkosten aftrekbaar hebt gekozen; in het
+            huidige stelsel en de VAB zijn ze niet aftrekbaar (bij de VAB is dat
+            een vereenvoudiging). Standaard zijn ze 0.
+          </li>
+        </ul>
+      </details>
+      <details class="aannames vast" open>
+        <summary><span class="rand">De stelsels</span></summary>
+        <ul>
+          <li>
+            Zonder belasting is een vierde, optionele keuze naast de drie
+            stelsels (standaard uit). Het is hetzelfde verloop zonder box
+            3-belasting, als referentie: je ziet wat de belasting kost. Het
+            heeft een eigen lijn, staaf en kolom. Box 1 blijft ongewijzigd.
+          </li>
+          <li>
+            Eigen tarief 2029-stelsel: bij de belasting-instellingen van een
+            tabblad kun je een eigen tarief (laag en hoog) en een eigen
+            heffingsvrij resultaat per persoon kiezen voor het 2029-stelsel. Dat
+            geldt alleen voor dat tabblad; de schijfgrens en de andere stelsels
+            blijven die van het tabblad Belastingtarieven.
+          </li>
+          <li>
+            Weergave: bij de scenario's kies je onder de tabbladen tussen de
+            simpele en de uitgebreide weergave (geldt voor alle tabbladen). De
+            simpele weergave toont alleen de belangrijkste invoer, de grafiek en
+            de staafdiagrammen. De invoer die je dan niet ziet, houdt de
+            standaardwaarde of de waarde die je eerder invulde.
+          </li>
+          <li>
+            Stelselkeuze: bij de instellingen van een tabblad kies je welke
+            stelsels dat tabblad toont (minimaal één; standaard het 2029-stelsel
+            en het huidige stelsel). De keuze bepaalt de grafieken, tabellen,
+            slagingskans en maximale onttrekking van dat tabblad. De percentages
+            zijn het verschil met het huidige stelsel en verdwijnen als dat niet
+            getoond wordt. Het tabblad Vergelijken heeft een eigen stelselkeuze.
+          </li>
+          <li>
+            Startjaar: begin je vóór 2029 (bijvoorbeeld in 2027), dan geldt in
+            de jaren tot 2029 voor alle drie de stelsels het huidige stelsel.
+            Het 2029-stelsel en de VAB gaan in 2029 in. Het 2029-stelsel rekent
+            dan met de waarde van dat moment als aankoopprijs: koerswinst van
+            vóór 2029 wordt niet belast.
+          </li>
+          <li>
+            Betaling van de belasting: het model gaat ervan uit dat de belasting
+            meteen op 1 januari van het nieuwe jaar aan de portefeuille wordt
+            onttrokken en apart wordt gezet op een rekening. Rente op dit saldo
+            is niet meegenomen.
+          </li>
+          <li>
+            2029-stelsel: dividend plus gerealiseerde winst (gemiddelde
+            aankoopprijs). Verlies boven € 500 wordt onbeperkt vooruit
+            verrekend.
+          </li>
+          <li>
+            Huidig stelsel: de tarieven van 2027 voor de voorlopige aanslag, elk
+            jaar toegepast, met tegenbewijs (lager werkelijk rendement telt,
+            inclusief papieren koerswinst).
+          </li>
+          <li>
+            Tax gain harvesting (optioneel, alleen 2029-stelsel): ligt het
+            resultaat van een jaar onder het vrije resultaat, dan wordt extra
+            winst tot die grens gerealiseerd en direct teruggekocht, zodat de
+            aankoopprijs stijgt. Transactiekosten en spreads zijn niet
+            meegerekend.
+          </li>
+          <li>
+            VAB (vermogensaanwasbelasting): elk jaar belasting (standaard 36%)
+            over de toename van het vermogen: rendement op beleggingen inclusief
+            dividend en niet-gerealiseerde koerswinst, plus rente op spaargeld,
+            min brokerkosten. Inleg, inkomsten en onttrekkingen tellen niet mee
+            als toename. Over de toename na verrekening van eerder verlies geldt
+            een vrijstelling (standaard € 1.800 p.p., aan te passen). Een
+            verlies wordt onbeperkt verrekend met winsten uit latere jaren. Er
+            is geen vrijstelling en geen uitgestelde belasting, dus bruto en
+            netto eindvermogen zijn gelijk. De heffingskorting werkt hier net
+            als in de andere stelsels, met de belastbare toename als box 3
+            inkomen. Een herbelegde onttrekking heeft geen belastingeffect.
+          </li>
+        </ul>
+      </details>
+      <details class="aannames vast" open>
+        <summary><span class="rand">Box 1 en heffingskorting</span></summary>
+        <ul>
+          <li>
+            <b>Algemene heffingskorting</b> (alleen als je het vinkje aanzet):
+            regels van 2027. Vanaf de AOW-leeftijd gelden een lager box 1-tarief
+            in de eerste schijf, een lagere algemene heffingskorting, de
+            ouderenkorting en (zonder fiscaal partner) de
+            alleenstaandeouderenkorting; die staan bij de belastingtarieven.
+            <ul>
+              <li>
+                De korting wordt afgebouwd over het verzamelinkomen; box 1 en
+                box 3 inkomen tellen samen mee.
+              </li>
+              <li>
+                Eerst wordt de korting gebruikt tegen de box 1-belasting
+                (inclusief premies volksverzekeringen). Wat overblijft gaat van
+                de box 3-belasting af.
+              </li>
+              <li>Zonder box 1 inkomen telt de hele korting voor box 3.</li>
+              <li>
+                De korting wordt in alle drie de stelsels (2029-stelsel, huidig
+                stelsel en VAB) op dezelfde manier verrekend.
+              </li>
+            </ul>
+          </li>
+          <li>
+            <b>Box 1 inkomen</b>
+            <ul>
+              <li>Het box 1 inkomen telt als belastbaar inkomen.</li>
+              <li>
+                Het stijgt standaard mee met de inflatie (prijspeil van het
+                startjaar) en kan in een door jou gekozen jaar stoppen. Daarna
+                blijft alleen box 3 inkomen over voor de afbouw en telt de
+                korting (bij een aangevinkt vinkje) volledig voor box 3.
+              </li>
+              <li>
+                Het pensioen voor de AOW-leeftijd vul je apart in, met een
+                startjaar. Het telt vanaf dat jaar mee in box 1 en bevat niet de
+                AOW-uitkering.
+              </li>
+              <li>
+                Het pensioen vanaf de AOW-leeftijd is een bedrag per jaar. Het
+                vervangt vanaf het jaar waarin je de AOW-leeftijd bereikt het
+                pensioen van voor de AOW-leeftijd. Met 0 stopt het pensioen. Vul
+                hier bijvoorbeeld het totaal inclusief de AOW-uitkering in; de
+                AOW is niet apart meegenomen.
+              </li>
+            </ul>
+          </li>
+          <li>
+            <b>Indexatie</b>
+            <ul>
+              <li>
+                Schijfgrenzen en korting kunnen met de inflatie meestijgen
+                (standaard aan).
+              </li>
+              <li>
+                Zet je dat uit, dan blijven de bedragen van 2027 vast en schuift
+                een stijgend inkomen door de schijven.
+              </li>
+            </ul>
+          </li>
+          <li>
+            <b>Niet meegenomen</b>
+            <ul>
+              <li>Arbeidskorting en andere kortingen.</li>
+              <li>Aftrekposten in box 1 en box 2.</li>
+              <li>
+                Het AOW-jaar is een vereenvoudiging: het hele jaar waarin je de
+                AOW-leeftijd bereikt telt al mee als AOW-jaar. De AOW zelf telt
+                niet mee; vul die in bij het pensioen vanaf de AOW-leeftijd.
+              </li>
+              <li>
+                De verdeling van box 3 inkomen met een fiscaal partner: al het
+                box 3 inkomen telt als het jouwe.
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </details>
+      <details class="aannames vast" open>
+        <summary><span class="rand">Beperkingen</span></summary>
+        <ul>
+          <li>
+            <b>Een model, geen werkelijkheid.</b> De tool rekent met
+            vereenvoudigde regels en fictieve rendementen. Uitkomsten zijn
+            illustraties van wat er onder de gekozen aannames zou gebeuren, geen
+            voorspelling van jouw belasting of vermogen. Rekenfouten of verkeerd
+            begrepen regels zijn mogelijk.
+          </li>
+          <li>
+            <b>Wetgeving.</b> Het 2029-stelsel is nagebootst zoals het nu bekend
+            is; de definitieve regels, tarieven en vrijstellingen kunnen
+            afwijken en kunnen nog veranderen. De VAB is een denkbeeldig
+            alternatief en geen geldend recht. Het huidige stelsel is
+            vereenvoudigd: de tool rekent met de tarieven van 2027 voor de
+            voorlopige aanslag en met tegenbewijs, maar niet met
+            overgangsregels, herstelmaatregelen of individuele bezwaren.
+          </li>
+          <li>
+            <b>Vermogen.</b> Alleen beleggingen (één wereldwijd gespreid fonds),
+            spaargeld en schulden met een vast bedrag zijn mogelijk. Onroerend
+            goed, crypto, overige bezittingen, vrijgestelde of groene
+            beleggingen en andere vermogensonderdelen ontbreken.
+          </li>
+          <li>
+            <b>Tarieven en grenzen.</b> De box 3-tarieven, het heffingsvrije
+            vermogen, de schuldendrempel, de schijfgrens en het vrije resultaat
+            blijven in euro's gelijk en worden niet met de inflatie verhoogd. De
+            grenzen en kortingen in box 1 kunnen dat wel (standaard aan).
+          </li>
+          <li>
+            <b>Persoonlijke situatie.</b> Een fiscaal partner is een
+            vereenvoudiging (zie Box 1 en heffingskorting). Box 2, erfbelasting,
+            toeslagen, arbeidskorting, aftrekposten, de AOW-uitkering, emigratie
+            en andere persoonlijke omstandigheden zijn niet meegenomen.
+          </li>
+          <li>
+            <b>Rendementen.</b> Historische rendementen bieden geen garantie
+            voor de toekomst. De uitkomsten hangen sterk af van de gekozen
+            reeks, het aantal simulaties en het aantal jaren.
+          </li>
+        </ul>
+      </details>
+      <details class="aannames vast disclaimerblok" open>
+        <summary><span class="rand">Disclaimer</span></summary>
+        <p>
+          <b>Dit is geen belastingadvies en geen beleggingsadvies.</b> De tool
+          is een rekenhulp voor wie zelf de gevolgen van aannames wil verkennen.
+          Niets in deze tool, de uitkomsten, de grafieken of de exports is een
+          aanbeveling om iets te kopen, te verkopen, te houden of aan te geven,
+          of een uitspraak over de belasting die je moet betalen.
+        </p>
+        <p>
+          <b>De berekeningen kunnen fouten bevatten.</b> De tool is een
+          vereenvoudigd model dat een onderdeel van de belastingregels kan
+          missen, verkeerd kan begrijpen of verkeerd kan toepassen, en ook in de
+          programmacode kunnen rekenfouten zitten. De uitkomsten kunnen dus
+          afwijken van wat de wet voorschrijft of wat jouw werkelijke belasting
+          wordt. Controleer belangrijke uitkomsten altijd zelf of laat ze
+          controleren, en vertrouw er niet blind op.
+        </p>
+        <p>
+          De makers staan niet in voor de juistheid, volledigheid of actualiteit
+          en zijn niet aansprakelijk voor beslissingen die je op grond van de
+          uitkomsten neemt of voor schade die daaruit voortvloeit. Beleggen
+          brengt risico's met zich mee, je kunt (een deel van) je inleg
+          verliezen. Raadpleeg voor jouw situatie een belastingadviseur of
+          onafhankelijk financieel adviseur en gebruik voor je aangifte de
+          officiële bronnen van de Belastingdienst.
+        </p>
+      </details>
+    </div>
+
+    <footer class="disclaimer">
+      <b>Geen belasting- of beleggingsadvies.</b> Dit is een vereenvoudigd
+      rekenmodel met fictieve rendementen en kan fouten bevatten. De uitkomsten
+      zijn geen voorspelling en geen advies; zie het tabblad Aannames.
+    </footer>
+
+    <!-- Scripts: volgorde is belangrijk (config eerst, start als laatste) -->
+    <script src="js/config.js"></script>
+    <script src="js/staat.js"></script>
+    <script src="js/hulp.js"></script>
+    <script src="js/rendementen.js"></script>
+    <script src="js/belasting.js"></script>
+    <script src="js/tonen.js"></script>
+    <script src="js/tabbladen.js"></script>
+    <script src="js/vergelijken.js"></script>
+    <script src="js/grafiek.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/instellingen.js"></script>
+    <script src="js/bestand.js"></script>
+    <script src="js/start.js"></script>
+  </body>
+</html>
