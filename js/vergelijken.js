@@ -66,7 +66,7 @@ function toonVergelijking() {
   const resultaten = zichtbaar.map(({ tab, index }) => {
     vulVelden(tab);
     const p = leesInvoer();
-    return { naam: tab.naam, index: tab.id ?? index, V0: p.V0 + p.S0, u: uitkomstVan(p), spreiding: spreidingVan(p) };
+    return { naam: tab.naam, vast: heeftVastRendement(p), index: tab.id ?? index, V0: p.V0 + p.S0, u: uitkomstVan(p), spreiding: spreidingVan(p) };
   });
   // Blokkop; bij resultaatblokken staan de kopjes 2029-stelsel en huidig stelsel in dezelfde regel.
   const blok = (titel, metStelsels = false, invoer = false, sub = false) => ({ titel, metStelsels, invoer, sub });
@@ -120,6 +120,7 @@ function toonVergelijking() {
       }
       const [label, waarden, soort, laagIsGoed] = def;
       return [duoRij(label, resultaten.map(x => {
+        if (soort === "m" && x.vast) return systemen.map(() => "–"); // vast rendement: geen spreiding
         const w = waarden(x), w0 = waarden(resultaten[0]);
         const getal = s => (soort === "m" ? w[s].mediaan : w[s]);
         const getal0 = s => (soort === "m" ? w0[s].mediaan : w0[s]);
@@ -127,13 +128,14 @@ function toonVergelijking() {
         return systemen.map(([s]) => {
           const t = s === "2029" && laagIsGoed ? nadruk(tekst(s)) : tekst(s); // belasting in het 2029-stelsel valt extra op
           if (systemen.length === 1) { // één stelsel: de tabbladen vergelijken met het eerste tabblad
-            return resultaten[0] === x || !tabbladenVergelijken ? t : metVerschil(t, getal(s), getal0(s), laagIsGoed);
+            return resultaten[0] === x || !tabbladenVergelijken || (soort === "m" && resultaten[0].vast) ? t : metVerschil(t, getal(s), getal0(s), laagIsGoed);
           }
           return s === referentie ? t : metVerschil(t, getal(s), getal(referentie), laagIsGoed);
         });
       }))];
     }),
     duoRij("Kans op eindvermogen van €0 of minder", resultaten.map(x => systemen.map(([s]) => {
+      if (x.vast) return "–";
       const k = x.spreiding[{ "2029": 7, huidig: 8, vab: 9, geen: 14 }[s]];
       return k.kans > 0 ? `<b class="neg">${tekstKans(k.kans)}</b>` : tekstKans(k.kans);
     }))),
@@ -182,7 +184,12 @@ function hernoemInVergelijking(cel) {
   veld.select();
 }
 
-function tekenSpreidingVergelijking(resultaten) {
+function tekenSpreidingVergelijking(alle) {
+  const resultaten = alle.filter(x => !x.vast); // tabbladen met een vast rendement hebben geen spreiding en dus geen boxplot
+  if (!resultaten.length) {
+    element("vgrafieken").innerHTML = '<p class="zacht">Alle tabbladen rekenen met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
+    return;
+  }
   const balken = (s, a, b, c, d, metBruto, brutoRij = 2, naamBruto = "2029 bruto (vóór uitgestelde belasting)", naamNetto = "2029 netto (na uitgestelde belasting)") => [
     ...(metBruto && gekozenStelsels.has("2029") ? [{ naam: naamBruto, kleur: STELSELKLEUR.bruto2029, waarden: s[brutoRij].waarden }] : []),
     ...(gekozenStelsels.has("2029") ? [{ naam: metBruto ? naamNetto : "2029-stelsel", kleur: STELSELKLEUR["2029"], waarden: s[a].waarden }] : []),

@@ -66,6 +66,9 @@ function leesInvoer() {
   return p;
 }
 
+// Rekent een tabblad met een vast rendement (vaste bron, gemiddelde van de dataset of van de verdeling)? Dan is er geen spreiding om te tonen.
+const heeftVastRendement = p => p.bron === "vast" || p.bron === "data-gemiddeld" || p.gemmu >= 1;
+
 const maakVelden = velden => velden
   .map(([id, label, waarde, soort]) => {
     const uitleg = VELDUITLEG[id];

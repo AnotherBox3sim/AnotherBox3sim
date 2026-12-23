@@ -131,12 +131,15 @@ function toonSpreiding() {
     spreidingVan(invoer);
   zetSpreidingKop();
   const st = stelselsVan(invoer);
-  tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st);
+  const vast = heeftVastRendement(invoer); // bij een vast rendement is er geen spreiding: geen boxplots en alleen streepjes in de tabellen
+  document.querySelector('[data-staafgroep="mcgrafieken"]').closest("p").hidden = vast;
+  if (vast) element("mcgrafieken").innerHTML = '<p class="zacht">Dit tabblad rekent met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
+  else tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st);
   const opt = (id, regel) => (st.has(id) ? [regel] : []); // rij alleen als het stelsel getoond wordt
   const hBel = st.has("huidig") ? belHuidig : null, hEind = st.has("huidig") ? eindHuidig : null; // referentie voor de percentages
   const koppen = ["", "Laag (10%)", "Mediaan", "Hoog (90%)"];
   // Per percentiel: bedrag gevolgd door het procentuele verschil met hetzelfde percentiel van het huidige stelsel.
-  const rij = (label, bron, huidig, laagIsGoed = false) =>
+  const rij = (label, bron, huidig, laagIsGoed = false) => vast ? [label, "–", "–", "–"] :
     [label, ...bron.slice(1).map((tekst, i) => (huidig ? metVerschil(tekst, bron.waarden[i], huidig.waarden[i], laagIsGoed) : tekst))];
 
   // Titels voor de export (Reddit-tabel): in de lege eerste cel van de kopregel, met het aantal simulaties.
@@ -170,7 +173,7 @@ function toonSpreiding() {
     const nul = Math.abs(d) < 0.00005;
     return ` (<span class="${nul ? "" : d > 0 ? "pos" : "neg"}">${(d > 0.00005 ? "+" : "") + (nul ? 0 : d * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} procentpunt</span>)`;
   };
-  const slaging = (label, k) => [label, `<b>${tekstKans(1 - k.kans)}</b>${kansVerschil(k)}`,
+  const slaging = (label, k) => vast ? [label, "–", "–"] : [label, `<b>${tekstKans(1 - k.kans)}</b>${kansVerschil(k)}`,
     `<span class="zacht">${(k.van - k.aantal).toLocaleString("nl-NL")} van ${k.van.toLocaleString("nl-NL")}</span>`];
   tabelBlokken("mcKans", ["", "Slagingskans", "Simulaties met meer dan € 0"], [
     ...opt("2029", slaging("2029-stelsel bruto", kansBruto)),
