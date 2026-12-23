@@ -1786,6 +1786,37 @@ body:not(.eenvoudig) #vi thead th {
   box-shadow: 0 1px 0 var(--lijn);
 }
 
+/* Wisselknoppen bij Inleg (uitgebreide weergave): zelfde stijl als Simpel/Uitgebreid. */
+.weergaverij.inlegwissel {
+  margin: 0 0 14px;
+}
+.inlegverborgen {
+  display: none !important;
+}
+
+/* Wisselknoppen Inleg: lager, breder en gecentreerd; de eerste invoerregel staat op de hoogte van "Spaargeld bij de start". */
+.weergaverij.inlegwissel {
+  width: fit-content;
+  margin: 0 auto 11px;
+  align-self: center;
+}
+.inlegwissel button {
+  height: 34px;
+  min-width: 130px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Wisselknoppen Inleg over de hele breedte van het blok. */
+.weergaverij.inlegwissel {
+  width: 100%;
+  margin: 0 0 11px;
+}
+.inlegwissel button {
+  flex: 1;
+  min-width: 0;
+}
+
 </style>
   </head>
   <body>
@@ -2726,12 +2757,16 @@ const VELDEN = [
   ["W0", "Gewenste totale onttrekking per jaar (€ of % van het vermogen, inclusief dividend)", "", "tekst"],
   ["I0", "Inleg per jaar (€, prijspeil startjaar)", 0],
   ["is", "Inleg start in (jaartal)", 2030],
+  ["ie", "Inleg per jaar tot en met (jaartal)", 0, "jaar"],
   ["Km", "Inleg per maand (€, prijspeil startjaar, onbelast)", 0],
   ["ks", "Inleg per maand start in (jaartal)", 2030],
+  ["ke", "Inleg per maand tot en met (jaartal)", 0, "jaar"],
   ["iinf", "Inleg per jaar en per maand laten meestijgen met inflatie", 0, "checkbox"],
   ["ws", "Onttrekking per jaar start in (jaartal)", 2030],
+  ["we", "Onttrekking per jaar tot en met (jaartal)", 0, "jaar"],
   ["Wm", "Onttrekking per maand (€, prijspeil startjaar)", 0],
   ["wms", "Onttrekking per maand start in (jaartal)", 2030],
+  ["wme", "Onttrekking per maand tot en met (jaartal)", 0, "jaar"],
   ["ahkaan", "Algemene heffingskorting meerekenen", 0, "checkbox"],
   ["b1", "Bruto box 1 inkomen per jaar (€)", 0],
   ["b1inf", "Box 1 inkomen laten meestijgen met inflatie", 1, "checkbox"],
@@ -2804,10 +2839,10 @@ const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
 
 // Indeling van de invoervelden in groepen. Velden die hier niet in staan komen onder Instellingen.
 const GROEPEN = [
-  ["Vermogen en inkomen", ["#Vermogen", "V0", "S0", "D0", "##Dividend en rente", "dy", "rs", "rd", "#Inleg (onbelast)", "I0", "is", "Km", "ks", "iinf",
+  ["Vermogen en inkomen", ["#Vermogen", "V0", "S0", "D0", "##Dividend en rente", "dy", "rs", "rd", "#Inleg (onbelast)", "I0", "is", "ie", "Km", "ks", "ke", "iinf",
     "#Box 1 inkomen", "b1", "b1stop", "pens", "pstart", "pensA", "b1inf", "b1index", "ahkaan"]],
   ["Eenmalige inleg", ["@inleg"]],
-  ["Onttrekkingen (jaarlijks en eenmalig)", ["#Onttrekking", "W0", "ws", "Wm", "wms", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin", "#Eenmalige onttrekkingen", "@eenmalig"]],
+  ["Onttrekkingen (jaarlijks en eenmalig)", ["#Onttrekking", "W0", "ws", "we", "Wm", "wms", "wme", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin", "#Eenmalige onttrekkingen", "@eenmalig"]],
   ["Kosten en instellingen", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Stelsels tonen in dit tabblad", "st2029", "sthuidig", "stvab", "stgeen", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
 ];
 {
@@ -2854,6 +2889,10 @@ const VELDUITLEG = {
   aow: { label: "AOW-leeftijd", tip: "Vanaf het jaar waarin je deze leeftijd bereikt, gelden voor de hele jaarberekening het AOW-tarief en de kortingen voor AOW'ers. Bij een fiscaal partner rekent de tool met dezelfde leeftijd voor beiden." },
   startjaar: { label: "Startjaar", tip: "Het eerste jaar van de simulatie (minimaal 2027; standaard het huidige jaar). Begin je vóór 2029 (bijvoorbeeld in 2027), dan geldt in de jaren tot 2029 voor alle stelsels alleen het huidige stelsel. Het 2029-stelsel en de VAB gaan in 2029 in; het 2029-stelsel rekent dan met de waarde van dat moment als aankoopprijs. Bedragen met 'prijspeil startjaar' zijn in prijzen van het startjaar." },
   Wm: { label: "Bedrag per maand (€)", tip: "Een vast bedrag dat je elke maand onttrekt, in prijzen van het startjaar. Per jaar is het twaalf keer dit bedrag. Het komt bovenop de onttrekking per jaar en wordt elk jaar met de inflatie verhoogd." },
+  ie: { label: "Inleg per jaar tot en met (jaartal)", tip: "Het laatste jaar waarin je de inleg per jaar nog doet. Laat leeg om door te gaan tot het einde van de simulatie. De inleg stopt sowieso vanaf het jaar waarin de onttrekking begint." },
+  ke: { label: "Inleg per maand tot en met (jaartal)", tip: "Het laatste jaar waarin je de inleg per maand nog doet. Laat leeg om door te gaan tot het einde van de simulatie. De inleg stopt sowieso vanaf het jaar waarin de onttrekking begint." },
+  we: { label: "Onttrekking per jaar tot en met (jaartal)", tip: "Het laatste jaar waarin je nog onttrekt (bedrag of percentage per jaar). Laat leeg om door te gaan tot het einde van de simulatie." },
+  wme: { label: "Onttrekking per maand tot en met (jaartal)", tip: "Het laatste jaar waarin je nog het bedrag per maand onttrekt. Laat leeg om door te gaan tot het einde van de simulatie." },
   wms: { label: "Onttrekking per maand start in (jaartal)", tip: "Vanaf dit jaar wordt het bedrag per maand onttrokken." },
   W0: { label: "Bedrag per jaar (€) of percentage", tip: "Een bedrag (bijvoorbeeld 30000) of een percentage van je totale vermogen (bijvoorbeeld 4%). Een bedrag is het totaal per jaar, inclusief dividend, in prijzen van het startjaar en wordt elk jaar met de inflatie verhoogd. Een percentage is een deel van je vermogen (beleggingen plus spaargeld) op het moment van onttrekken. De onttrekking telt als uitgaven: alleen de winst op wat je verkoopt, het dividend en de rente zijn belast." },
   herbeleg: { label: "Dividend herbeleggen", tip: "Uit betekent dat het dividend wordt uitgekeerd." },
@@ -3107,6 +3146,7 @@ const maakVelden = velden => velden
       ? `<button type="button" class="vraag" data-tip="${uitleg.tip}" aria-label="Uitleg bij ${uitleg.label}">?</button>`
       : "";
     const tekst = uitleg ? `<span class="lt">${uitleg.label}${knop}</span>` : label;
+    if (soort === "jaar") return `<label>${tekst}<input id="${id}" type="number" step="1" value="" placeholder="geen" data-leegbij0></label>`;
     if (soort === "tekst") return `<label>${tekst}<input id="${id}" type="text" inputmode="decimal" value="${waarde}" placeholder="10000 of 4%"></label>`;
     return soort === "checkbox"
       ? `<label style="flex-direction:row;align-items:center;gap:8px"><input id="${id}" type="checkbox" ${waarde ? "checked" : ""}> ${tekst}</label>`
@@ -3539,10 +3579,11 @@ function simuleer(p, rendementen) {
   const jarenNominaal = rendementen.map((rendement, i) => {
     const jaar = startjaar + i;
     const index = (1 + p.inf / 100) ** i;
-    const periodiek = (jaar >= p.ws ? p.W0 * index : 0) + (jaar >= p.wms ? p.Wm * 12 * index : 0); // per jaar plus per maand (twaalf keer)
+    const binnen = (jaar, van, tot) => jaar >= van && (!(tot > 0) || jaar <= tot); // tot = 0 betekent: geen eindjaar
+    const periodiek = (binnen(jaar, p.ws, p.we) ? p.W0 * index : 0) + (binnen(jaar, p.wms, p.wme) ? p.Wm * 12 * index : 0); // per jaar plus per maand (twaalf keer)
     const vandaag = p.eenmalige.filter(e => e.jaar === jaar);
     const eenmalig = vandaag.reduce((som, e) => som + (e.bedrag || 0), 0);    // vaste bedragen
-    const eenmaligPct = vandaag.reduce((som, e) => som + (e.pct || 0), 0) + (jaar >= p.ws ? (p.Wp || 0) / 100 : 0);    // percentages van het totale vermogen (eenmalig plus jaarlijks)
+    const eenmaligPct = vandaag.reduce((som, e) => som + (e.pct || 0), 0) + (binnen(jaar, p.ws, p.we) ? (p.Wp || 0) / 100 : 0);    // percentages van het totale vermogen (eenmalig plus jaarlijks)
     // Deel dat direct wordt herbelegd: vaste bedragen apart, bij percentages als gewogen gemiddelde.
     const herbelegVast = vandaag.reduce((som, e) => som + (e.bedrag || 0) * e.herbeleg, 0);
     const herbelegDeel = eenmaligPct > 0 ? vandaag.reduce((som, e) => som + (e.pct || 0) * e.herbeleg, 0) / eenmaligPct : 0; // het jaarlijkse percentage wordt niet herbelegd
@@ -3552,8 +3593,8 @@ function simuleer(p, rendementen) {
     const stopInleg = Math.min(p.W0 > 0 || p.Wp > 0 ? p.ws : Infinity, p.Wm > 0 ? p.wms : Infinity);
     const inlegActief = jaar < stopInleg;
     const inflatieInleg = p.iinf >= 1 ? index : 1; // inleg en inkomsten laten meestijgen met inflatie (naar keuze)
-    const inleg = (inlegActief && jaar >= p.is ? p.I0 * inflatieInleg : 0) + p.eenmaligeInleg.filter(e => e.jaar === jaar).reduce((som, e) => som + e.bedrag, 0); // eenmalige inleg is een vast bedrag, niet geïndexeerd
-    const inkomsten = inlegActief && jaar >= p.ks ? p.Km * 12 * inflatieInleg : 0; // maandbedrag, per jaar twaalf keer
+    const inleg = (inlegActief && binnen(jaar, p.is, p.ie) ? p.I0 * inflatieInleg : 0) + p.eenmaligeInleg.filter(e => e.jaar === jaar).reduce((som, e) => som + e.bedrag, 0); // eenmalige inleg is een vast bedrag, niet geïndexeerd
+    const inkomsten = inlegActief && binnen(jaar, p.ks, p.ke) ? p.Km * 12 * inflatieInleg : 0; // maandbedrag, per jaar twaalf keer
     // Inleg en inkomsten zijn beide geld dat binnenkomt: ze verlagen wat je moet verkopen, of worden belegd als er overschot is.
     const schuldRente = p.D0 * p.rd / 100; // wordt elk jaar uit de portefeuille betaald, de schuld blijft gelijk
     const instroom = inleg + inkomsten - schuldRente;
@@ -4150,6 +4191,7 @@ function vulVelden(tab) {
   if (tab.waarden.Km === undefined && tab.waarden.K0 !== undefined) tab.waarden.Km = Math.round((+tab.waarden.K0 || 0) / 12);
   SIMVELDEN.forEach(([id, , standaard]) => zetVeld(id, tab.waarden[id] ?? standaard));
   toonEigenTarief();
+  if (typeof synchroniseerInlegModus === "function") synchroniseerInlegModus();
 }
 
 function toonTabs() {
@@ -4340,7 +4382,7 @@ function toonVergelijking() {
         const [, label, standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
         return invoerRij(label, zichtbaar.map(({ tab }) => {
           const waarde = tab.waarden[id] ?? standaard;
-          return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : veilig(waarde);
+          return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : soort === "jaar" && !+waarde ? "geen" : veilig(waarde);
         }), id);
       })] : [];
     }),
@@ -5293,7 +5335,8 @@ element("vi").ondblclick = gebeurtenis => {
   const veld = document.createElement("input");
   veld.type = soort === "tekst" ? "text" : "number";
   veld.step = "any";
-  veld.value = huidig;
+  veld.value = soort === "jaar" && !+huidig ? "" : huidig;
+  if (soort === "jaar") veld.placeholder = "geen";
   veld.setAttribute("aria-label", "Nieuwe waarde");
   cel.textContent = "";
   cel.appendChild(veld);
@@ -5301,7 +5344,8 @@ element("vi").ondblclick = gebeurtenis => {
   const stop = bewaren => {
     if (klaar) return;
     klaar = true;
-    if (bewaren && veld.value !== "") opslaan(soort === "tekst" ? veld.value : +veld.value);
+    if (bewaren && soort === "jaar" && veld.value === "") opslaan(0);
+    else if (bewaren && veld.value !== "") opslaan(soort === "tekst" ? veld.value : +veld.value);
     else toonVergelijking();
   };
   veld.onkeydown = e => { if (e.key === "Enter") stop(true); if (e.key === "Escape") stop(false); };
@@ -5380,7 +5424,7 @@ function herstelDividendBlok() {
   dividendBlok = null;
 }
 // Deze invoervelden verschijnen niet in de simpele weergave.
-["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "Km", "ks", "Wm", "wms", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
+["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "we", "wme", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
 // In de simpele weergave staat de keuze voor het (gemiddelde) rendement onder "Belasting en rendement".
 let inlegTabel = null;
 const SIMPELE_TIPS = {
@@ -5485,6 +5529,7 @@ function zetWeergave(weergave, bewaren = true) {
   }
   verplaatsVastRendement(eenvoudig);
   voegInlegEnOnttrekkingSamen(eenvoudig);
+  if (typeof synchroniseerInlegModus === "function") synchroniseerInlegModus(); // de velden staan weer in hun label
   element("eenvoudig").hidden = !eenvoudig;
   if (eenvoudig) element("waardevak").open = true;
   document.body.classList.toggle("eenvoudig", eenvoudig);
@@ -5505,6 +5550,32 @@ window.addEventListener("resize", () => {
   hertekenen = setTimeout(() => { if (typeof uitkomst !== "undefined" && uitkomst) herbereken(); }, 200);
 });
 document.querySelectorAll("#weergaverij button").forEach(knop => { knop.onclick = () => zetWeergave(knop.dataset.weergave); });
+// Uitgebreide weergave, blok Inleg: twee knoppen wisselen tussen inleg per maand en inleg per jaar; alleen de velden van de gekozen vorm staan in beeld.
+const INLEGVELDEN = { maand: ["Km", "ks", "ke"], jaar: ["I0", "is", "ie"] };
+{
+  const wissel = document.createElement("div");
+  wissel.className = "weergaverij inlegwissel";
+  wissel.dataset.uitgebreid = "";
+  wissel.innerHTML = '<button type="button" data-modus="maand">Per maand</button><button type="button" data-modus="jaar">Per jaar</button>';
+  document.querySelector('.sub[data-sub="Inleg (onbelast)"] h4').after(wissel);
+  wissel.onclick = gebeurtenis => { const knop = gebeurtenis.target.closest("button[data-modus]"); if (knop) kiesInlegModus(knop.dataset.modus); };
+}
+function toonInlegModus(modus) {
+  Object.entries(INLEGVELDEN).forEach(([naam, ids]) => ids.forEach(id => element(id).closest("label")?.classList.toggle("inlegverborgen", naam !== modus))); // in de simpele weergave staan Km en ks in de tabel, niet in een label
+  document.querySelectorAll(".inlegwissel button").forEach(knop => knop.classList.toggle("aan", knop.dataset.modus === modus));
+}
+// Bij het wisselen telt alleen de gekozen vorm: het bedrag van de andere vorm wordt leeggemaakt.
+function kiesInlegModus(modus) {
+  const andere = modus === "maand" ? "jaar" : "maand";
+  const bedrag = element(INLEGVELDEN[andere][0]);
+  if (+bedrag.value) { zetVeld(bedrag.id, 0); bedrag.dispatchEvent(new Event("change", { bubbles: true })); }
+  toonInlegModus(modus);
+}
+// Bij het openen van een tabblad: per jaar als alleen daar een bedrag staat, anders per maand (standaard).
+function synchroniseerInlegModus() {
+  toonInlegModus(+leesVeld("I0") > 0 && !(+leesVeld("Km") > 0) ? "jaar" : "maand");
+}
+
 {
   let bewaard = "eenvoudig";
   try { bewaard = localStorage.getItem(WEERGAVEOPSLAG) === "uitgebreid" ? "uitgebreid" : "eenvoudig"; } catch (e) { /* standaard */ }

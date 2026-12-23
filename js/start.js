@@ -51,7 +51,8 @@ element("vi").ondblclick = gebeurtenis => {
   const veld = document.createElement("input");
   veld.type = soort === "tekst" ? "text" : "number";
   veld.step = "any";
-  veld.value = huidig;
+  veld.value = soort === "jaar" && !+huidig ? "" : huidig;
+  if (soort === "jaar") veld.placeholder = "geen";
   veld.setAttribute("aria-label", "Nieuwe waarde");
   cel.textContent = "";
   cel.appendChild(veld);
@@ -59,7 +60,8 @@ element("vi").ondblclick = gebeurtenis => {
   const stop = bewaren => {
     if (klaar) return;
     klaar = true;
-    if (bewaren && veld.value !== "") opslaan(soort === "tekst" ? veld.value : +veld.value);
+    if (bewaren && soort === "jaar" && veld.value === "") opslaan(0);
+    else if (bewaren && veld.value !== "") opslaan(soort === "tekst" ? veld.value : +veld.value);
     else toonVergelijking();
   };
   veld.onkeydown = e => { if (e.key === "Enter") stop(true); if (e.key === "Escape") stop(false); };
@@ -138,7 +140,7 @@ function herstelDividendBlok() {
   dividendBlok = null;
 }
 // Deze invoervelden verschijnen niet in de simpele weergave.
-["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "Km", "ks", "Wm", "wms", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
+["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "we", "wme", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
 // In de simpele weergave staat de keuze voor het (gemiddelde) rendement onder "Belasting en rendement".
 let inlegTabel = null;
 const SIMPELE_TIPS = {
@@ -243,6 +245,7 @@ function zetWeergave(weergave, bewaren = true) {
   }
   verplaatsVastRendement(eenvoudig);
   voegInlegEnOnttrekkingSamen(eenvoudig);
+  if (typeof synchroniseerInlegModus === "function") synchroniseerInlegModus(); // de velden staan weer in hun label
   element("eenvoudig").hidden = !eenvoudig;
   if (eenvoudig) element("waardevak").open = true;
   document.body.classList.toggle("eenvoudig", eenvoudig);
@@ -263,6 +266,32 @@ window.addEventListener("resize", () => {
   hertekenen = setTimeout(() => { if (typeof uitkomst !== "undefined" && uitkomst) herbereken(); }, 200);
 });
 document.querySelectorAll("#weergaverij button").forEach(knop => { knop.onclick = () => zetWeergave(knop.dataset.weergave); });
+// Uitgebreide weergave, blok Inleg: twee knoppen wisselen tussen inleg per maand en inleg per jaar; alleen de velden van de gekozen vorm staan in beeld.
+const INLEGVELDEN = { maand: ["Km", "ks", "ke"], jaar: ["I0", "is", "ie"] };
+{
+  const wissel = document.createElement("div");
+  wissel.className = "weergaverij inlegwissel";
+  wissel.dataset.uitgebreid = "";
+  wissel.innerHTML = '<button type="button" data-modus="maand">Per maand</button><button type="button" data-modus="jaar">Per jaar</button>';
+  document.querySelector('.sub[data-sub="Inleg (onbelast)"] h4').after(wissel);
+  wissel.onclick = gebeurtenis => { const knop = gebeurtenis.target.closest("button[data-modus]"); if (knop) kiesInlegModus(knop.dataset.modus); };
+}
+function toonInlegModus(modus) {
+  Object.entries(INLEGVELDEN).forEach(([naam, ids]) => ids.forEach(id => element(id).closest("label")?.classList.toggle("inlegverborgen", naam !== modus))); // in de simpele weergave staan Km en ks in de tabel, niet in een label
+  document.querySelectorAll(".inlegwissel button").forEach(knop => knop.classList.toggle("aan", knop.dataset.modus === modus));
+}
+// Bij het wisselen telt alleen de gekozen vorm: het bedrag van de andere vorm wordt leeggemaakt.
+function kiesInlegModus(modus) {
+  const andere = modus === "maand" ? "jaar" : "maand";
+  const bedrag = element(INLEGVELDEN[andere][0]);
+  if (+bedrag.value) { zetVeld(bedrag.id, 0); bedrag.dispatchEvent(new Event("change", { bubbles: true })); }
+  toonInlegModus(modus);
+}
+// Bij het openen van een tabblad: per jaar als alleen daar een bedrag staat, anders per maand (standaard).
+function synchroniseerInlegModus() {
+  toonInlegModus(+leesVeld("I0") > 0 && !(+leesVeld("Km") > 0) ? "jaar" : "maand");
+}
+
 {
   let bewaard = "eenvoudig";
   try { bewaard = localStorage.getItem(WEERGAVEOPSLAG) === "uitgebreid" ? "uitgebreid" : "eenvoudig"; } catch (e) { /* standaard */ }

@@ -1777,3 +1777,34 @@ body:not(.eenvoudig) #vi thead th {
   background: var(--nieuw-zacht);
   box-shadow: 0 1px 0 var(--lijn);
 }
+
+/* Wisselknoppen bij Inleg (uitgebreide weergave): zelfde stijl als Simpel/Uitgebreid. */
+.weergaverij.inlegwissel {
+  margin: 0 0 14px;
+}
+.inlegverborgen {
+  display: none !important;
+}
+
+/* Wisselknoppen Inleg: lager, breder en gecentreerd; de eerste invoerregel staat op de hoogte van "Spaargeld bij de start". */
+.weergaverij.inlegwissel {
+  width: fit-content;
+  margin: 0 auto 11px;
+  align-self: center;
+}
+.inlegwissel button {
+  height: 34px;
+  min-width: 130px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Wisselknoppen Inleg over de hele breedte van het blok. */
+.weergaverij.inlegwissel {
+  width: 100%;
+  margin: 0 0 11px;
+}
+.inlegwissel button {
+  flex: 1;
+  min-width: 0;
+}

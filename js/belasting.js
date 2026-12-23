@@ -260,10 +260,11 @@ function simuleer(p, rendementen) {
   const jarenNominaal = rendementen.map((rendement, i) => {
     const jaar = startjaar + i;
     const index = (1 + p.inf / 100) ** i;
-    const periodiek = (jaar >= p.ws ? p.W0 * index : 0) + (jaar >= p.wms ? p.Wm * 12 * index : 0); // per jaar plus per maand (twaalf keer)
+    const binnen = (jaar, van, tot) => jaar >= van && (!(tot > 0) || jaar <= tot); // tot = 0 betekent: geen eindjaar
+    const periodiek = (binnen(jaar, p.ws, p.we) ? p.W0 * index : 0) + (binnen(jaar, p.wms, p.wme) ? p.Wm * 12 * index : 0); // per jaar plus per maand (twaalf keer)
     const vandaag = p.eenmalige.filter(e => e.jaar === jaar);
     const eenmalig = vandaag.reduce((som, e) => som + (e.bedrag || 0), 0);    // vaste bedragen
-    const eenmaligPct = vandaag.reduce((som, e) => som + (e.pct || 0), 0) + (jaar >= p.ws ? (p.Wp || 0) / 100 : 0);    // percentages van het totale vermogen (eenmalig plus jaarlijks)
+    const eenmaligPct = vandaag.reduce((som, e) => som + (e.pct || 0), 0) + (binnen(jaar, p.ws, p.we) ? (p.Wp || 0) / 100 : 0);    // percentages van het totale vermogen (eenmalig plus jaarlijks)
     // Deel dat direct wordt herbelegd: vaste bedragen apart, bij percentages als gewogen gemiddelde.
     const herbelegVast = vandaag.reduce((som, e) => som + (e.bedrag || 0) * e.herbeleg, 0);
     const herbelegDeel = eenmaligPct > 0 ? vandaag.reduce((som, e) => som + (e.pct || 0) * e.herbeleg, 0) / eenmaligPct : 0; // het jaarlijkse percentage wordt niet herbelegd
@@ -273,8 +274,8 @@ function simuleer(p, rendementen) {
     const stopInleg = Math.min(p.W0 > 0 || p.Wp > 0 ? p.ws : Infinity, p.Wm > 0 ? p.wms : Infinity);
     const inlegActief = jaar < stopInleg;
     const inflatieInleg = p.iinf >= 1 ? index : 1; // inleg en inkomsten laten meestijgen met inflatie (naar keuze)
-    const inleg = (inlegActief && jaar >= p.is ? p.I0 * inflatieInleg : 0) + p.eenmaligeInleg.filter(e => e.jaar === jaar).reduce((som, e) => som + e.bedrag, 0); // eenmalige inleg is een vast bedrag, niet geïndexeerd
-    const inkomsten = inlegActief && jaar >= p.ks ? p.Km * 12 * inflatieInleg : 0; // maandbedrag, per jaar twaalf keer
+    const inleg = (inlegActief && binnen(jaar, p.is, p.ie) ? p.I0 * inflatieInleg : 0) + p.eenmaligeInleg.filter(e => e.jaar === jaar).reduce((som, e) => som + e.bedrag, 0); // eenmalige inleg is een vast bedrag, niet geïndexeerd
+    const inkomsten = inlegActief && binnen(jaar, p.ks, p.ke) ? p.Km * 12 * inflatieInleg : 0; // maandbedrag, per jaar twaalf keer
     // Inleg en inkomsten zijn beide geld dat binnenkomt: ze verlagen wat je moet verkopen, of worden belegd als er overschot is.
     const schuldRente = p.D0 * p.rd / 100; // wordt elk jaar uit de portefeuille betaald, de schuld blijft gelijk
     const instroom = inleg + inkomsten - schuldRente;

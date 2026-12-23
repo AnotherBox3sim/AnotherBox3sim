@@ -12,12 +12,16 @@ const VELDEN = [
   ["W0", "Gewenste totale onttrekking per jaar (€ of % van het vermogen, inclusief dividend)", "", "tekst"],
   ["I0", "Inleg per jaar (€, prijspeil startjaar)", 0],
   ["is", "Inleg start in (jaartal)", 2030],
+  ["ie", "Inleg per jaar tot en met (jaartal)", 0, "jaar"],
   ["Km", "Inleg per maand (€, prijspeil startjaar, onbelast)", 0],
   ["ks", "Inleg per maand start in (jaartal)", 2030],
+  ["ke", "Inleg per maand tot en met (jaartal)", 0, "jaar"],
   ["iinf", "Inleg per jaar en per maand laten meestijgen met inflatie", 0, "checkbox"],
   ["ws", "Onttrekking per jaar start in (jaartal)", 2030],
+  ["we", "Onttrekking per jaar tot en met (jaartal)", 0, "jaar"],
   ["Wm", "Onttrekking per maand (€, prijspeil startjaar)", 0],
   ["wms", "Onttrekking per maand start in (jaartal)", 2030],
+  ["wme", "Onttrekking per maand tot en met (jaartal)", 0, "jaar"],
   ["ahkaan", "Algemene heffingskorting meerekenen", 0, "checkbox"],
   ["b1", "Bruto box 1 inkomen per jaar (€)", 0],
   ["b1inf", "Box 1 inkomen laten meestijgen met inflatie", 1, "checkbox"],
@@ -90,10 +94,10 @@ const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
 
 // Indeling van de invoervelden in groepen. Velden die hier niet in staan komen onder Instellingen.
 const GROEPEN = [
-  ["Vermogen en inkomen", ["#Vermogen", "V0", "S0", "D0", "##Dividend en rente", "dy", "rs", "rd", "#Inleg (onbelast)", "I0", "is", "Km", "ks", "iinf",
+  ["Vermogen en inkomen", ["#Vermogen", "V0", "S0", "D0", "##Dividend en rente", "dy", "rs", "rd", "#Inleg (onbelast)", "I0", "is", "ie", "Km", "ks", "ke", "iinf",
     "#Box 1 inkomen", "b1", "b1stop", "pens", "pstart", "pensA", "b1inf", "b1index", "ahkaan"]],
   ["Eenmalige inleg", ["@inleg"]],
-  ["Onttrekkingen (jaarlijks en eenmalig)", ["#Onttrekking", "W0", "ws", "Wm", "wms", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin", "#Eenmalige onttrekkingen", "@eenmalig"]],
+  ["Onttrekkingen (jaarlijks en eenmalig)", ["#Onttrekking", "W0", "ws", "we", "Wm", "wms", "wme", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin", "#Eenmalige onttrekkingen", "@eenmalig"]],
   ["Kosten en instellingen", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Stelsels tonen in dit tabblad", "st2029", "sthuidig", "stvab", "stgeen", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
 ];
 {
@@ -140,6 +144,10 @@ const VELDUITLEG = {
   aow: { label: "AOW-leeftijd", tip: "Vanaf het jaar waarin je deze leeftijd bereikt, gelden voor de hele jaarberekening het AOW-tarief en de kortingen voor AOW'ers. Bij een fiscaal partner rekent de tool met dezelfde leeftijd voor beiden." },
   startjaar: { label: "Startjaar", tip: "Het eerste jaar van de simulatie (minimaal 2027; standaard het huidige jaar). Begin je vóór 2029 (bijvoorbeeld in 2027), dan geldt in de jaren tot 2029 voor alle stelsels alleen het huidige stelsel. Het 2029-stelsel en de VAB gaan in 2029 in; het 2029-stelsel rekent dan met de waarde van dat moment als aankoopprijs. Bedragen met 'prijspeil startjaar' zijn in prijzen van het startjaar." },
   Wm: { label: "Bedrag per maand (€)", tip: "Een vast bedrag dat je elke maand onttrekt, in prijzen van het startjaar. Per jaar is het twaalf keer dit bedrag. Het komt bovenop de onttrekking per jaar en wordt elk jaar met de inflatie verhoogd." },
+  ie: { label: "Inleg per jaar tot en met (jaartal)", tip: "Het laatste jaar waarin je de inleg per jaar nog doet. Laat leeg om door te gaan tot het einde van de simulatie. De inleg stopt sowieso vanaf het jaar waarin de onttrekking begint." },
+  ke: { label: "Inleg per maand tot en met (jaartal)", tip: "Het laatste jaar waarin je de inleg per maand nog doet. Laat leeg om door te gaan tot het einde van de simulatie. De inleg stopt sowieso vanaf het jaar waarin de onttrekking begint." },
+  we: { label: "Onttrekking per jaar tot en met (jaartal)", tip: "Het laatste jaar waarin je nog onttrekt (bedrag of percentage per jaar). Laat leeg om door te gaan tot het einde van de simulatie." },
+  wme: { label: "Onttrekking per maand tot en met (jaartal)", tip: "Het laatste jaar waarin je nog het bedrag per maand onttrekt. Laat leeg om door te gaan tot het einde van de simulatie." },
   wms: { label: "Onttrekking per maand start in (jaartal)", tip: "Vanaf dit jaar wordt het bedrag per maand onttrokken." },
   W0: { label: "Bedrag per jaar (€) of percentage", tip: "Een bedrag (bijvoorbeeld 30000) of een percentage van je totale vermogen (bijvoorbeeld 4%). Een bedrag is het totaal per jaar, inclusief dividend, in prijzen van het startjaar en wordt elk jaar met de inflatie verhoogd. Een percentage is een deel van je vermogen (beleggingen plus spaargeld) op het moment van onttrekken. De onttrekking telt als uitgaven: alleen de winst op wat je verkoopt, het dividend en de rente zijn belast." },
   herbeleg: { label: "Dividend herbeleggen", tip: "Uit betekent dat het dividend wordt uitgekeerd." },

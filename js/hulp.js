@@ -73,6 +73,7 @@ const maakVelden = velden => velden
       ? `<button type="button" class="vraag" data-tip="${uitleg.tip}" aria-label="Uitleg bij ${uitleg.label}">?</button>`
       : "";
     const tekst = uitleg ? `<span class="lt">${uitleg.label}${knop}</span>` : label;
+    if (soort === "jaar") return `<label>${tekst}<input id="${id}" type="number" step="1" value="" placeholder="geen" data-leegbij0></label>`;
     if (soort === "tekst") return `<label>${tekst}<input id="${id}" type="text" inputmode="decimal" value="${waarde}" placeholder="10000 of 4%"></label>`;
     return soort === "checkbox"
       ? `<label style="flex-direction:row;align-items:center;gap:8px"><input id="${id}" type="checkbox" ${waarde ? "checked" : ""}> ${tekst}</label>`

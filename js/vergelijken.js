@@ -97,7 +97,7 @@ function toonVergelijking() {
         const [, label, standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
         return invoerRij(label, zichtbaar.map(({ tab }) => {
           const waarde = tab.waarden[id] ?? standaard;
-          return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : veilig(waarde);
+          return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : soort === "jaar" && !+waarde ? "geen" : veilig(waarde);
         }), id);
       })] : [];
     }),
