@@ -5820,11 +5820,14 @@ element("plus").onclick = () => {
 try { tabbladen = JSON.parse(localStorage.getItem(OPSLAG)); } catch (e) { tabbladen = null; }
 
 if (!Array.isArray(tabbladen) || !tabbladen.length) {
-  // Eerste opstart: twee voorbeeldtabbladen (met en zonder dividend), beide met € 50.000 vermogen, € 10.000 spaargeld en € 100 inleg per maand.
+  // Eerste opstart: drie voorbeeldtabbladen, de eerste twee met € 50.000 vermogen, € 10.000 spaargeld en € 100 inleg per maand.
   const voorbeeld = { ...leesVelden(), V0: 50000, S0: 10000, Km: 100 };
+  const begin = +voorbeeld.startjaar || STARTJAAR;
   tabbladen = [
     { naam: "Voorbeeld", waarden: { ...voorbeeld }, inVergelijking: true },
     { naam: "Voorbeeld vast %", waarden: { ...voorbeeld, gemmu: 1 }, inVergelijking: true },
+    // Derde voorbeeld: 20 jaar lang € 200 per maand inleggen, daarna € 500 per maand onttrekken.
+    { naam: "Voorbeeld inleg en onttrekking", waarden: { ...voorbeeld, Km: 200, ks: begin, ke: begin + 19, Wm: 500, wms: begin + 20 }, inVergelijking: true },
   ];
 }
 
