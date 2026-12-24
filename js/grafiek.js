@@ -27,9 +27,11 @@ function verandering(nu, eerder) {
   return `<b class="${procentueel >= 0 ? "pos" : "neg"}">${tekst}</b>`;
 }
 
+let markeerSleutel = null; // Vergelijken: de aangeklikte lijn (tabblad|stelsel)
 function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek", legenda: "legenda" }, stelsels = gekozenStelsels) {
   // Eén lijn per tabblad en stelsel: begint met het startvermogen, daarna de waarde na elk jaar.
   const lijnen = [];
+  const sleutelVan = (tab, stelsel) => tab + "|" + (stelsel.startsWith("2029") ? "2029" : stelsel); // het nettostuk hoort bij de 2029-lijn
   // Extra lijn bij het 2029-stelsel: van het één-na-laatste naar het laatste jaar, maar dan met het nettobedrag
   // (na aftrek van de uitgestelde belasting over de nog niet gerealiseerde winst).
   const nettoLijnen = [];
@@ -50,6 +52,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const eenvoudig = ids.grafiek === "grafiek2" && document.body.classList.contains("eenvoudig");
   // Bij Vergelijken staat het belastingstelsel achter de eindbedragen en de legenda onder de grafiek toont de tabbladnamen.
   const metNaam = ids.grafiek === "grafiek";
+  const sl = o => (metNaam ? ` data-s="${veilig(sleutelVan(o.tab, o.stelsel))}"` : "");
   const naamRuimte = metNaam ? Math.max(0, ...[...lijnen, ...nettoLijnen].map(l => l.stelsel.length)) * 7 + 10 : 0;
   const B = eenvoudig ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = eenvoudig ? 380 : 400, links = 74, rechts = (eenvoudig ? 228 : 200) + naamRuimte, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
   const aantal = Math.max(...lijnen.map(l => l.punten.length - 1));
@@ -71,19 +74,21 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   for (let i = 0; i <= aantal; i += stapJaar) svg += `<text x="${x(i)}" y="${H - 16}" text-anchor="middle">${jaarTekst(i)}</text>`;
   svg += `<line id="gids" y1="${boven}" y2="${H - onder}" style="stroke:var(--zacht)" stroke-width="1" visibility="hidden"/>`;
   nettoLijnen.forEach(n => {
-    svg += `<line x1="${x(n.i - 1)}" y1="${y(n.van)}" x2="${x(n.i)}" y2="${y(n.naar)}" stroke="${n.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 4 2 4"/>` +
-      `<circle cx="${x(n.i)}" cy="${y(n.naar)}" r="4.5" fill="var(--vlak)" stroke="${n.kleur}" stroke-width="2.4"/>`;
+    svg += `<line${sl(n)} x1="${x(n.i - 1)}" y1="${y(n.van)}" x2="${x(n.i)}" y2="${y(n.naar)}" stroke="${n.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 4 2 4"/>` +
+      `<circle${sl(n)} cx="${x(n.i)}" cy="${y(n.naar)}" r="4.5" fill="var(--vlak)" stroke="${n.kleur}" stroke-width="2.4"/>`;
   });
   lijnen.forEach(l => {
-    svg += `<polyline points="${l.punten.map((w, i) => `${x(i)},${y(w)}`).join(" ")}" fill="none" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${l.streep}"/>`;
+    const reeks = l.punten.map((w, i) => `${x(i)},${y(w)}`).join(" ");
+    svg += `<polyline${sl(l)} points="${reeks}" fill="none" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${l.streep}"/>` +
+      (metNaam ? `<polyline${sl(l)} class="klikvlak" points="${reeks}" fill="none" stroke="transparent" stroke-width="14" stroke-linejoin="round" style="cursor:pointer;pointer-events:stroke"/>` : "");
     const laatste = l.punten.length - 1;
-    svg += `<circle cx="${x(0)}" cy="${y(l.punten[0])}" r="3.5" fill="${l.kleur}" style="stroke:var(--vlak)" stroke-width="1.5"/>` +
-      `<circle cx="${x(laatste)}" cy="${y(l.punten[laatste])}" r="4.5" fill="${l.kleur}" style="stroke:var(--vlak)" stroke-width="2"/>`;
+    svg += `<circle${sl(l)} cx="${x(0)}" cy="${y(l.punten[0])}" r="3.5" fill="${l.kleur}" style="stroke:var(--vlak)" stroke-width="1.5"/>` +
+      `<circle${sl(l)} cx="${x(laatste)}" cy="${y(l.punten[laatste])}" r="4.5" fill="${l.kleur}" style="stroke:var(--vlak)" stroke-width="2"/>`;
   });
   // Eindbedragen rechts naast de grafiek, op de hoogte van het eindpunt; labels die elkaar raken schuiven uit elkaar.
   const eindpunten = [
-    ...lijnen.map(l => ({ kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: `${euro(l.punten[l.punten.length - 1])} (${euro(l.belasting)})${metNaam ? " " + l.stelsel : ""}`, xEind: x(l.punten.length - 1) })),
-    ...nettoLijnen.map(n => ({ kleur: n.kleur, y: y(n.naar), tekst: `${euro(n.naar)} (${euro(n.belasting)})${metNaam ? " " + n.stelsel : ""}`, xEind: x(n.i) })),
+    ...lijnen.map(l => ({ s: sleutelVan(l.tab, l.stelsel), kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: `${euro(l.punten[l.punten.length - 1])} (${euro(l.belasting)})${metNaam ? " " + l.stelsel : ""}`, xEind: x(l.punten.length - 1) })),
+    ...nettoLijnen.map(n => ({ s: sleutelVan(n.tab, n.stelsel), kleur: n.kleur, y: y(n.naar), tekst: `${euro(n.naar)} (${euro(n.belasting)})${metNaam ? " " + n.stelsel : ""}`, xEind: x(n.i) })),
   ].sort((a, b) => a.y - b.y);
   const stapLabel = eenvoudig ? 18 : 14, onderkant = H - onder + 4;
   eindpunten.forEach((e, i) => { e.ly = i && e.y < eindpunten[i - 1].ly + stapLabel ? eindpunten[i - 1].ly + stapLabel : e.y; });
@@ -93,8 +98,9 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   }
   svg += `<text x="${x(aantal) + 14}" y="${boven - 12}" font-size="11.5" font-weight="600">Vermogen (betaalde belasting)</text>`;
   eindpunten.forEach(e => {
-    svg += (Math.abs(e.ly - e.y) > 1 ? `<line x1="${e.xEind + 6}" y1="${e.y}" x2="${e.xEind + 12}" y2="${e.ly}" stroke="${e.kleur}" stroke-width="1"/>` : "") +
-      `<text x="${e.xEind + 14}" y="${e.ly + 4}" style="fill:${e.kleur};font-weight:600" font-size="11.5">${e.tekst}</text>`;
+    const es = metNaam ? ` data-s="${veilig(e.s)}"` : "";
+    svg += (Math.abs(e.ly - e.y) > 1 ? `<line${es} x1="${e.xEind + 6}" y1="${e.y}" x2="${e.xEind + 12}" y2="${e.ly}" stroke="${e.kleur}" stroke-width="1"/>` : "") +
+      `<text${es} x="${e.xEind + 14}" y="${e.ly + 4}" style="fill:${e.kleur};font-weight:600${metNaam ? ";cursor:pointer" : ""}" font-size="11.5">${e.tekst}</text>`;
   });
   element(ids.grafiek).innerHTML = svg + `</svg><div class="tip" hidden></div>`;
 
@@ -107,7 +113,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     gids.setAttribute("x1", x(i)); gids.setAttribute("x2", x(i)); gids.setAttribute("visibility", "visible");
     tip.innerHTML = `<b>${jaarTekst(i) === "start" ? "Start" : "Eind " + jaarTekst(i)}</b>` + lijnen.filter(l => i < l.punten.length)
       .sort((a, b) => b.punten[i] - a.punten[i])
-      .map(l => `<span><i style="background:${l.kleur}"></i>${veilig(l.naam)}: ${euro(l.punten[i])}</span>`).join("") +
+      .map(l => `<span${metNaam && markeerSleutel && sleutelVan(l.tab, l.stelsel) !== markeerSleutel ? ' style="opacity:.35"' : ""}><i style="background:${l.kleur}"></i>${veilig(l.naam)}: ${euro(l.punten[i])}</span>`).join("") +
       nettoLijnen.filter(n => n.i === i).map(n => `<span><i style="background:${n.kleur}"></i>${veilig(n.naam)}: ${euro(n.naar)}</span>`).join("");
     tip.hidden = false;
     const links0 = x(i) / B * vak.width + (vak.left - kaderVak.left);
@@ -115,6 +121,21 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     tip.style.top = "14px";
   };
   figuur.onmouseleave = () => { tip.hidden = true; gids.setAttribute("visibility", "hidden"); };
+
+  // Vergelijken: klik op een lijn of op de tekst ernaast om die te markeren; de rest wordt veel lichter getekend.
+  if (metNaam) {
+    const bestaat = [...figuur.querySelectorAll("[data-s]")].some(el => el.dataset.s === markeerSleutel);
+    if (!bestaat) markeerSleutel = null;
+    const pas = () => figuur.querySelectorAll("[data-s]").forEach(el => {
+      el.style.opacity = markeerSleutel && el.dataset.s !== markeerSleutel ? "0.28" : "";
+    });
+    figuur.onclick = e => {
+      const doel = e.target.closest("[data-s]");
+      markeerSleutel = !doel || doel.dataset.s === markeerSleutel ? null : doel.dataset.s; // opnieuw klikken of naast de lijnen klikken: weer alles tonen
+      pas();
+    };
+    pas();
+  }
 
   legendaPerGrafiek[ids.grafiek] = [...lijnen, ...nettoLijnen].map(l => ({ naam: l.naam, kleur: l.kleur, streep: l.streep === undefined ? "9 4 2 4" : l.streep }));
   const lijnStijl = l => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${l.streep === undefined ? "9 4 2 4" : l.streep}"/></svg>${veilig(l.naam)}</span>`;
