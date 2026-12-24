@@ -1146,6 +1146,7 @@ button.vraag:hover {
   line-height: 1.4;
   font-weight: 400;
   box-shadow: 0 6px 20px rgba(15, 35, 45, 0.25);
+  white-space: pre-line;
 }
 
 /* Een groep met één enkele subgroep (zoals Kosten) niet over de hele breedte uitrekken. */
@@ -2751,7 +2752,7 @@ const VELDEN = [
   ["rs", "Rente op spaargeld (% per jaar, jaarlijks belast)", 2],
   ["D0", "Schulden bij de start (€, blijven gelijk)", 0],
   ["rd", "Rente op schulden (% per jaar)", 5],
-  ["W0", "Gewenste totale onttrekking per jaar (€ of % van het vermogen, inclusief dividend)", "", "tekst"],
+  ["W0", "Bedrag per jaar (€ of % van het vermogen, ex box 1, inc. pensioen, inclusief dividend)", "", "tekst"],
   ["I0", "Inleg per jaar (€, prijspeil startjaar)", 0],
   ["is", "Inleg start in (jaartal)", 2030],
   ["ie", "Inleg per jaar tot en met (jaartal)", 0, "jaar"],
@@ -2761,7 +2762,7 @@ const VELDEN = [
   ["iinf", "Inleg per jaar en per maand laten meestijgen met inflatie", 0, "checkbox"],
   ["ws", "Onttrekking per jaar start in (jaartal)", 2030],
   ["we", "Onttrekking per jaar tot en met (jaartal)", 0, "jaar"],
-  ["Wm", "Onttrekking per maand (€, prijspeil startjaar)", 0],
+  ["Wm", "Bedrag per maand (€, ex box 1, inc. pensioen, prijspeil startjaar)", 0],
   ["wms", "Onttrekking per maand start in (jaartal)", 2030],
   ["wme", "Onttrekking per maand tot en met (jaartal)", 0, "jaar"],
   ["ahkaan", "Algemene heffingskorting meerekenen", 0, "checkbox"],
@@ -2878,20 +2879,20 @@ const VELDUITLEG = {
   iinf: { label: "Inflatie meerekenen", tip: "De inleg per jaar en de inleg per maand stijgen elk jaar mee met de inflatie. Eenmalige inleg blijft een vast bedrag." },
   pens: { label: "Pensioen voor AOW per jaar (€)", tip: "Bruto pensioen zonder de AOW-uitkering, in prijzen van het startjaar. Dit loopt tot de AOW-leeftijd; daarna geldt het pensioen vanaf de AOW-leeftijd. Het telt mee in box 1 en stijgt mee met de inflatie als \"Box 1 inkomen indexeren\" aanstaat." },
   pstart: { label: "Startjaar pensioen voor AOW", tip: "Vanaf dat jaar komt het pensioen voor de AOW-leeftijd bij het box 1 inkomen, tot de AOW-leeftijd. Het stopt niet bij het stopjaar van het andere box 1 inkomen." },
-  pensA: { label: "Pensioen na AOW per jaar (€)", tip: "Bruto bedrag per jaar in prijzen van het startjaar, inclusief de AOW-uitkering als je die wilt meerekenen. Vanaf het jaar waarin je de AOW-leeftijd bereikt vervangt dit het pensioen hierboven. Met 0 stopt het pensioen." },
+  pensA: { label: "Pensioen na AOW per jaar (€)", tip: "Bruto bedrag per jaar in prijzen van het startjaar, inclusief de AOW-uitkering als je die wilt meerekenen. Vanaf het jaar waarin je de AOW-leeftijd bereikt vervangt dit het pensioen hierboven. Met 0 stopt het pensioen. Het nettopensioen (na box 1 belasting en heffingskortingen) telt vanaf de AOW-leeftijd mee in de gewenste onttrekking: de beleggingen leveren alleen het verschil. Een overschot wordt niet belegd. Ander box 1 inkomen telt niet mee, alleen voor de belasting en heffingskortingen." },
   b1inf: { label: "Box 1 inkomen indexeren", tip: "Het box 1 inkomen stijgt elk jaar mee met de inflatie." },
   b1index: { label: "Schijfgrenzen indexeren", tip: "De schijfgrenzen en de heffingskorting stijgen elk jaar mee met de inflatie." },
   ahkaan: { label: "AHK meerekenen", tip: "AHK is de algemene heffingskorting, afgebouwd volgens de regels van 2027 (zie het tabblad Aannames). Vanaf de AOW-leeftijd gaat het om de lagere AHK plus de ouderenkorting en, zonder fiscaal partner, de alleenstaandeouderenkorting." },
   leeftijd: { label: "Leeftijd bij de start", tip: "Je leeftijd op 1 januari van het startjaar. Samen met de AOW-leeftijd bepaalt dit vanaf welk jaar de box 1-tarieven en heffingskortingen voor AOW'ers gelden." },
   aow: { label: "AOW-leeftijd", tip: "Vanaf het jaar waarin je deze leeftijd bereikt, gelden voor de hele jaarberekening het AOW-tarief en de kortingen voor AOW'ers. Bij een fiscaal partner rekent de tool met dezelfde leeftijd voor beiden." },
   startjaar: { label: "Startjaar", tip: "Het eerste jaar van de simulatie (minimaal 2027; standaard het huidige jaar). Begin je vóór 2029 (bijvoorbeeld in 2027), dan geldt in de jaren tot 2029 voor alle stelsels alleen het huidige stelsel. Het 2029-stelsel en de VAB gaan in 2029 in; het 2029-stelsel rekent dan met de waarde van dat moment als aankoopprijs. Bedragen met 'prijspeil startjaar' zijn in prijzen van het startjaar." },
-  Wm: { label: "Bedrag per maand (€)", tip: "Een vast bedrag dat je elke maand onttrekt, in prijzen van het startjaar. Per jaar is het twaalf keer dit bedrag. De tool rekent de maandbedragen als twaalf opnames, aan het einde van elke maand: het vermogen rendeert dus nog over de maanden dat het bedrag nog niet is opgenomen. Het komt bovenop de onttrekking per jaar en wordt elk jaar met de inflatie verhoogd." },
+  Wm: { label: "Bedrag per maand (€, ex box 1, inc. pensioen)", tip: "Een vast bedrag dat je elke maand onttrekt, in prijzen van het startjaar. Per jaar is het twaalf keer dit bedrag. De tool rekent de maandbedragen als twaalf opnames, aan het einde van elke maand: het vermogen rendeert dus nog over de maanden dat het bedrag nog niet is opgenomen. Het komt bovenop de onttrekking per jaar en wordt elk jaar met de inflatie verhoogd.\n\nHet nettopensioen vanaf de AOW-leeftijd (na box 1 belasting en heffingskortingen) telt mee voor dit gewenste bedrag: de beleggingen leveren alleen het verschil. Ander box 1 inkomen telt niet mee." },
   ie: { label: "Inleg per jaar tot en met (jaartal)", tip: "Het laatste jaar waarin je de inleg per jaar nog doet. Laat leeg om door te gaan tot het einde van de simulatie. De inleg stopt sowieso vanaf het jaar waarin de onttrekking begint." },
   ke: { label: "Inleg per maand tot en met (jaartal)", tip: "Het laatste jaar waarin je de inleg per maand nog doet. Laat leeg om door te gaan tot het einde van de simulatie. De inleg stopt sowieso vanaf het jaar waarin de onttrekking begint." },
   we: { label: "Onttrekking per jaar tot en met (jaartal)", tip: "Het laatste jaar waarin je nog onttrekt (bedrag of percentage per jaar). Laat leeg om door te gaan tot het einde van de simulatie." },
   wme: { label: "Onttrekking per maand tot en met (jaartal)", tip: "Het laatste jaar waarin je nog het bedrag per maand onttrekt. Laat leeg om door te gaan tot het einde van de simulatie." },
   wms: { label: "Onttrekking per maand start in (jaartal)", tip: "Vanaf dit jaar wordt het bedrag per maand onttrokken." },
-  W0: { label: "Bedrag per jaar (€) of percentage", tip: "Een bedrag (bijvoorbeeld 30000) of een percentage van je totale vermogen (bijvoorbeeld 4%). Een bedrag is het totaal per jaar, inclusief dividend, in prijzen van het startjaar en wordt elk jaar met de inflatie verhoogd. Een percentage is een deel van je vermogen (beleggingen plus spaargeld) op het moment van onttrekken. De onttrekking telt als uitgaven: alleen de winst op wat je verkoopt, het dividend en de rente zijn belast." },
+  W0: { label: "Bedrag per jaar (€ of %, ex box 1, inc. pensioen)", tip: "Een bedrag (bijvoorbeeld 30000) of een percentage van je totale vermogen (bijvoorbeeld 4%). Een bedrag is het totaal per jaar, inclusief dividend, in prijzen van het startjaar en wordt elk jaar met de inflatie verhoogd. Een percentage is een deel van je vermogen (beleggingen plus spaargeld) op het moment van onttrekken. De onttrekking telt als uitgaven: alleen de winst op wat je verkoopt, het dividend en de rente zijn belast.\n\nHet nettopensioen vanaf de AOW-leeftijd (na box 1 belasting en heffingskortingen) telt mee voor dit gewenste bedrag: de beleggingen leveren alleen het verschil. Ander box 1 inkomen telt niet mee." },
   herbeleg: { label: "Dividend herbeleggen", tip: "Uit betekent dat het dividend wordt uitgekeerd." },
   spaarEerst: { label: "Spaargeld eerst gebruiken", tip: "Wat je na het dividend nog moet onttrekken, haal je eerst uit spaargeld." },
   spaarMin: { label: "Minimaal spaargeld (€)", tip: "Een vast bedrag dat je op de spaarrekening overhoudt. Hieruit wordt niet onttrokken." },
@@ -2944,7 +2945,8 @@ const JAARKOLOMMEN = [
   { id: "rendementNetto", kop: "Rendement na fondskosten", waarde: r => procent(r.rendementNetto) },
   { id: "dividend", kop: "Dividend", waarde: r => euro(r.nieuw.dividend), standaard: true },
   { id: "dividendHerbelegd", kop: "Dividend herbelegd", waarde: r => euro(r.nieuw.dividendHerbelegd) },
-  { id: "onttrekking", kop: "Gewenste onttrekking", waarde: r => euro(r.onttrekking + r.nieuw.pctGewenst), standaard: true },
+  { id: "onttrekking", kop: "Gewenste onttrekking", waarde: r => euro(r.onttrekking + r.pensioenGebruikt + r.nieuw.pctGewenst), standaard: true },
+  { id: "pensioenGebruikt", kop: "Waarvan nettopensioen", waarde: r => euro(r.pensioenGebruikt), standaard: true },
   { id: "pctUitgevoerd", kop: "Waarvan als % van vermogen uitgevoerd 2029", waarde: r => euro(r.nieuw.pctUitgevoerd) },
   { id: "opnieuwBelegd", kop: "Direct herbelegd 2029", waarde: r => euro(r.nieuw.opnieuwBelegd) },
   { id: "inleg", kop: "Inleg", waarde: r => euro(r.inleg) },
@@ -3582,8 +3584,26 @@ function simuleer(p, rendementen) {
     const jaar = startjaar + i;
     const index = (1 + p.inf / 100) ** i;
     const binnen = (jaar, van, tot) => jaar >= van && (!(tot > 0) || jaar <= tot); // tot = 0 betekent: geen eindjaar
-    const maandOnttrekking = binnen(jaar, p.wms, p.wme) ? p.Wm * 12 * index : 0; // maandbedrag, per jaar twaalf keer
-    const periodiek = (binnen(jaar, p.ws, p.we) ? p.W0 * index : 0) + maandOnttrekking; // per jaar plus per maand
+    p.aowNu = jaar >= startjaar + Math.max(0, Math.ceil(p.aow - p.leeftijd)); // AOW-leeftijd bereikt: ander box 1-tarief en andere kortingen
+    const g = p.b1index >= 1 ? index : 1; // schaal voor schijfgrenzen en heffingskorting
+    // Box 1 inkomen: meestijgend met inflatie (naar keuze) en vanaf het stopjaar nul, plus pensioen vanaf het pensioenjaar.
+    const inflatieBox1 = p.b1inf >= 1 ? index : 1;
+    const pensioen = p.aowNu ? p.pensA : (p.pens > 0 && jaar >= p.pstart ? p.pens : 0); // vanaf de AOW-leeftijd vervangt het AOW-pensioen het eerdere pensioen (0 = geen pensioen meer)
+    const box1 = (p.b1stop > 0 && jaar >= p.b1stop ? 0 : p.b1 * inflatieBox1) + pensioen * inflatieBox1;
+    const gewensteMaand = binnen(jaar, p.wms, p.wme) ? p.Wm * 12 * index : 0; // maandbedrag, per jaar twaalf keer
+    const gewenstPeriodiek = (binnen(jaar, p.ws, p.we) ? p.W0 * index : 0) + gewensteMaand; // per jaar plus per maand
+    // Vanaf de AOW-leeftijd telt het nettopensioen mee in de gewenste onttrekking: de beleggingen hoeven alleen het verschil te leveren.
+    // Netto = box 1 inkomen min box 1 belasting, na de heffingskortingen (met alleen het box 1 inkomen, dus zonder box 3 inkomen), naar rato van het pensioen.
+    let pensioenNetto = 0;
+    if (p.aowNu && pensioen > 0 && box1 > 0) {
+      const k1 = heffingskorting(p, g, 0, box1);
+      const belasting1 = box1Belasting(p, g, box1) - (k1.actief ? k1.gebruikt : 0);
+      pensioenNetto = (box1 - belasting1) * (pensioen * inflatieBox1) / box1;
+    }
+    const pensioenGebruikt = Math.min(gewenstPeriodiek, pensioenNetto); // een overschot wordt niet belegd
+    const rest = gewenstPeriodiek > 0 ? (gewenstPeriodiek - pensioenGebruikt) / gewenstPeriodiek : 1;
+    const maandOnttrekking = gewensteMaand * rest;
+    const periodiek = gewenstPeriodiek - pensioenGebruikt;
     const vandaag = p.eenmalige.filter(e => e.jaar === jaar);
     const eenmalig = vandaag.reduce((som, e) => som + (e.bedrag || 0), 0);    // vaste bedragen
     const eenmaligPct = vandaag.reduce((som, e) => som + (e.pct || 0), 0) + (binnen(jaar, p.ws, p.we) ? (p.Wp || 0) / 100 : 0);    // percentages van het totale vermogen (eenmalig plus jaarlijks)
@@ -3608,12 +3628,6 @@ function simuleer(p, rendementen) {
     const groeiInleg = inkomsten * (factor - 1), groeiOnttrek = maandOnttrekking * (factor - 1);
     const onttrekkingRek = onttrekking + groeiOnttrek, instroomRek = instroom + groeiInleg; // wat aan het einde van het jaar in of uit het vermogen gaat
     const eenmRek = { ...eenm, groeiInleg, stroomGroei: groeiInleg - groeiOnttrek };
-    p.aowNu = jaar >= startjaar + Math.max(0, Math.ceil(p.aow - p.leeftijd)); // AOW-leeftijd bereikt: ander box 1-tarief en andere kortingen
-    const g = p.b1index >= 1 ? index : 1; // schaal voor schijfgrenzen en heffingskorting
-    // Box 1 inkomen: meestijgend met inflatie (naar keuze) en vanaf het stopjaar nul, plus pensioen vanaf het pensioenjaar.
-    const inflatieBox1 = p.b1inf >= 1 ? index : 1;
-    const pensioen = p.aowNu ? p.pensA : (p.pens > 0 && jaar >= p.pstart ? p.pens : 0); // vanaf de AOW-leeftijd vervangt het AOW-pensioen het eerdere pensioen (0 = geen pensioen meer)
-    const box1 = (p.b1stop > 0 && jaar >= p.b1stop ? 0 : p.b1 * inflatieBox1) + pensioen * inflatieBox1;
     // Vóór 2029 geldt voor alle stelsels het huidige stelsel; vanaf 2029 beginnen het 2029-stelsel (met de waarde van dat moment als aankoopprijs) en de VAB.
     const voorRegeling = jaar < REGELINGSJAAR;
     if (jaar === REGELINGSJAAR && startjaar < REGELINGSJAAR) { stand.aankoopprijs = stand.waarde; stand.verlies = 0; verliesVab = 0; }
@@ -3635,7 +3649,7 @@ function simuleer(p, rendementen) {
     const extraOnttrokkenHuidig = Math.max(0, onttrekking + huidig.pctUitgevoerd - huidig.opnieuwBelegd - instroom - huidig.dividend);
     const extraOnttrokkenVab = Math.max(0, onttrekking + vab.pctUitgevoerd - vab.opnieuwBelegd - instroom - vab.dividend);
     const extraOnttrokkenGeen = Math.max(0, onttrekking + geen.pctUitgevoerd - geen.opnieuwBelegd - instroom - geen.dividend);
-    return { jaar, voorRegeling, rendement, rendementNetto, onttrekking, eenmalig, inleg, inkomsten, groeiInleg, groeiOnttrek, schuldRente, box1, extraOnttrokken, extraOnttrokkenHuidig, extraOnttrokkenVab, extraOnttrokkenGeen, nieuw, huidig, vab, geen };
+    return { jaar, voorRegeling, pensioenNetto, pensioenGebruikt, rendement, rendementNetto, onttrekking, eenmalig, inleg, inkomsten, groeiInleg, groeiOnttrek, schuldRente, box1, extraOnttrokken, extraOnttrokkenHuidig, extraOnttrokkenVab, extraOnttrokkenGeen, nieuw, huidig, vab, geen };
   });
 
   // Met reële waarden delen we elk jaar door de inflatie tot dat jaar; totalen worden daarna uit die reële jaarbedragen opgeteld.
@@ -3982,7 +3996,7 @@ function toonBerekening() {
 
 function berekeningTekst() {
   const p = invoer;
-  const { jaar, rendement, onttrekking, eenmalig, inleg, inkomsten, groeiInleg, groeiOnttrek, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
+  const { jaar, rendement, onttrekking, pensioenGebruikt, eenmalig, inleg, inkomsten, groeiInleg, groeiOnttrek, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
   const personen = aantalPersonen(p);
   const vrij = p.vrij * personen;
 
@@ -3997,7 +4011,7 @@ function berekeningTekst() {
     `Dividend (zit in het totaalrendement): ${euro(n.start)} × ${p.dy}% = ${euro(n.dividend)}`,
     `  • naar onttrekking en belasting: ${euro(n.dividendVoorUitgaven)}`,
     `  • herbelegd: ${euro(n.dividendHerbelegd)}`,
-    `  • extra onttrokken: gewenste onttrekking ${euro(onttrekking + n.pctUitgevoerd)} − inleg en inkomsten ${euro(inleg + inkomsten)} − dividend ${euro(n.dividend)} = ${euro(extraOnttrokken)}`,
+    `  • extra onttrokken: ${pensioenGebruikt > 0 ? "gewenste onttrekking " + euro(onttrekking + pensioenGebruikt + n.pctUitgevoerd) + " − nettopensioen " + euro(pensioenGebruikt) + " = onttrekking " : "gewenste onttrekking "}${euro(onttrekking + n.pctUitgevoerd)} − inleg en inkomsten ${euro(inleg + inkomsten)} − dividend ${euro(n.dividend)} = ${euro(extraOnttrokken)}`,
     `  • totaal verkocht (extra onttrekking${p.uit ? " en belasting" : ""}): ${euro(n.extraVerkoop)}`,
     ...(n.uitgekeerd > 0 ? [`Dividend dat niet nodig was en is uitgekeerd (buiten de portefeuille): ${euro(n.uitgekeerd)}`] : []),
     ...(n.pctGewenst > 0 ? [`Onttrekking als percentage: totaal vermogen vóór de onttrekking ${euro(n.vermogenVoor)} × percentage = ${euro(n.pctGewenst)} gewenst; uitgevoerd ${euro(n.pctUitgevoerd)} (belasting komt daar bovenop${n.pctUitgevoerd < n.pctGewenst - 1 ? "; er was niet genoeg, dus minder onttrokken" : ""})`] : []),
@@ -5455,7 +5469,7 @@ function herstelDividendBlok() {
 let inlegTabel = null;
 const SIMPELE_TIPS = {
   Km: "Een vast bedrag dat je elke maand inlegt, in prijzen van het startjaar. Het is onbelast, bijvoorbeeld een maandelijkse storting. Het begint in het startjaar dat je rechts invult en stopt vanaf het jaar waarin de onttrekking begint. Elk maandbedrag telt vanaf het einde van de maand mee in het rendement.",
-  Wm: "Een vast bedrag dat je elke maand opneemt, in prijzen van het startjaar. Het telt als uitgaven. Het begint in het startjaar dat je rechts invult. Elk maandbedrag gaat aan het einde van de maand uit je vermogen.",
+  Wm: "Een vast bedrag dat je elke maand opneemt, in prijzen van het startjaar. Het telt als uitgaven. Het begint in het startjaar dat je rechts invult. Elk maandbedrag gaat aan het einde van de maand uit je vermogen.\n\nHet nettopensioen vanaf de AOW-leeftijd (na box 1 belasting en heffingskortingen) telt mee voor dit gewenste bedrag: de beleggingen leveren alleen het verschil. Ander box 1 inkomen telt niet mee.",
   iinf: "De inleg per maand stijgt elk jaar mee met de inflatie. De onttrekking per maand stijgt altijd mee met de inflatie."
 };
 // In de simpele weergave staan inleg en onttrekking per maand in één kleine tabel: de invoervakken zelf verhuizen naar de tabel.

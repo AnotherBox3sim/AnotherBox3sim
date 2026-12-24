@@ -1139,6 +1139,7 @@ button.vraag:hover {
   line-height: 1.4;
   font-weight: 400;
   box-shadow: 0 6px 20px rgba(15, 35, 45, 0.25);
+  white-space: pre-line;
 }
 
 /* Een groep met één enkele subgroep (zoals Kosten) niet over de hele breedte uitrekken. */

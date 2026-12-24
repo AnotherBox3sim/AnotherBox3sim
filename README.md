@@ -66,6 +66,8 @@ Tabbladen, instellingen en geladen data worden bewaard in de lokale opslag van j
 
 ## Beperkingen
 
+- Het nettopensioen vanaf de AOW-leeftijd telt mee in de gewenste onttrekking (jaarlijks bedrag en bedrag per maand). Voor de heffingskortingen op het pensioen rekent de tool zonder box 3 inkomen; het echte netto kan iets lager zijn.
+
 - Ik heb deze tool voornamelijk voor mezelf gemaakt, om zelf situaties door te rekenen. Het is geen product met support en niet gemaakt voor elke situatie.
 - De tarieven en vrijstellingen zijn instelbaar op het tabblad *Belastingtarieven*. Controleer ze altijd zelf met de actuele wet- en regelgeving.
 - Het 2029-stelsel is nog niet definitief. De tool volgt een eigen, vereenvoudigde uitwerking. De aannames staan op het tabblad *Aannames*.

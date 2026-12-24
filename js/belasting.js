@@ -271,8 +271,26 @@ function simuleer(p, rendementen) {
     const jaar = startjaar + i;
     const index = (1 + p.inf / 100) ** i;
     const binnen = (jaar, van, tot) => jaar >= van && (!(tot > 0) || jaar <= tot); // tot = 0 betekent: geen eindjaar
-    const maandOnttrekking = binnen(jaar, p.wms, p.wme) ? p.Wm * 12 * index : 0; // maandbedrag, per jaar twaalf keer
-    const periodiek = (binnen(jaar, p.ws, p.we) ? p.W0 * index : 0) + maandOnttrekking; // per jaar plus per maand
+    p.aowNu = jaar >= startjaar + Math.max(0, Math.ceil(p.aow - p.leeftijd)); // AOW-leeftijd bereikt: ander box 1-tarief en andere kortingen
+    const g = p.b1index >= 1 ? index : 1; // schaal voor schijfgrenzen en heffingskorting
+    // Box 1 inkomen: meestijgend met inflatie (naar keuze) en vanaf het stopjaar nul, plus pensioen vanaf het pensioenjaar.
+    const inflatieBox1 = p.b1inf >= 1 ? index : 1;
+    const pensioen = p.aowNu ? p.pensA : (p.pens > 0 && jaar >= p.pstart ? p.pens : 0); // vanaf de AOW-leeftijd vervangt het AOW-pensioen het eerdere pensioen (0 = geen pensioen meer)
+    const box1 = (p.b1stop > 0 && jaar >= p.b1stop ? 0 : p.b1 * inflatieBox1) + pensioen * inflatieBox1;
+    const gewensteMaand = binnen(jaar, p.wms, p.wme) ? p.Wm * 12 * index : 0; // maandbedrag, per jaar twaalf keer
+    const gewenstPeriodiek = (binnen(jaar, p.ws, p.we) ? p.W0 * index : 0) + gewensteMaand; // per jaar plus per maand
+    // Vanaf de AOW-leeftijd telt het nettopensioen mee in de gewenste onttrekking: de beleggingen hoeven alleen het verschil te leveren.
+    // Netto = box 1 inkomen min box 1 belasting, na de heffingskortingen (met alleen het box 1 inkomen, dus zonder box 3 inkomen), naar rato van het pensioen.
+    let pensioenNetto = 0;
+    if (p.aowNu && pensioen > 0 && box1 > 0) {
+      const k1 = heffingskorting(p, g, 0, box1);
+      const belasting1 = box1Belasting(p, g, box1) - (k1.actief ? k1.gebruikt : 0);
+      pensioenNetto = (box1 - belasting1) * (pensioen * inflatieBox1) / box1;
+    }
+    const pensioenGebruikt = Math.min(gewenstPeriodiek, pensioenNetto); // een overschot wordt niet belegd
+    const rest = gewenstPeriodiek > 0 ? (gewenstPeriodiek - pensioenGebruikt) / gewenstPeriodiek : 1;
+    const maandOnttrekking = gewensteMaand * rest;
+    const periodiek = gewenstPeriodiek - pensioenGebruikt;
     const vandaag = p.eenmalige.filter(e => e.jaar === jaar);
     const eenmalig = vandaag.reduce((som, e) => som + (e.bedrag || 0), 0);    // vaste bedragen
     const eenmaligPct = vandaag.reduce((som, e) => som + (e.pct || 0), 0) + (binnen(jaar, p.ws, p.we) ? (p.Wp || 0) / 100 : 0);    // percentages van het totale vermogen (eenmalig plus jaarlijks)
@@ -297,12 +315,6 @@ function simuleer(p, rendementen) {
     const groeiInleg = inkomsten * (factor - 1), groeiOnttrek = maandOnttrekking * (factor - 1);
     const onttrekkingRek = onttrekking + groeiOnttrek, instroomRek = instroom + groeiInleg; // wat aan het einde van het jaar in of uit het vermogen gaat
     const eenmRek = { ...eenm, groeiInleg, stroomGroei: groeiInleg - groeiOnttrek };
-    p.aowNu = jaar >= startjaar + Math.max(0, Math.ceil(p.aow - p.leeftijd)); // AOW-leeftijd bereikt: ander box 1-tarief en andere kortingen
-    const g = p.b1index >= 1 ? index : 1; // schaal voor schijfgrenzen en heffingskorting
-    // Box 1 inkomen: meestijgend met inflatie (naar keuze) en vanaf het stopjaar nul, plus pensioen vanaf het pensioenjaar.
-    const inflatieBox1 = p.b1inf >= 1 ? index : 1;
-    const pensioen = p.aowNu ? p.pensA : (p.pens > 0 && jaar >= p.pstart ? p.pens : 0); // vanaf de AOW-leeftijd vervangt het AOW-pensioen het eerdere pensioen (0 = geen pensioen meer)
-    const box1 = (p.b1stop > 0 && jaar >= p.b1stop ? 0 : p.b1 * inflatieBox1) + pensioen * inflatieBox1;
     // Vóór 2029 geldt voor alle stelsels het huidige stelsel; vanaf 2029 beginnen het 2029-stelsel (met de waarde van dat moment als aankoopprijs) en de VAB.
     const voorRegeling = jaar < REGELINGSJAAR;
     if (jaar === REGELINGSJAAR && startjaar < REGELINGSJAAR) { stand.aankoopprijs = stand.waarde; stand.verlies = 0; verliesVab = 0; }
@@ -324,7 +336,7 @@ function simuleer(p, rendementen) {
     const extraOnttrokkenHuidig = Math.max(0, onttrekking + huidig.pctUitgevoerd - huidig.opnieuwBelegd - instroom - huidig.dividend);
     const extraOnttrokkenVab = Math.max(0, onttrekking + vab.pctUitgevoerd - vab.opnieuwBelegd - instroom - vab.dividend);
     const extraOnttrokkenGeen = Math.max(0, onttrekking + geen.pctUitgevoerd - geen.opnieuwBelegd - instroom - geen.dividend);
-    return { jaar, voorRegeling, rendement, rendementNetto, onttrekking, eenmalig, inleg, inkomsten, groeiInleg, groeiOnttrek, schuldRente, box1, extraOnttrokken, extraOnttrokkenHuidig, extraOnttrokkenVab, extraOnttrokkenGeen, nieuw, huidig, vab, geen };
+    return { jaar, voorRegeling, pensioenNetto, pensioenGebruikt, rendement, rendementNetto, onttrekking, eenmalig, inleg, inkomsten, groeiInleg, groeiOnttrek, schuldRente, box1, extraOnttrokken, extraOnttrokkenHuidig, extraOnttrokkenVab, extraOnttrokkenGeen, nieuw, huidig, vab, geen };
   });
 
   // Met reële waarden delen we elk jaar door de inflatie tot dat jaar; totalen worden daarna uit die reële jaarbedragen opgeteld.

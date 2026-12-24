@@ -277,7 +277,7 @@ function toonBerekening() {
 
 function berekeningTekst() {
   const p = invoer;
-  const { jaar, rendement, onttrekking, eenmalig, inleg, inkomsten, groeiInleg, groeiOnttrek, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
+  const { jaar, rendement, onttrekking, pensioenGebruikt, eenmalig, inleg, inkomsten, groeiInleg, groeiOnttrek, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
   const personen = aantalPersonen(p);
   const vrij = p.vrij * personen;
 
@@ -292,7 +292,7 @@ function berekeningTekst() {
     `Dividend (zit in het totaalrendement): ${euro(n.start)} × ${p.dy}% = ${euro(n.dividend)}`,
     `  • naar onttrekking en belasting: ${euro(n.dividendVoorUitgaven)}`,
     `  • herbelegd: ${euro(n.dividendHerbelegd)}`,
-    `  • extra onttrokken: gewenste onttrekking ${euro(onttrekking + n.pctUitgevoerd)} − inleg en inkomsten ${euro(inleg + inkomsten)} − dividend ${euro(n.dividend)} = ${euro(extraOnttrokken)}`,
+    `  • extra onttrokken: ${pensioenGebruikt > 0 ? "gewenste onttrekking " + euro(onttrekking + pensioenGebruikt + n.pctUitgevoerd) + " − nettopensioen " + euro(pensioenGebruikt) + " = onttrekking " : "gewenste onttrekking "}${euro(onttrekking + n.pctUitgevoerd)} − inleg en inkomsten ${euro(inleg + inkomsten)} − dividend ${euro(n.dividend)} = ${euro(extraOnttrokken)}`,
     `  • totaal verkocht (extra onttrekking${p.uit ? " en belasting" : ""}): ${euro(n.extraVerkoop)}`,
     ...(n.uitgekeerd > 0 ? [`Dividend dat niet nodig was en is uitgekeerd (buiten de portefeuille): ${euro(n.uitgekeerd)}`] : []),
     ...(n.pctGewenst > 0 ? [`Onttrekking als percentage: totaal vermogen vóór de onttrekking ${euro(n.vermogenVoor)} × percentage = ${euro(n.pctGewenst)} gewenst; uitgevoerd ${euro(n.pctUitgevoerd)} (belasting komt daar bovenop${n.pctUitgevoerd < n.pctGewenst - 1 ? "; er was niet genoeg, dus minder onttrokken" : ""})`] : []),
