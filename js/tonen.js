@@ -402,6 +402,11 @@ async function berekenMaxOnttrekking() {
   const reeksen = Array.from({ length: aantal }, (_, i) => maakSimulatieRendementen(p, i));
   const cache = new Map();
   let berekeningen = 0;
+  // Het minimale spaargeld blijft altijd staan. "Leeg" betekent dus: het eindvermogen is niet meer dan wat bij een
+  // onbetaalbaar hoge onttrekking overblijft (zonder minimaal spaargeld is dat 0).
+  const bodem = p.spaarMin > 0
+    ? simuleer({ ...p, W0: 1e15, Wp: 0 }, reeksen[0])
+    : { eind2029: 0, latent: 0, eindHuidig: 0, eindVab: 0, eindGeen: 0 };
   // Aantal simulaties waarin het eindvermogen €0 of minder is, per stelsel.
   const meet = async w => {
     if (cache.has(w)) return cache.get(w);
@@ -412,11 +417,11 @@ async function berekenMaxOnttrekking() {
     const fouten = [0, 0, 0, 0, 0];
     for (const r of reeksen) {
       const u = simuleer(q, r);
-      if (u.eind2029 <= 0.5) fouten[0]++;
-      if (u.eind2029 - u.latent <= 0.5) fouten[1]++;
-      if (u.eindHuidig <= 0.5) fouten[2]++;
-      if (u.eindVab <= 0.5) fouten[3]++;
-      if (u.eindGeen <= 0.5) fouten[4]++;
+      if (u.eind2029 - bodem.eind2029 <= 0.5) fouten[0]++;
+      if (u.eind2029 - u.latent - bodem.eind2029 + bodem.latent <= 0.5) fouten[1]++;
+      if (u.eindHuidig - bodem.eindHuidig <= 0.5) fouten[2]++;
+      if (u.eindVab - bodem.eindVab <= 0.5) fouten[3]++;
+      if (u.eindGeen - bodem.eindGeen <= 0.5) fouten[4]++;
     }
     cache.set(w, fouten);
     return fouten;

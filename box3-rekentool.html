@@ -5,8 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>AnotherBox3sim - Simuleer de ontwikkeling van je vermogen</title>
-    <style>
-/* Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE. */
+    <style>/* Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE. */
 /* ============================================================
    Kleuren (CSS-variabelen)
    ============================================================ */
@@ -1816,7 +1815,6 @@ body:not(.eenvoudig) #vi thead th {
   flex: 1;
   min-width: 0;
 }
-
 </style>
   </head>
   <body>
@@ -2742,8 +2740,7 @@ body:not(.eenvoudig) #vi thead th {
     </footer>
 
     <!-- Scripts: volgorde is belangrijk (config eerst, start als laatste) -->
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 const STARTJAAR = Math.max(2027, new Date().getFullYear()); // standaard startjaar: het huidige jaar, minimaal 2027 (instelbaar per tabblad)
 // Standaardwaarden en constanten: invoervelden met standaardwaarden, groepering, sleutels voor localStorage, kleuren, tabnamen en vaste teksten.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
@@ -3020,10 +3017,8 @@ const BRONUITLEG = {
   normaal: "Maandelijkse logrendementen zijn normaal verdeeld (jaarrendementen lognormaal); de maanden zijn onafhankelijk van elkaar. De extra simulaties gebruiken dezelfde verdeling.",
   student: "Zoals de normale verdeling, maar met zwaardere staarten: vaker grote dalingen en stijgingen, zoals in echte maandrendementen. Dat is meestal de betere pasvorm. De extra simulaties gebruiken dezelfde verdeling."
 };
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Globale toestand van de app (wat de gebruiker nu ziet en invoert).
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -3068,10 +3063,8 @@ let autoMelding = "";
 let bronHandmatig = false; // true zodra je zelf een rendementsbron kiest; anders volgt de bron of er data is
 
 let verdelingBewerkt = false; // true zodra je zelf een parameter van de verdeling hebt aangepast
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Hulpfuncties: DOM, opmaak, invoervelden lezen en schrijven, eenmalige bedragen.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -3194,10 +3187,8 @@ function toonVastRendement() {
   labelMu.hidden = !verdeling;
   if (!document.body.classList.contains("eenvoudig")) sub.hidden = !zin && labelRend.hidden && labelMu.hidden;
 }
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Rendementen: historische data, bootstrap, kansverdelingen (normaal, Student-t).
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -3317,10 +3308,8 @@ function maakSimulatieRendementen(p, nummer) {
   if (!heeftData()) return Array.from({ length: p.n }, () => p.vastRend / 100); // vast rendement zonder data: geen spreiding
   return maakHistorischeRendementen(p, nummer + 1, toeval); // nummer + 1: nooit 0, dus altijd willekeurig
 }
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Belastingberekening per jaar: 2029-stelsel, huidig stelsel, VAB, box 1 en heffingskorting; de simulatie over alle jaren.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -3713,10 +3702,8 @@ function simuleer(p, rendementen) {
     latent: heffing2029(p, Math.max(0, stand.waarde - stand.aankoopprijs - stand.verlies)) * eindFactor,
   };
 }
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Resultaten tonen: totalen, spreiding over simulaties, tabel per jaar, berekening, cache en herberekenen.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -4120,6 +4107,11 @@ async function berekenMaxOnttrekking() {
   const reeksen = Array.from({ length: aantal }, (_, i) => maakSimulatieRendementen(p, i));
   const cache = new Map();
   let berekeningen = 0;
+  // Het minimale spaargeld blijft altijd staan. "Leeg" betekent dus: het eindvermogen is niet meer dan wat bij een
+  // onbetaalbaar hoge onttrekking overblijft (zonder minimaal spaargeld is dat 0).
+  const bodem = p.spaarMin > 0
+    ? simuleer({ ...p, W0: 1e15, Wp: 0 }, reeksen[0])
+    : { eind2029: 0, latent: 0, eindHuidig: 0, eindVab: 0, eindGeen: 0 };
   // Aantal simulaties waarin het eindvermogen €0 of minder is, per stelsel.
   const meet = async w => {
     if (cache.has(w)) return cache.get(w);
@@ -4130,11 +4122,11 @@ async function berekenMaxOnttrekking() {
     const fouten = [0, 0, 0, 0, 0];
     for (const r of reeksen) {
       const u = simuleer(q, r);
-      if (u.eind2029 <= 0.5) fouten[0]++;
-      if (u.eind2029 - u.latent <= 0.5) fouten[1]++;
-      if (u.eindHuidig <= 0.5) fouten[2]++;
-      if (u.eindVab <= 0.5) fouten[3]++;
-      if (u.eindGeen <= 0.5) fouten[4]++;
+      if (u.eind2029 - bodem.eind2029 <= 0.5) fouten[0]++;
+      if (u.eind2029 - u.latent - bodem.eind2029 + bodem.latent <= 0.5) fouten[1]++;
+      if (u.eindHuidig - bodem.eindHuidig <= 0.5) fouten[2]++;
+      if (u.eindVab - bodem.eindVab <= 0.5) fouten[3]++;
+      if (u.eindGeen - bodem.eindGeen <= 0.5) fouten[4]++;
     }
     cache.set(w, fouten);
     return fouten;
@@ -4171,10 +4163,8 @@ async function berekenMaxOnttrekking() {
     knop.disabled = false;
   }
 }
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Scenario-tabbladen: opslaan, kiezen, hernoemen, verplaatsen en de hoofdtabs.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -4302,10 +4292,8 @@ function wijzig() {
   bewaar();
   herbereken(); // de tabbladen worden hier niet opnieuw opgebouwd: een klik op een tabblad direct na het typen zou anders verloren gaan
 }
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Tabblad Vergelijken: stelselkeuze, invoertabel, uitkomsten naast elkaar.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -4529,10 +4517,8 @@ function brutoNettoGroepen(resultaten) {
   });
   return groepen;
 }
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Grafieken (SVG, geen externe bibliotheken): waardeontwikkeling en staafdiagrammen.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -4718,10 +4704,8 @@ function tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindV
     staafGrafiek("Belasting over de hele periode", [[belasting2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, belHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, belVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, belGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x), "alle", true, zonderEigenNaam) +
     staafGrafiek("Eindvermogen", [[groep2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, eindHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, eindVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, eindGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x), "alle", true, zonderEigenNaam, breedtePx);
 }
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Exporteren als PNG: grafieken en de tabel per jaar.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -5078,10 +5062,8 @@ function maakRedditKnoppen(tabelIds) {
     else { const p = document.createElement("p"); p.className = "exportrij"; p.append(knop, " ", status); kader.after(p); p.after(vak); }
   });
 }
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Historische data laden (chart.csv, upload of plakken) en de bannermelding.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -5192,10 +5174,8 @@ function laadTekst(tekst, nieuweBron = "upload") {
     element("datastatus").insertAdjacentHTML?.("afterbegin", `<p>Herkend als ${soort}. ${waarschuwing}</p>`);
   } catch (fout) { toonDataStatus(fout.message); }
 }
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Instellingen voor rendementen en simulaties, belastingtarieven opslaan, bronkeuze.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -5235,10 +5215,8 @@ function vulVerdelingUitData() {
   element("sigma").value = f.sigma.toFixed(2);
   element("nu").value = f.nu.toFixed(1);
 }
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Gegevens van de tool opslaan in een bestand en weer laden: tabbladen, tarieven, rendementen, historische data en weergave-keuzes.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -5308,10 +5286,8 @@ function pasStaatToe() {
 element("staatDownload").onclick = downloadStaat;
 element("staatBestand").onchange = gebeurtenis => leesStaatBestand(gebeurtenis.target.files[0]);
 element("staatToepassen").onclick = pasStaatToe;
-
 </script>
-    <script>
-// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
+    <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
 // Opstarten: velden opbouwen, opgeslagen waarden laden, gebeurtenissen koppelen en eerste berekening. Wordt als laatste geladen.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
@@ -5913,7 +5889,6 @@ element("maxBereken").onclick = berekenMaxOnttrekking;
   zet();
   if (window.ResizeObserver) new ResizeObserver(zet).observe(kop); else window.addEventListener("resize", zet);
 }
-
 </script>
   </body>
 </html>
