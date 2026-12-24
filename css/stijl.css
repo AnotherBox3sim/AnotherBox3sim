@@ -334,6 +334,7 @@ details.tabelvouw[open] > summary {
   overflow: hidden;
 }
 #vt td:first-child,
+#vMax td:first-child,
 #vi td:first-child {
   white-space: normal;
   min-width: 260px;

@@ -44,6 +44,7 @@ function vastRendementRelevant(id) {
 }
 
 function toonVergelijking() {
+  wisVergelijkMax();
   if (!kanRekenen()) {
     element("vi").innerHTML = "";
     element("vt").innerHTML = `<tbody><tr><td>${GEEN_DATA}</td></tr></tbody>`;
@@ -155,6 +156,7 @@ function toonVergelijking() {
   const kopInvoer = `<thead><tr><th></th>${zichtbaar.map(({ tab, index }) => `<th colspan="${systemen.length}" class="scheid wijzigbaar" data-naamtab="${index}" title="Dubbelklik om de naam te wijzigen">${veilig(tab.naam)}</th>`).join("")}</tr></thead>`;
   element("vi").innerHTML = `${kopInvoer}<tbody>${rijen.filter(rij => rij.invoer && rij.titel !== "Invoer").map(cellen).join("")}</tbody>`;
   element("vt").innerHTML = `${kop}<tbody>${rijen.filter(rij => !rij.invoer).map(cellen).join("")}</tbody>`;
+  voegMaxRijenToe();
   tekenGrafiek();
 }
 

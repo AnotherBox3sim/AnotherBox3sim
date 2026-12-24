@@ -388,17 +388,13 @@ function herbereken() {
 // Zoekt per stelsel de hoogste jaarlijkse onttrekking (in stappen van € 100) waarbij het eindvermogen in minstens
 // het gekozen aandeel van de simulaties boven € 0 blijft. Dezelfde simulaties (zelfde trekkingen) voor elke onttrekking,
 // zodat de slagingskans met de onttrekking daalt. Eerst verdubbelen tot elk stelsel faalt, daarna per stelsel halveren.
-async function berekenMaxOnttrekking() {
-  const p = invoer;
-  const knop = element("maxBereken");
-  const status = element("maxStatus");
-  const doel = Math.min(100, Math.max(1, +element("maxKans").value || 95)) / 100;
+// Geeft de tabelrijen [stelsel, maximale onttrekking, slagingskans] terug. melding(aantal) toont de voortgang.
+async function zoekMaxOnttrekking(p, doel, st, melding) {
   const aantal = p.sims;
   const toegestaneFouten = Math.floor((1 - doel) * aantal + 1e-9);
   const stap = 100, plafond = 100000000;
-  const namen = ["2029-stelsel bruto", "2029-stelsel netto", "Huidig stelsel", "VAB", "Zonder belasting"];
-  const st = stelselsVan(p), actief = [st.has("2029"), st.has("2029"), st.has("huidig"), st.has("vab"), st.has("geen")];
-  knop.disabled = true;
+  const namen = ["2029-stelsel", "2029-stelsel netto", "Huidig stelsel", "VAB", "Zonder belasting"];
+  const actief = [st.has("2029"), st.has("2029"), st.has("huidig"), st.has("vab"), st.has("geen")];
   const reeksen = Array.from({ length: aantal }, (_, i) => maakSimulatieRendementen(p, i));
   const cache = new Map();
   let berekeningen = 0;
@@ -411,7 +407,7 @@ async function berekenMaxOnttrekking() {
   const meet = async w => {
     if (cache.has(w)) return cache.get(w);
     berekeningen++;
-    status.textContent = `Bezig… (${berekeningen} onttrekkingsniveaus doorgerekend)`;
+    melding(berekeningen);
     await new Promise(klaar => setTimeout(klaar, 0)); // de pagina mag de status tonen
     const q = { ...p, W0: w, Wp: 0 };
     const fouten = [0, 0, 0, 0, 0];
@@ -426,35 +422,111 @@ async function berekenMaxOnttrekking() {
     cache.set(w, fouten);
     return fouten;
   };
+  const nul = await meet(0);
+  const lo = nul.map((f, i) => (actief[i] && f <= toegestaneFouten ? 0 : null)); // hoogste bekende goede onttrekking
+  const hi = namen.map(() => Infinity); // laagste bekende onttrekking die faalt
+  for (let w = stap; w <= plafond && hi.some((x, i) => lo[i] !== null && x === Infinity); w *= 2) {
+    const f = await meet(w);
+    namen.forEach((_, i) => {
+      if (lo[i] === null || hi[i] !== Infinity) return;
+      if (f[i] <= toegestaneFouten) lo[i] = w; else hi[i] = w;
+    });
+  }
+  for (let i = 0; i < namen.length; i++) {
+    if (lo[i] === null) continue;
+    while (hi[i] - lo[i] > stap && hi[i] !== Infinity) {
+      const midden = Math.floor((lo[i] + hi[i]) / 2 / stap) * stap;
+      const f = await meet(midden);
+      if (f[i] <= toegestaneFouten) lo[i] = midden; else hi[i] = midden;
+    }
+  }
+  const rijen = namen.map((naam, i) => {
+    if (!actief[i] || i === 1) return null; // 2029-stelsel netto laten we weg: alleen bruto
+    if (lo[i] === null) return [naam, "Niet haalbaar", `Ook zonder onttrekking is de slagingskans lager dan ${tekstKans(doel)}`];
+    const kans = 1 - (cache.get(lo[i])[i]) / aantal;
+    const boven = hi[i] === Infinity ? " of meer" : "";
+    return [naam, `<b>${euro(lo[i])}</b>${boven} per jaar (netto)`, tekstKans(kans)];
+  }).filter(Boolean);
+  // Per stelsel dezelfde uitkomst als platte tekst, met de slagingskans tussen haakjes (voor de tabel op Vergelijken).
+  const tekstVan = i => lo[i] === null ? "Niet haalbaar"
+    : `${euro(lo[i])}${hi[i] === Infinity ? " of meer" : ""} (${tekstKans(1 - cache.get(lo[i])[i] / aantal)})`;
+  const perStelsel = {};
+  [["2029", 0, 1], ["huidig", 2, 2], ["vab", 3, 3], ["geen", 4, 4]].forEach(([id, bruto, netto]) => {
+    if (st.has(id)) perStelsel[id] = { bruto: tekstVan(bruto), netto: tekstVan(netto) };
+  });
+  return { rijen, berekeningen, perStelsel };
+}
+
+async function berekenMaxOnttrekking() {
+  const p = invoer;
+  const knop = element("maxBereken");
+  const status = element("maxStatus");
+  const doel = Math.min(100, Math.max(1, +element("maxKans").value || 95)) / 100;
+  knop.disabled = true;
   try {
-    const nul = await meet(0);
-    const lo = nul.map((f, i) => (actief[i] && f <= toegestaneFouten ? 0 : null)); // hoogste bekende goede onttrekking
-    const hi = namen.map(() => Infinity); // laagste bekende onttrekking die faalt
-    for (let w = stap; w <= plafond && hi.some((x, i) => lo[i] !== null && x === Infinity); w *= 2) {
-      const f = await meet(w);
-      namen.forEach((_, i) => {
-        if (lo[i] === null || hi[i] !== Infinity) return;
-        if (f[i] <= toegestaneFouten) lo[i] = w; else hi[i] = w;
-      });
-    }
-    for (let i = 0; i < namen.length; i++) {
-      if (lo[i] === null) continue;
-      while (hi[i] - lo[i] > stap && hi[i] !== Infinity) {
-        const midden = Math.floor((lo[i] + hi[i]) / 2 / stap) * stap;
-        const f = await meet(midden);
-        if (f[i] <= toegestaneFouten) lo[i] = midden; else hi[i] = midden;
-      }
-    }
-    const rijen = namen.map((naam, i) => {
-      if (!actief[i]) return null;
-      if (lo[i] === null) return [naam, "Niet haalbaar", `Ook zonder onttrekking is de slagingskans lager dan ${tekstKans(doel)}`];
-      const kans = 1 - (cache.get(lo[i])[i]) / aantal;
-      const boven = hi[i] === Infinity ? " of meer" : "";
-      return [naam, `<b>${euro(lo[i])}</b>${boven} per jaar`, tekstKans(kans)];
-    }).filter(Boolean);
-    tabelBlokken("mcMax", ["", "Maximale onttrekking", "Slagingskans daarbij"], rijen);
-    status.textContent = `Klaar: ${berekeningen} onttrekkingsniveaus × ${aantal.toLocaleString("nl-NL")} simulaties, gewenste slagingskans ${tekstKans(doel)}.`;
+    const { rijen, berekeningen } = await zoekMaxOnttrekking(p, doel, stelselsVan(p), n => { status.textContent = `Bezig… (${n} onttrekkingsniveaus doorgerekend)`; });
+    tabelBlokken("mcMax", ["", "Maximale netto onttrekking", "Slagingskans daarbij"], rijen);
+    status.textContent = `Klaar: ${berekeningen} onttrekkingsniveaus × ${p.sims.toLocaleString("nl-NL")} simulaties, gewenste slagingskans ${tekstKans(doel)}.`;
   } finally {
     knop.disabled = false;
   }
+}
+
+// Vergelijken: dezelfde berekening voor alle tabbladen die meedoen, met de stelsels die hier zijn gekozen.
+async function berekenMaxOnttrekkingVergelijking() {
+  const knop = element("vMaxBereken");
+  const status = element("vMaxStatus");
+  const doel = Math.min(100, Math.max(1, +element("vMaxKans").value || 95)) / 100;
+  const zichtbaar = tabbladen.filter(tab => tab.inVergelijking !== false);
+  if (!zichtbaar.length) { status.textContent = "Vink minstens één tabblad aan om te vergelijken."; return; }
+  knop.disabled = true;
+  try {
+    const rijen = [];
+    let totaal = 0;
+    for (let k = 0; k < zichtbaar.length; k++) {
+      vulVelden(zichtbaar[k]);
+      const p = leesInvoer();
+      const { perStelsel, berekeningen } = await zoekMaxOnttrekking(p, doel, gekozenStelsels,
+        n => { status.textContent = `Bezig met tabblad ${k + 1} van ${zichtbaar.length}… (${n} onttrekkingsniveaus doorgerekend)`; });
+      totaal += berekeningen;
+      rijen.push({ naam: zichtbaar[k].naam, perStelsel });
+    }
+    vergelijkMaxDoel = doel;
+    toonMaxVergelijking(rijen);
+    status.textContent = `Klaar: ${zichtbaar.length} tabbladen, ${totaal} onttrekkingsniveaus, gewenste slagingskans ${tekstKans(doel)}.`;
+    vergelijkMaxSleutel = vergelijkSleutel();
+  } finally {
+    knop.disabled = false;
+  }
+}
+// Dezelfde opbouw als de resultatentabel: per tabblad één kolom per stelsel, de slagingskans tussen haakjes.
+// De rijen komen onder de rijen van de resultatentabel (#vt) te staan zodra de maximale onttrekking is berekend.
+let vergelijkMaxData = null;
+function toonMaxVergelijking(tabs) {
+  vergelijkMaxData = tabs;
+  voegMaxRijenToe();
+}
+function voegMaxRijenToe() {
+  const tabel = element("vt");
+  tabel.querySelectorAll("tr.maxuitkomst").forEach(tr => tr.remove());
+  const tbody = tabel.querySelector("tbody");
+  if (!vergelijkMaxData || !tbody) return;
+  const tabs = vergelijkMaxData;
+  const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
+  if (!tabs.every(x => systemen.every(([id]) => x.perStelsel[id]))) return;
+  const kopStelsels = tabs.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
+  const rij = (label, soort) => `<tr class="maxuitkomst"><td>${label}</td>${tabs.map(x => systemen.map(([id], k) => `<td${k === 0 ? ' class="scheid"' : ""}>${x.perStelsel[id][soort]}</td>`).join("")).join("")}</tr>`;
+  const metNetto = gekozenStelsels.has("2029");
+  tbody.insertAdjacentHTML("beforeend",
+    `<tr class="blok maxuitkomst"><th>Maximale netto onttrekking per jaar (slagingskans ${tekstKans(vergelijkMaxDoel)})</th>${kopStelsels}</tr>` +
+    rij("Per jaar, netto", "bruto"));
+}
+// De uitkomst hoort bij de invoer van de tabbladen en de gekozen stelsels; bij een wijziging verdwijnt hij.
+let vergelijkMaxSleutel = null, vergelijkMaxDoel = 0.95;
+const vergelijkSleutel = () => JSON.stringify([tabbladen, [...gekozenStelsels]]);
+function wisVergelijkMax() {
+  if (vergelijkMaxSleutel === vergelijkSleutel()) return;
+  vergelijkMaxSleutel = null;
+  vergelijkMaxData = null;
+  element("vMaxStatus").textContent = "";
 }

@@ -592,6 +592,7 @@ kies(0);
 if (bron !== "upload") laadChartsCsv();
 
 element("maxBereken").onclick = berekenMaxOnttrekking;
+element("vMaxBereken").onclick = berekenMaxOnttrekkingVergelijking;
 
 // Hoogte van de vaste paginakop, zodat tabelkoppen er net onder blijven plakken.
 {
