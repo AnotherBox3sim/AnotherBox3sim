@@ -12,6 +12,14 @@ function heffing2029(p, resultaat) {
   return laag + hoog;
 }
 
+// Maandelijkse inleg of onttrekking: twaalf bedragen aan het einde van elke maand. Rekenen we met één jaarbedrag aan het einde van het jaar,
+// dan mist het rendement dat elk maandbedrag in de rest van het jaar maakt. Deze factor geeft de waarde aan het einde van het jaar van
+// twaalf gelijke maandbedragen, uitgedrukt in het jaarbedrag (bij een gelijkmatig rendement over het jaar); 1 = geen verschil.
+function maandFactor(rendement) {
+  if (!(1 + rendement > 0) || Math.abs(rendement) < 1e-9) return 1;
+  return rendement / (12 * (Math.pow(1 + rendement, 1 / 12) - 1));
+}
+
 // Eén jaar in het 2029-stelsel.
 // Box 1-belasting (inclusief premies volksverzekeringen) over een bruto inkomen. g schaalt de grenzen mee met de inflatie.
 function box1Belasting(p, g, inkomen) {
@@ -114,6 +122,8 @@ function jaar2029(p, stand, rendement, onttrekking, inleg, g, box1, eenm = {}, v
   const verkochtTotaal = Math.max(verkoop, 0) + opnieuwBelegd;
   const gekochtTotaal = Math.max(-verkoop, 0) + opnieuwBelegd;
   stand.aankoopprijs = (voorVerkoop > 0 ? aankoopVooraf * (1 - verkochtTotaal / voorVerkoop) : 0) + gekochtTotaal;
+  // Het rendement op maandelijkse inleg is nog geen aankoop: het hoort bij de waarde, niet bij de aankoopprijs.
+  stand.aankoopprijs -= Math.min(gekochtTotaal, Math.max(0, verkoop < 0 ? Math.min(-verkoop, eenm.groeiInleg || 0) : 0));
   stand.waarde = voorVerkoop - verkoop;
   stand.spaar = spaarStart + rente - spaarGebruikt;
 
@@ -206,7 +216,7 @@ function jaarHuidig(p, start, rendement, onttrekking, inleg, g, box1, spaar, een
   const grondslag = Math.max(0, rendementsgrondslag - p.hvv * aantalPersonen(p));
   const forfaitRendement = start * p.f / 100 + spaar * p.fs / 100 - schuldBoven * p.fd / 100;
   const forfait = rendementsgrondslag > 0 ? Math.max(0, forfaitRendement) * grondslag / rendementsgrondslag : 0;
-  const werkelijk = start * rendement + rente - schuldRente; // tegenbewijs: werkelijk rendement na rente op schulden
+  const werkelijk = start * rendement + rente - schuldRente + (eenm.stroomGroei || 0); // tegenbewijs: werkelijk rendement na rente op schulden
   const box3Inkomen = Math.max(0, Math.min(forfait, werkelijk));
   const belastingVoorKorting = p.th / 100 * box3Inkomen;
   const korting = heffingskorting(p, g, box3Inkomen, box1);
@@ -221,7 +231,7 @@ function jaarHuidig(p, start, rendement, onttrekking, inleg, g, box1, spaar, een
 function jaarVAB(p, start, rendement, onttrekking, inleg, g, box1, spaar, eenm = {}, verliesVooraf = 0, vast = null) {
   const rente = spaar * p.rs / 100;
   const kostenBroker = start * p.kosten / 100;
-  const toename = start * rendement + rente - kostenBroker - p.D0 * p.rd / 100; // rente op schulden is een kostenpost
+  const toename = start * rendement + rente - kostenBroker - p.D0 * p.rd / 100 + (eenm.stroomGroei || 0); // rente op schulden is een kostenpost
   const vrijstelling = p.vabvrij * aantalPersonen(p);
   const naVerlies = Math.max(0, toename - verliesVooraf);
   const belastbaar = Math.max(0, naVerlies - vrijstelling);
@@ -261,7 +271,8 @@ function simuleer(p, rendementen) {
     const jaar = startjaar + i;
     const index = (1 + p.inf / 100) ** i;
     const binnen = (jaar, van, tot) => jaar >= van && (!(tot > 0) || jaar <= tot); // tot = 0 betekent: geen eindjaar
-    const periodiek = (binnen(jaar, p.ws, p.we) ? p.W0 * index : 0) + (binnen(jaar, p.wms, p.wme) ? p.Wm * 12 * index : 0); // per jaar plus per maand (twaalf keer)
+    const maandOnttrekking = binnen(jaar, p.wms, p.wme) ? p.Wm * 12 * index : 0; // maandbedrag, per jaar twaalf keer
+    const periodiek = (binnen(jaar, p.ws, p.we) ? p.W0 * index : 0) + maandOnttrekking; // per jaar plus per maand
     const vandaag = p.eenmalige.filter(e => e.jaar === jaar);
     const eenmalig = vandaag.reduce((som, e) => som + (e.bedrag || 0), 0);    // vaste bedragen
     const eenmaligPct = vandaag.reduce((som, e) => som + (e.pct || 0), 0) + (binnen(jaar, p.ws, p.we) ? (p.Wp || 0) / 100 : 0);    // percentages van het totale vermogen (eenmalig plus jaarlijks)
@@ -281,6 +292,11 @@ function simuleer(p, rendementen) {
     const instroom = inleg + inkomsten - schuldRente;
     // Fondskosten worden in het fonds van het rendement afgetrokken: het rendement dat jij ontvangt is lager.
     const rendementNetto = rendement - p.fonds / 100;
+    // Maandbedragen renderen in dat jaar mee (inleg) of ontlopen een deel van het rendement (onttrekking): het extra bedrag aan het einde van het jaar.
+    const factor = maandFactor(rendementNetto);
+    const groeiInleg = inkomsten * (factor - 1), groeiOnttrek = maandOnttrekking * (factor - 1);
+    const onttrekkingRek = onttrekking + groeiOnttrek, instroomRek = instroom + groeiInleg; // wat aan het einde van het jaar in of uit het vermogen gaat
+    const eenmRek = { ...eenm, groeiInleg, stroomGroei: groeiInleg - groeiOnttrek };
     p.aowNu = jaar >= startjaar + Math.max(0, Math.ceil(p.aow - p.leeftijd)); // AOW-leeftijd bereikt: ander box 1-tarief en andere kortingen
     const g = p.b1index >= 1 ? index : 1; // schaal voor schijfgrenzen en heffingskorting
     // Box 1 inkomen: meestijgend met inflatie (naar keuze) en vanaf het stopjaar nul, plus pensioen vanaf het pensioenjaar.
@@ -290,17 +306,17 @@ function simuleer(p, rendementen) {
     // Vóór 2029 geldt voor alle stelsels het huidige stelsel; vanaf 2029 beginnen het 2029-stelsel (met de waarde van dat moment als aankoopprijs) en de VAB.
     const voorRegeling = jaar < REGELINGSJAAR;
     if (jaar === REGELINGSJAAR && startjaar < REGELINGSJAAR) { stand.aankoopprijs = stand.waarde; stand.verlies = 0; verliesVab = 0; }
-    const vast2029 = voorRegeling ? jaarHuidig(p, stand.waarde, rendementNetto, onttrekking, instroom, g, box1, stand.spaar, eenm) : null;
-    const vastVab = voorRegeling ? jaarHuidig(p, waardeVab, rendementNetto, onttrekking, instroom, g, box1, spaarVab, eenm) : null;
-    const nieuw = jaar2029(p, stand, rendementNetto, onttrekking, instroom, g, box1, eenm, vast2029);
-    const huidig = jaarHuidig(p, waardeHuidig, rendementNetto, onttrekking, instroom, g, box1, spaarHuidig, eenm);
+    const vast2029 = voorRegeling ? jaarHuidig(p, stand.waarde, rendementNetto, onttrekkingRek, instroomRek, g, box1, stand.spaar, eenmRek) : null;
+    const vastVab = voorRegeling ? jaarHuidig(p, waardeVab, rendementNetto, onttrekkingRek, instroomRek, g, box1, spaarVab, eenmRek) : null;
+    const nieuw = jaar2029(p, stand, rendementNetto, onttrekkingRek, instroomRek, g, box1, eenmRek, vast2029);
+    const huidig = jaarHuidig(p, waardeHuidig, rendementNetto, onttrekkingRek, instroomRek, g, box1, spaarHuidig, eenmRek);
     waardeHuidig = huidig.eind;
     spaarHuidig = huidig.spaarEind;
-    const vab = jaarVAB(p, waardeVab, rendementNetto, onttrekking, instroom, g, box1, spaarVab, eenm, verliesVab, vastVab);
+    const vab = jaarVAB(p, waardeVab, rendementNetto, onttrekkingRek, instroomRek, g, box1, spaarVab, eenmRek, verliesVab, vastVab);
     waardeVab = vab.eind;
     spaarVab = vab.spaarEind;
     verliesVab = vab.verliesNa;
-    const geen = jaarHuidig(pGeen, waardeGeen, rendementNetto, onttrekking, instroom, g, box1, spaarGeen, eenm);
+    const geen = jaarHuidig(pGeen, waardeGeen, rendementNetto, onttrekkingRek, instroomRek, g, box1, spaarGeen, eenmRek);
     waardeGeen = geen.eind;
     spaarGeen = geen.spaarEind;
     // Extra onttrokken = deel van de gewenste onttrekking dat niet door dividend, inleg of inkomsten wordt gedekt.
@@ -308,7 +324,7 @@ function simuleer(p, rendementen) {
     const extraOnttrokkenHuidig = Math.max(0, onttrekking + huidig.pctUitgevoerd - huidig.opnieuwBelegd - instroom - huidig.dividend);
     const extraOnttrokkenVab = Math.max(0, onttrekking + vab.pctUitgevoerd - vab.opnieuwBelegd - instroom - vab.dividend);
     const extraOnttrokkenGeen = Math.max(0, onttrekking + geen.pctUitgevoerd - geen.opnieuwBelegd - instroom - geen.dividend);
-    return { jaar, voorRegeling, rendement, rendementNetto, onttrekking, eenmalig, inleg, inkomsten, schuldRente, box1, extraOnttrokken, extraOnttrokkenHuidig, extraOnttrokkenVab, extraOnttrokkenGeen, nieuw, huidig, vab, geen };
+    return { jaar, voorRegeling, rendement, rendementNetto, onttrekking, eenmalig, inleg, inkomsten, groeiInleg, groeiOnttrek, schuldRente, box1, extraOnttrokken, extraOnttrokkenHuidig, extraOnttrokkenVab, extraOnttrokkenGeen, nieuw, huidig, vab, geen };
   });
 
   // Met reële waarden delen we elk jaar door de inflatie tot dat jaar; totalen worden daarna uit die reële jaarbedragen opgeteld.

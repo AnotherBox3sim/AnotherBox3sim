@@ -277,7 +277,7 @@ function toonBerekening() {
 
 function berekeningTekst() {
   const p = invoer;
-  const { jaar, rendement, onttrekking, eenmalig, inleg, inkomsten, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
+  const { jaar, rendement, onttrekking, eenmalig, inleg, inkomsten, groeiInleg, groeiOnttrek, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
   const personen = aantalPersonen(p);
   const vrij = p.vrij * personen;
 
@@ -298,7 +298,7 @@ function berekeningTekst() {
     ...(n.pctGewenst > 0 ? [`Onttrekking als percentage: totaal vermogen vóór de onttrekking ${euro(n.vermogenVoor)} × percentage = ${euro(n.pctGewenst)} gewenst; uitgevoerd ${euro(n.pctUitgevoerd)} (belasting komt daar bovenop${n.pctUitgevoerd < n.pctGewenst - 1 ? "; er was niet genoeg, dus minder onttrokken" : ""})`] : []),
     ...(n.opnieuwBelegd > 0 ? [`Direct herbelegd: ${euro(n.opnieuwBelegd)} van het onttrokken bedrag wordt verkocht en direct teruggekocht; de winst daarover is belast en de aankoopprijs stijgt (nu ${euro(n.aankoopNa)})`] : []),
     ...(p.S0 > 0 ? [`Spaargeld: ${euro(n.spaarStart)} × ${p.rs}% = rente ${euro(n.rente)} (belast, zoals dividend). Uit spaargeld gebruikt: ${euro(n.spaarGebruikt)}; spaargeld aan het eind: ${euro(n.spaarEind)}`] : []),
-    `Verkoop: onttrekking ${euro(onttrekking + n.pctUitgevoerd)}${eenmalig || n.pctUitgevoerd ? " (waarvan eenmalig of als percentage " + euro(eenmalig + n.pctUitgevoerd) + ")" : ""}${n.opnieuwBelegd ? " − direct herbelegd " + euro(n.opnieuwBelegd) : ""} − inleg ${euro(inleg)} − inkomsten ${euro(inkomsten)}${p.uit ? " + belasting " + euro(n.belasting) : ""} + brokerkosten ${euro(n.kosten)} − dividend ${euro(n.dividend)}${p.S0 > 0 ? " − spaargeld " + euro(n.spaarGebruikt) : ""} → ${euro(n.verkoop)}${n.verkoop < 0 ? " (negatief = aankoop)" : ""}`,
+    `Verkoop: onttrekking ${euro(onttrekking + n.pctUitgevoerd)}${eenmalig || n.pctUitgevoerd ? " (waarvan eenmalig of als percentage " + euro(eenmalig + n.pctUitgevoerd) + ")" : ""}${n.opnieuwBelegd ? " − direct herbelegd " + euro(n.opnieuwBelegd) : ""} − inleg ${euro(inleg)} − inkomsten ${euro(inkomsten)}${groeiOnttrek - groeiInleg ? (groeiOnttrek > groeiInleg ? " + " : " − ") + "rendement over maandbedragen " + euro(Math.abs(groeiOnttrek - groeiInleg)) : ""}${p.uit ? " + belasting " + euro(n.belasting) : ""} + brokerkosten ${euro(n.kosten)} − dividend ${euro(n.dividend)}${p.S0 > 0 ? " − spaargeld " + euro(n.spaarGebruikt) : ""} → ${euro(n.verkoop)}${n.verkoop < 0 ? " (negatief = aankoop)" : ""}`,
     `Aankoopprijs vooraf: ${euro(n.aankoopVooraf)}, daarna: ${euro(n.aankoopNa)}`,
     `Winst: ${n.verkoop > 0 ? `${euro(n.verkoop)} × (1 − ${euro(n.aankoopVooraf)} / ${euro(n.voorVerkoop)}) = ` : ""}${euro(n.winst)}`,
     `Brokerkosten: ${euro(n.start)} × ${p.kosten}% = ${euro(n.kosten)}, uit de portefeuille betaald${p.aftrek >= 1 ? " en afgetrokken van het resultaat" : " (niet aftrekbaar)"}`,

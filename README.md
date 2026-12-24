@@ -69,6 +69,7 @@ Tabbladen, instellingen en geladen data worden bewaard in de lokale opslag van j
 - Ik heb deze tool voornamelijk voor mezelf gemaakt, om zelf situaties door te rekenen. Het is geen product met support en niet gemaakt voor elke situatie.
 - De tarieven en vrijstellingen zijn instelbaar op het tabblad *Belastingtarieven*. Controleer ze altijd zelf met de actuele wet- en regelgeving.
 - Het 2029-stelsel is nog niet definitief. De tool volgt een eigen, vereenvoudigde uitwerking. De aannames staan op het tabblad *Aannames*.
+- Het model rekent per jaar. Bedragen per maand (inleg en onttrekking) tellen als twaalf stortingen of opnames aan het einde van elke maand, met een gelijkmatig rendement over het jaar. Bedragen per jaar worden aan het einde van het jaar verwerkt en krijgen in dat jaar dus nog geen rendement (inleg) of verliezen dat niet (onttrekking).
 - Het model gaat ervan uit dat de belasting meteen op 1 januari van het nieuwe jaar uit de portefeuille wordt gehaald en apart wordt gezet. Rente op dat saldo is niet meegenomen.
 
 ## Licentie

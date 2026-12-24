@@ -144,8 +144,8 @@ function herstelDividendBlok() {
 // In de simpele weergave staat de keuze voor het (gemiddelde) rendement onder "Belasting en rendement".
 let inlegTabel = null;
 const SIMPELE_TIPS = {
-  Km: "Een vast bedrag dat je elke maand inlegt, in prijzen van het startjaar. Het is onbelast, bijvoorbeeld een maandelijkse storting. Het begint in het startjaar dat je rechts invult en stopt vanaf het jaar waarin de onttrekking begint.",
-  Wm: "Een vast bedrag dat je elke maand opneemt, in prijzen van het startjaar. Het telt als uitgaven. Het begint in het startjaar dat je rechts invult.",
+  Km: "Een vast bedrag dat je elke maand inlegt, in prijzen van het startjaar. Het is onbelast, bijvoorbeeld een maandelijkse storting. Het begint in het startjaar dat je rechts invult en stopt vanaf het jaar waarin de onttrekking begint. Elk maandbedrag telt vanaf het einde van de maand mee in het rendement.",
+  Wm: "Een vast bedrag dat je elke maand opneemt, in prijzen van het startjaar. Het telt als uitgaven. Het begint in het startjaar dat je rechts invult. Elk maandbedrag gaat aan het einde van de maand uit je vermogen.",
   iinf: "De inleg per maand stijgt elk jaar mee met de inflatie. De onttrekking per maand stijgt altijd mee met de inflatie."
 };
 // In de simpele weergave staan inleg en onttrekking per maand in één kleine tabel: de invoervakken zelf verhuizen naar de tabel.
@@ -266,30 +266,33 @@ window.addEventListener("resize", () => {
   hertekenen = setTimeout(() => { if (typeof uitkomst !== "undefined" && uitkomst) herbereken(); }, 200);
 });
 document.querySelectorAll("#weergaverij button").forEach(knop => { knop.onclick = () => zetWeergave(knop.dataset.weergave); });
-// Uitgebreide weergave, blok Inleg: twee knoppen wisselen tussen inleg per maand en inleg per jaar; alleen de velden van de gekozen vorm staan in beeld.
-const INLEGVELDEN = { maand: ["Km", "ks", "ke"], jaar: ["I0", "is", "ie"] };
-{
+// Uitgebreide weergave, blokken Inleg en Onttrekking: twee knoppen wisselen tussen per maand en per jaar; alleen de velden van de gekozen vorm staan in beeld.
+// Het eerste veld van elke vorm is het bedrag; het bedrag van de andere vorm wordt bij het wisselen leeggemaakt, zodat er maar één vorm meetelt.
+const WISSELS = [
+  { sub: "Inleg (onbelast)", maand: ["Km", "ks", "ke"], jaar: ["I0", "is", "ie"], isJaar: () => +leesVeld("I0") > 0 && !(+leesVeld("Km") > 0) },
+  { sub: "Onttrekking", maand: ["Wm", "wms", "wme"], jaar: ["W0", "ws", "we"], isJaar: () => element("W0").value.trim() !== "" && !(+leesVeld("Wm") > 0) },
+];
+WISSELS.forEach(w => {
   const wissel = document.createElement("div");
   wissel.className = "weergaverij inlegwissel";
   wissel.dataset.uitgebreid = "";
   wissel.innerHTML = '<button type="button" data-modus="maand">Per maand</button><button type="button" data-modus="jaar">Per jaar</button>';
-  document.querySelector('.sub[data-sub="Inleg (onbelast)"] h4').after(wissel);
-  wissel.onclick = gebeurtenis => { const knop = gebeurtenis.target.closest("button[data-modus]"); if (knop) kiesInlegModus(knop.dataset.modus); };
+  document.querySelector(`.sub[data-sub="${w.sub}"] h4`).after(wissel);
+  w.knoppen = wissel;
+  wissel.onclick = gebeurtenis => { const knop = gebeurtenis.target.closest("button[data-modus]"); if (knop) kiesWisselModus(w, knop.dataset.modus); };
+});
+function toonWisselModus(w, modus) {
+  ["maand", "jaar"].forEach(naam => w[naam].forEach(id => element(id).closest("label")?.classList.toggle("inlegverborgen", naam !== modus))); // in de simpele weergave staan sommige velden in de tabel, niet in een label
+  w.knoppen.querySelectorAll("button").forEach(knop => knop.classList.toggle("aan", knop.dataset.modus === modus));
 }
-function toonInlegModus(modus) {
-  Object.entries(INLEGVELDEN).forEach(([naam, ids]) => ids.forEach(id => element(id).closest("label")?.classList.toggle("inlegverborgen", naam !== modus))); // in de simpele weergave staan Km en ks in de tabel, niet in een label
-  document.querySelectorAll(".inlegwissel button").forEach(knop => knop.classList.toggle("aan", knop.dataset.modus === modus));
-}
-// Bij het wisselen telt alleen de gekozen vorm: het bedrag van de andere vorm wordt leeggemaakt.
-function kiesInlegModus(modus) {
-  const andere = modus === "maand" ? "jaar" : "maand";
-  const bedrag = element(INLEGVELDEN[andere][0]);
-  if (+bedrag.value) { zetVeld(bedrag.id, 0); bedrag.dispatchEvent(new Event("change", { bubbles: true })); }
-  toonInlegModus(modus);
+function kiesWisselModus(w, modus) {
+  const bedrag = element(w[modus === "maand" ? "jaar" : "maand"][0]);
+  if (bedrag.value.trim() !== "" && +bedrag.value !== 0 || (bedrag.type === "text" && bedrag.value.trim() !== "")) { zetVeld(bedrag.id, 0); bedrag.dispatchEvent(new Event("change", { bubbles: true })); }
+  toonWisselModus(w, modus);
 }
 // Bij het openen van een tabblad: per jaar als alleen daar een bedrag staat, anders per maand (standaard).
 function synchroniseerInlegModus() {
-  toonInlegModus(+leesVeld("I0") > 0 && !(+leesVeld("Km") > 0) ? "jaar" : "maand");
+  WISSELS.forEach(w => toonWisselModus(w, w.isJaar() ? "jaar" : "maand"));
 }
 
 {
