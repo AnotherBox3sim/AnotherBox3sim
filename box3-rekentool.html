@@ -1953,8 +1953,8 @@ body:not(.eenvoudig) #vi thead th {
 }
 #in fieldset.groep.naast,
 #tarief fieldset.groep.naast {
-  --veldhoogte: 31px;
-  --veldbreedte: 6.5rem;
+  --veldhoogte: 29px;
+  --veldbreedte: 6.25rem;
 }
 #in fieldset.groep.naast .velden.stapel,
 #tarief fieldset.groep.naast .velden.stapel {
@@ -1962,7 +1962,48 @@ body:not(.eenvoudig) #vi thead th {
 }
 #in fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]),
 #tarief fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]) {
-  padding: 4px 9px;
+  padding: 3px 8px;
+}
+#in fieldset.groep.naast .velden.stapel label,
+#tarief fieldset.groep.naast .velden.stapel label,
+#in fieldset.groep.naast .velden.stapel label input,
+#tarief fieldset.groep.naast .velden.stapel label input,
+#in .inlegtabel tbody th,
+#in .inlegtabel td input {
+  font-size: 13px;
+}
+#in .sub h4,
+#tarief .sub h4 {
+  font-size: 13.5px;
+}
+#in input[type="checkbox"],
+#tarief input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+}
+#in button.vraag,
+#tarief button.vraag {
+  width: 17px;
+  height: 17px;
+  font-size: 10.5px;
+}
+#in .eenrij {
+  --veldhoogte: 29px;
+  --veldbreedte: 7.75rem;
+  gap: 4px;
+}
+#in .eenrij label,
+#in .eenrij label input {
+  font-size: 13px;
+}
+#in .eenrij label input {
+  padding: 3px 8px;
+}
+#in .eenrij button:not(.vraag),
+#eenmaligToevoegen,
+#inlegToevoegen {
+  padding: 5px 10px;
+  font-size: 13px;
 }
 #in .subgroepen {
   row-gap: 4px;
@@ -1983,23 +2024,23 @@ body:not(.eenvoudig) #vi thead th {
 }
 #in .inlegtabel th,
 #in .inlegtabel td {
-  height: 35px;
+  height: 33px;
   padding-top: 2px;
   padding-bottom: 2px;
 }
 #in .inlegtabel td:not(.jaarcel):has(input:not([type="checkbox"])) {
-  width: 110px;
+  width: 106px;
 }
 #in .inlegtabel td:not(.jaarcel) input:not([type="checkbox"]) {
-  width: 104px;
-  min-width: 104px;
-  max-width: 104px;
+  width: 100px;
+  min-width: 100px;
+  max-width: 100px;
 }
 #in .inlegtabel td input[type="number"],
 #in .inlegtabel td input[type="text"] {
-  height: 31px;
-  padding-top: 4px;
-  padding-bottom: 4px;
+  height: 29px;
+  padding-top: 3px;
+  padding-bottom: 3px;
 }
 /* Blok met tabbladen: de titels van de groepen staan naast elkaar; de gekozen titel is gekleurd. */
 .bloktabs {
@@ -5315,11 +5356,11 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
 }
 
 // Hoogte van de grafiek bij Scenario's. In de simpele weergave volgt die de hoogte van het venster, zodat de hele pagina
-// op een full hd-scherm past (693 pixels: alles boven en onder de grafiek; een langere legenda komt daar nog bij). Staan de blokken onder elkaar, dan heeft dat geen zin.
+// op een full hd-scherm past (679 pixels: alles boven en onder de grafiek; een langere legenda komt daar nog bij). Staan de blokken onder elkaar, dan heeft dat geen zin.
 function scenarioHoogte() {
   if (!document.body.classList.contains("eenvoudig") || window.innerWidth <= 900) return 380;
   const extraLegenda = Math.max(0, element("legenda2").offsetHeight - 26);
-  return Math.max(200, Math.min(366, window.innerHeight - 693 - extraLegenda));
+  return Math.max(200, Math.min(366, window.innerHeight - 679 - extraLegenda));
 }
 
 // Boxplot per stelsel: de streep in het vak is de mediaan (het getal erboven), het vak loopt van het 25e tot 75e percentiel, de lijnen van het 10e tot 90e.

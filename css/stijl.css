@@ -1946,8 +1946,8 @@ body:not(.eenvoudig) #vi thead th {
 }
 #in fieldset.groep.naast,
 #tarief fieldset.groep.naast {
-  --veldhoogte: 31px;
-  --veldbreedte: 6.5rem;
+  --veldhoogte: 29px;
+  --veldbreedte: 6.25rem;
 }
 #in fieldset.groep.naast .velden.stapel,
 #tarief fieldset.groep.naast .velden.stapel {
@@ -1955,7 +1955,48 @@ body:not(.eenvoudig) #vi thead th {
 }
 #in fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]),
 #tarief fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]) {
-  padding: 4px 9px;
+  padding: 3px 8px;
+}
+#in fieldset.groep.naast .velden.stapel label,
+#tarief fieldset.groep.naast .velden.stapel label,
+#in fieldset.groep.naast .velden.stapel label input,
+#tarief fieldset.groep.naast .velden.stapel label input,
+#in .inlegtabel tbody th,
+#in .inlegtabel td input {
+  font-size: 13px;
+}
+#in .sub h4,
+#tarief .sub h4 {
+  font-size: 13.5px;
+}
+#in input[type="checkbox"],
+#tarief input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+}
+#in button.vraag,
+#tarief button.vraag {
+  width: 17px;
+  height: 17px;
+  font-size: 10.5px;
+}
+#in .eenrij {
+  --veldhoogte: 29px;
+  --veldbreedte: 7.75rem;
+  gap: 4px;
+}
+#in .eenrij label,
+#in .eenrij label input {
+  font-size: 13px;
+}
+#in .eenrij label input {
+  padding: 3px 8px;
+}
+#in .eenrij button:not(.vraag),
+#eenmaligToevoegen,
+#inlegToevoegen {
+  padding: 5px 10px;
+  font-size: 13px;
 }
 #in .subgroepen {
   row-gap: 4px;
@@ -1976,23 +2017,23 @@ body:not(.eenvoudig) #vi thead th {
 }
 #in .inlegtabel th,
 #in .inlegtabel td {
-  height: 35px;
+  height: 33px;
   padding-top: 2px;
   padding-bottom: 2px;
 }
 #in .inlegtabel td:not(.jaarcel):has(input:not([type="checkbox"])) {
-  width: 110px;
+  width: 106px;
 }
 #in .inlegtabel td:not(.jaarcel) input:not([type="checkbox"]) {
-  width: 104px;
-  min-width: 104px;
-  max-width: 104px;
+  width: 100px;
+  min-width: 100px;
+  max-width: 100px;
 }
 #in .inlegtabel td input[type="number"],
 #in .inlegtabel td input[type="text"] {
-  height: 31px;
-  padding-top: 4px;
-  padding-bottom: 4px;
+  height: 29px;
+  padding-top: 3px;
+  padding-bottom: 3px;
 }
 /* Blok met tabbladen: de titels van de groepen staan naast elkaar; de gekozen titel is gekleurd. */
 .bloktabs {
