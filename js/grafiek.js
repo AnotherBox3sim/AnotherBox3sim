@@ -65,6 +65,17 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   // Bij Vergelijken staat het belastingstelsel achter de eindbedragen en de legenda onder de grafiek toont de tabbladnamen.
   const metNaam = ids.grafiek === "grafiek";
   const sl = o => (metNaam ? ` data-s="${veilig(o.tab)}"` : "");
+  // De legenda komt eerst: de hoogte van de grafiek houdt rekening met het aantal regels ervan.
+  legendaPerGrafiek[ids.grafiek] = [...lijnen, ...nettoLijnen].map(l => ({ naam: l.naam, kleur: l.kleur, streep: l.streep === undefined ? "9 4 2 4" : l.streep }));
+  const lijnStijl = l => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${l.streep === undefined ? "9 4 2 4" : l.streep}"/></svg>${veilig(l.naam)}</span>`;
+  if (metNaam) { // legenda: één regel per tabblad, in de kleur van het tabblad; het stelsel staat achter de eindbedragen
+    const perTab = new Map();
+    lijnen.forEach(l => { if (!perTab.has(l.tab)) perTab.set(l.tab, l); });
+    element(ids.legenda).innerHTML = [...perTab.values()].map(l => lijnStijl({ ...l, naam: l.tab, streep: "" })).join("");
+  } else {
+    element(ids.legenda).innerHTML = [...lijnen, ...nettoLijnen].map(lijnStijl).join("");
+  }
+
   const naamTekst = l => (metNaam ? ` ${l.stelsel}` : "");
   // Bedragen naast de grafiek: ongeveer 13 pixels op het scherm (12 bij Scenario's), ook als de tekening wordt uitgerekt.
   const getekend = element(ids.grafiek).clientWidth;
@@ -81,11 +92,11 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const bedragKolom = Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16;
   const tabKolom = Math.max(...[KOPTAB, ...[...lijnen, ...nettoLijnen].map(kolomTekst)].map(t => tekstBreedte(t, bedragPx))) + 6;
   const TUSSEN = krap ? 28 : 44; // ruimte tussen het laatste jaar en de eindbedragen
-  const links = 74, rechts = TUSSEN + bedragKolom + tabKolom, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
+  const links = 74, rechts = TUSSEN + bedragKolom + tabKolom, boven = 30, onder = opBreedte && document.body.classList.contains("eenvoudig") ? 30 : 44; // rechts: ruimte voor de eindbedragen
   const stapLabel = (opBreedte ? 18 : 14) * bedragSchaal;
   // Vergelijken is lager, maar groeit mee als er zoveel eindbedragen zijn dat ze anders niet onder elkaar passen.
   const hoogteVergelijken = Math.max(290, boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
-  const B = opBreedte ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = opBreedte ? 380 : metNaam ? hoogteVergelijken : 400;
+  const B = opBreedte ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = opBreedte ? scenarioHoogte() : metNaam ? hoogteVergelijken : 400;
   const aantal = Math.max(...lijnen.map(l => l.punten.length - 1));
   const alle = [...lijnen.flatMap(l => l.punten), ...nettoLijnen.map(n => n.naar)];
   const laagste = Math.min(...alle), hoogste = Math.max(...alle);
@@ -177,16 +188,14 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     };
     pas();
   }
+}
 
-  legendaPerGrafiek[ids.grafiek] = [...lijnen, ...nettoLijnen].map(l => ({ naam: l.naam, kleur: l.kleur, streep: l.streep === undefined ? "9 4 2 4" : l.streep }));
-  const lijnStijl = l => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${l.streep === undefined ? "9 4 2 4" : l.streep}"/></svg>${veilig(l.naam)}</span>`;
-  if (metNaam) { // legenda: één regel per tabblad, in de kleur van het tabblad; het stelsel staat achter de eindbedragen
-    const perTab = new Map();
-    lijnen.forEach(l => { if (!perTab.has(l.tab)) perTab.set(l.tab, l); });
-    element(ids.legenda).innerHTML = [...perTab.values()].map(l => lijnStijl({ ...l, naam: l.tab, streep: "" })).join("");
-  } else {
-    element(ids.legenda).innerHTML = [...lijnen, ...nettoLijnen].map(lijnStijl).join("");
-  }
+// Hoogte van de grafiek bij Scenario's. In de simpele weergave volgt die de hoogte van het venster, zodat de hele pagina,
+// met de disclaimer, op een full hd-scherm past (787 pixels: alles boven en onder de grafiek; een langere legenda komt daar nog bij). Staan de blokken onder elkaar, dan heeft dat geen zin.
+function scenarioHoogte() {
+  if (!document.body.classList.contains("eenvoudig") || window.innerWidth <= 900) return 380;
+  const extraLegenda = Math.max(0, element("legenda2").offsetHeight - 26);
+  return Math.max(200, Math.min(366, window.innerHeight - 787 - extraLegenda));
 }
 
 // Boxplot per stelsel: de streep in het vak is de mediaan (het getal erboven), het vak loopt van het 25e tot 75e percentiel, de lijnen van het 10e tot 90e.
@@ -195,9 +204,9 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
 // Een diagram van gewone breedte heeft plaats voor 10 staven. Zijn het er meer, dan wordt de tekening naar verhouding breder
 // (staven: het aantal staven waarop de breedte wordt afgestemd) en scrolt hij als hij niet op het scherm past.
 const MAX_STAVEN = 10, STAAFBREEDTE = 38; // 10 staven van 38 pixels: de kleinste breedte van een diagram
-function staafGrafiek(titel, groepen, metLegenda, altijdWaarde, legendaFilter = () => true, breedtePx = 0, staven = 0) {
+function staafGrafiek(titel, groepen, metLegenda, altijdWaarde, legendaFilter = () => true, breedtePx = 0, staven = 0, hoogte = 300) {
   const compact = breedtePx > 0; // naast de grafiek: echte breedte en grotere cijfers
-  const B = compact ? Math.max(280, breedtePx) : 520 * Math.max(1, staven / MAX_STAVEN), H = 300, links = compact ? 74 : 64, rechts = 12, boven = 26, onder = 44;
+  const B = compact ? Math.max(280, breedtePx) : 520 * Math.max(1, staven / MAX_STAVEN), H = hoogte, links = compact ? 74 : 64, rechts = 12, boven = 26, onder = 44;
   const schaal = mooieSchaal(0, Math.max(1, ...groepen.flatMap(g => g.balken.map(b => b.waarden[2]))));
   const y = w => H - onder - (w / schaal.max) * (H - boven - onder);
   const ruimte = compact ? 20 : 0; // smalle diagrammen: iets ruimte tussen de as en de eerste staaf, zodat labels de aslabels niet raken
@@ -249,7 +258,7 @@ function tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindV
   const eindGroepen = [[groep2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, eindHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, eindVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, eindGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x);
   element("mcgrafieken").innerHTML =
     staafGrafiek("Belasting over de hele periode", [[belasting2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, belHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, belVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, belGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x), "alle", true, zonderEigenNaam) +
-    staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, eenvoudig ? breedteVan("mcgrafieken") : 0);
+    staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, eenvoudig ? (element("mcgrafieken").clientWidth || 370) - 2 : 0, 0, eenvoudig ? Math.min(300, scenarioHoogte() - 26) : 300);
   // Uitgebreide weergave: dezelfde boxplot staat ook naast de grafiek met de waardeontwikkeling.
   element("eindgrafiek").innerHTML = eenvoudig ? "" : staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, breedteVan("eindgrafiek"));
 }

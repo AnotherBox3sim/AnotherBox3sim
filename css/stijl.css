@@ -35,7 +35,7 @@ html {
 body {
   margin: 0 auto;
   max-width: 1560px;
-  padding: 28px 20px 48px;
+  padding: 28px 20px 16px;
   background: var(--bg);
   color: var(--tekst);
   font:
@@ -1067,7 +1067,7 @@ pre {
 
 @media (max-width: 700px) {
   body {
-    padding: 18px 12px 36px;
+    padding: 18px 12px 12px;
   }
   h1 {
     font-size: 24px;
@@ -1416,8 +1416,7 @@ fieldset.groep > .uitleg {
 }
 
 footer.disclaimer {
-  margin: 40px auto 0;
-  max-width: 900px;
+  margin: 16px 0 0;
   padding: 12px 16px;
   border: 1px solid var(--lijn);
   border-radius: 10px;
@@ -1513,7 +1512,7 @@ body.eenvoudig #sim > #spreidingvak {
   grid-column: 2;
 }
 /* Lege meldingen nemen in het raster geen ruimte in. */
-body:not(.eenvoudig) #sim > p:empty {
+#sim > p:empty {
   display: none;
 }
 /* Uitgebreid: grafiek, totalen en boxplot naast elkaar. Is daar geen plaats voor, dan komen de totalen onder de andere twee. */
@@ -1554,6 +1553,73 @@ body.eenvoudig #mcgrafieken h3 {
 #sim > #eindvak,
 body.eenvoudig #sim > #spreidingvak {
   align-self: stretch; /* beide blokken even hoog */
+}
+
+/* Simpele weergave: weinig ruimte rond de grafiek en de boxplot, zodat alles samen met de invoer op een full hd-scherm past. */
+body.eenvoudig #sim > #waardevak,
+body.eenvoudig #sim > #spreidingvak {
+  margin-top: 26px;
+  padding-bottom: 10px;
+}
+body.eenvoudig #waardevak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 0 16px;
+}
+body.eenvoudig #waardevak > p:not(:last-child),
+body.eenvoudig #grafiek2 {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+body.eenvoudig #legenda2 {
+  flex: 1; /* de exportknop staat ernaast */
+  margin-top: 6px;
+  gap: 2px 22px;
+  font-size: 13px;
+  min-width: 0;
+}
+body.eenvoudig #waardevak > p:last-child {
+  margin: 0;
+}
+body.eenvoudig #spreidingvak .exportrij {
+  margin: 8px 0 0;
+  text-align: right;
+}
+body.eenvoudig #waardevak > p:last-child button,
+body.eenvoudig #spreidingvak .exportrij button {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+body.eenvoudig #spreidingtoelichting {
+  margin: 0 0 8px;
+}
+body.eenvoudig #mcgrafieken {
+  margin-top: 0;
+}
+body.eenvoudig #mcgrafieken .staaflegenda {
+  gap: 2px 16px;
+  padding-bottom: 8px;
+  font-size: 12px;
+}
+/* Breed genoeg: de exportknop staat rechts naast de legenda van de boxplot. */
+@media (min-width: 1500px) {
+  body.eenvoudig #mcgrafieken .staaflegenda {
+    flex-direction: column;
+    min-height: 46px;
+    box-sizing: border-box;
+  }
+  body.eenvoudig #spreidingvak .exportrij {
+    position: relative;
+    height: 0;
+    margin: 0;
+  }
+  body.eenvoudig #spreidingvak .exportrij button {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+  }
 }
 
 .alleen-eenvoudig {
