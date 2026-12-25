@@ -68,12 +68,17 @@ function toonTotalen() {
   ].map(kies));
 }
 
-// Draait p.sims simulaties met willekeurige trekkingen uit de hele dataset en geeft per uitkomst
-// [label, laag (10%), mediaan, hoog (90%)] terug, met .mediaan en .waarden = [laag, mediaan, hoog, 25e, 75e percentiel] als getallen.
 const tekstKans = aandeel => (aandeel * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "%";
 
-function berekenSpreiding(invoer) {
-  const uitkomsten = Array.from({ length: invoer.sims }, (_, i) => simuleer(invoer, maakSimulatieRendementen(invoer, i)));
+// Eén simulatie met een willekeurige trekking uit de hele dataset. Alleen de eindgetallen worden bewaard, niet alle jaren.
+function simulatieUitkomst(p, nummer) {
+  const { belasting2029, belastingHuidig, belastingVab, belastingGeen, eind2029, latent, eindHuidig, eindVab, eindGeen } = simuleer(p, maakSimulatieRendementen(p, nummer));
+  return { belasting2029, belastingHuidig, belastingVab, belastingGeen, eind2029, latent, eindHuidig, eindVab, eindGeen };
+}
+
+// Vat de uitkomsten van alle simulaties samen. Geeft per uitkomst [label, laag (10%), mediaan, hoog (90%)] terug,
+// met .mediaan en .waarden = [laag, mediaan, hoog, 25e, 75e percentiel] als getallen.
+function vatSpreidingSamen(uitkomsten) {
   const percentielen = kies => {
     const gesorteerd = uitkomsten.map(kies).sort((a, b) => a - b);
     const op = q => gesorteerd[Math.min(gesorteerd.length - 1, Math.floor(q * (gesorteerd.length - 1) + 0.5))];
@@ -123,23 +128,22 @@ function zetSpreidingKop() {
 }
 
 // Spreiding over alle simulaties in drie tabellen: belasting, eindvermogen en slagingskans, elk per stelsel.
+// Zijn de simulaties nog niet doorgerekend, dan staan er puntjes in de tabellen en blijven de vorige boxplots staan (onder het vlak met de voortgang).
 function toonSpreiding() {
-  // De uitkomst van de zoekopdracht naar de maximale onttrekking hoort bij de vorige invoer.
-  element("mcMax").innerHTML = "";
-  element("maxStatus").textContent = "";
-  const [bel2029, belHuidig, bruto, netto, eindHuidig, belVab, eindVab, kans2029, kansHuidig, kansVab, kansBruto, belNetto, belGeen, eindGeen, kansGeen] =
-    spreidingVan(invoer);
+  const spreiding = spreidingVan(invoer);
+  const [bel2029, belHuidig, bruto, netto, eindHuidig, belVab, eindVab, kans2029, kansHuidig, kansVab, kansBruto, belNetto, belGeen, eindGeen, kansGeen] = spreiding || [];
   zetSpreidingKop();
   const st = stelselsVan(invoer);
   const vast = heeftVastRendement(invoer); // bij een vast rendement is er geen spreiding: geen boxplots en alleen streepjes in de tabellen
   document.querySelector('[data-staafgroep="mcgrafieken"]').closest("p").hidden = vast;
   if (vast) element("mcgrafieken").innerHTML = '<p class="zacht">Dit tabblad rekent met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
-  else tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st);
+  else if (spreiding) tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st);
+  const leeg = vast ? "–" : spreiding ? null : "…"; // geen getallen: vast rendement, of nog aan het rekenen
   const opt = (id, regel) => (st.has(id) ? [regel] : []); // rij alleen als het stelsel getoond wordt
   const hBel = st.has("huidig") ? belHuidig : null, hEind = st.has("huidig") ? eindHuidig : null; // referentie voor de percentages
   const koppen = ["", "Laag (10%)", "Mediaan", "Hoog (90%)"];
   // Per percentiel: bedrag gevolgd door het procentuele verschil met hetzelfde percentiel van het huidige stelsel.
-  const rij = (label, bron, huidig, laagIsGoed = false) => vast ? [label, "–", "–", "–"] :
+  const rij = (label, bron, huidig, laagIsGoed = false) => leeg ? [label, leeg, leeg, leeg] :
     [label, ...bron.slice(1).map((tekst, i) => (huidig ? metVerschil(tekst, bron.waarden[i], huidig.waarden[i], laagIsGoed) : tekst))];
 
   // Titels voor de export (Reddit-tabel): in de lege eerste cel van de kopregel, met het aantal simulaties.
@@ -173,7 +177,7 @@ function toonSpreiding() {
     const nul = Math.abs(d) < 0.00005;
     return ` (<span class="${nul ? "" : d > 0 ? "pos" : "neg"}">${(d > 0.00005 ? "+" : "") + (nul ? 0 : d * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} procentpunt</span>)`;
   };
-  const slaging = (label, k) => vast ? [label, "–", "–"] : [label, `<b>${tekstKans(1 - k.kans)}</b>${kansVerschil(k)}`,
+  const slaging = (label, k) => leeg ? [label, leeg, leeg] : [label, `<b>${tekstKans(1 - k.kans)}</b>${kansVerschil(k)}`,
     `<span class="zacht">${(k.van - k.aantal).toLocaleString("nl-NL")} van ${k.van.toLocaleString("nl-NL")}</span>`];
   tabelBlokken("mcKans", ["", "Slagingskans", "Simulaties met meer dan € 0"], [
     ...opt("2029", slaging("2029-stelsel bruto", kansBruto)),
@@ -360,18 +364,80 @@ const invoerSleutel = o => JSON.stringify(o, (k, v) => (k === "aowNu" ? undefine
 
 const uitkomstVan = p => uitCache(`u|${maandSig()}|${zaad}|${invoerSleutel(p)}`, () => simuleer(p, maakRendementen(p, p.reeks)));
 
-const spreidingVan = p => {
+const spreidingSleutel = p => {
   const { reeks, bron, vastRend, ...rest } = p; // de gekozen reeks heeft geen invloed op de extra simulaties
   const verdeling = bron === "normaal" || bron === "student";
   rest.simBron = verdeling ? bron : (heeftData() ? "historisch" : "vast:" + vastRend);
-  return uitCache(`s|${maandSig()}|${simulatieZaad}|${invoerSleutel(rest)}`, () => berekenSpreiding(p));
+  return `s|${maandSig()}|${simulatieZaad}|${invoerSleutel(rest)}`;
 };
+// De spreiding uit de cache, of null als de simulaties nog niet zijn doorgerekend (zie rekenSimulaties).
+const spreidingVan = p => rekenCache.get(spreidingSleutel(p)) || null;
+const spreidingOntbreekt = p => !heeftVastRendement(p) && !spreidingVan(p); // bij een vast rendement zijn er geen simulaties nodig
+
+// De simulaties worden in korte stukjes doorgerekend, zodat de pagina intussen reageert en de voortgang toont.
+// Elke nieuwe berekening of tabbladwissel verhoogt rekenRonde; een oudere ronde stopt dan vanzelf.
+// Wat al is doorgerekend blijft in halfKlaar staan, zodat een volgende ronde daar verdergaat.
+let rekenRonde = 0;
+const halfKlaar = new Map();
+const REKENSTUK = 40; // milliseconden rekenen per stukje
+
+// Vlak over de boxplots met de voortgang; zonder aantal wordt het verborgen.
+function toonVoortgang(id, gedaan = null, totaal = 1) {
+  const vlak = element(id), bezig = gedaan !== null;
+  vlak.hidden = !bezig;
+  vlak.parentNode.classList.toggle("bezig", bezig);
+  const grafieken = vlak.parentNode.querySelector(".grafieken").id;
+  document.querySelector(`[data-staafgroep="${grafieken}"]`).disabled = bezig; // geen verouderde boxplots exporteren
+  if (!bezig) return;
+  vlak.querySelector("progress").value = gedaan / totaal;
+  vlak.querySelector(".aantal").textContent = `${gedaan.toLocaleString("nl-NL")} van ${totaal.toLocaleString("nl-NL")} (${Math.floor(gedaan / totaal * 100)}%)`;
+}
+
+function stopSimulaties() {
+  rekenRonde++;
+  toonVoortgang("mcbezig");
+  toonVoortgang("vgbezig");
+}
+
+// Rekent de ontbrekende spreidingen voor deze invoer door en roept daarna klaar() aan.
+async function rekenSimulaties(lijst, vlak, klaar) {
+  stopSimulaties();
+  const ronde = rekenRonde;
+  const taken = new Map(lijst.filter(spreidingOntbreekt).map(p => [spreidingSleutel(p), p])); // gelijke invoer maar één keer
+  if (!taken.size) return;
+  if (halfKlaar.size > 20) halfKlaar.clear();
+  taken.forEach((p, sleutel) => { if (!halfKlaar.has(sleutel)) halfKlaar.set(sleutel, []); });
+  const werk = [...taken].map(([sleutel, p]) => ({ sleutel, p, uitkomsten: halfKlaar.get(sleutel) }));
+  const totaal = werk.reduce((som, w) => som + w.p.sims, 0);
+  const meld = () => toonVoortgang(vlak, werk.reduce((som, w) => som + w.uitkomsten.length, 0), totaal);
+  meld();
+  await new Promise(verder => requestAnimationFrame(() => setTimeout(verder, 0))); // eerst het tabblad en de grafiek op het scherm
+  for (const { sleutel, p, uitkomsten } of werk) {
+    while (uitkomsten.length < p.sims) {
+      if (ronde !== rekenRonde) return;
+      if (spreidingSleutel(p) !== sleutel) return klaar(); // data of zaad is intussen gewijzigd: opnieuw beginnen
+      const tot = performance.now() + REKENSTUK;
+      do uitkomsten.push(simulatieUitkomst(p, uitkomsten.length)); while (uitkomsten.length < p.sims && performance.now() < tot);
+      meld();
+      await new Promise(verder => setTimeout(verder, 0));
+    }
+    if (ronde !== rekenRonde) return;
+    uitCache(sleutel, () => vatSpreidingSamen(uitkomsten));
+    halfKlaar.delete(sleutel);
+  }
+  stopSimulaties();
+  klaar();
+}
 
 function herbereken() {
   invoer = leesInvoer();
   toonVastRendement();
   element("modelmelding").textContent = kanRekenen() ? "" : GEEN_DATA;
+  // De uitkomst van de zoekopdracht naar de maximale onttrekking hoort bij de vorige invoer.
+  element("mcMax").innerHTML = "";
+  element("maxStatus").textContent = "";
   if (!kanRekenen()) {
+    stopSimulaties();
     ["tot", "mcBelasting", "mcVermogen", "mcKans", "jaren", "mcgrafieken", "grafiek2", "legenda2"].forEach(id => (element(id).innerHTML = ""));
     return;
   }
@@ -383,6 +449,13 @@ function herbereken() {
   tekenGrafiek([{ index: actief, naam: tabbladen[actief]?.naam || "Tabblad", V0: invoer.V0 + invoer.S0, u: uitkomst }],
     { grafiek: "grafiek2", legenda: "legenda2" }, stelselsVan(invoer));
   toonJaren();
+  if (!element("sim").hidden) rekenSimulaties([invoer], "mcbezig", toonSpreidingOfReken); // op een ander tabblad pas zodra je terugkomt
+}
+
+// Na het doorrekenen: de tabellen en boxplots invullen. De rest van het tabblad blijft zoals het is.
+function toonSpreidingOfReken() {
+  toonSpreiding();
+  if (spreidingOntbreekt(invoer)) rekenSimulaties([invoer], "mcbezig", toonSpreidingOfReken);
 }
 
 // Zoekt per stelsel de hoogste jaarlijkse onttrekking (in stappen van € 100) waarbij het eindvermogen in minstens

@@ -925,6 +925,40 @@ tr.anders td:first-child {
   gap: 16px;
   margin-top: 16px;
 }
+/* Vlak met de voortgang over de boxplots terwijl de simulaties worden doorgerekend. */
+.simvak {
+  position: relative;
+}
+.simvak.bezig .grafieken {
+  min-height: 300px;
+}
+.simbezig {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--lijn);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+  text-align: center;
+}
+.simbezig[hidden] {
+  display: none;
+}
+.simbezig progress {
+  width: min(260px, 70%);
+  accent-color: var(--nieuw);
+}
+.simbezig .aantal {
+  color: var(--zacht);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
 .grafieken h3 {
   font-size: 14px;
   margin: 14px 16px 0;

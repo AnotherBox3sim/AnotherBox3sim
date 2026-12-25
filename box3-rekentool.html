@@ -932,6 +932,40 @@ tr.anders td:first-child {
   gap: 16px;
   margin-top: 16px;
 }
+/* Vlak met de voortgang over de boxplots terwijl de simulaties worden doorgerekend. */
+.simvak {
+  position: relative;
+}
+.simvak.bezig .grafieken {
+  min-height: 300px;
+}
+.simbezig {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--lijn);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+  text-align: center;
+}
+.simbezig[hidden] {
+  display: none;
+}
+.simbezig progress {
+  width: min(260px, 70%);
+  accent-color: var(--nieuw);
+}
+.simbezig .aantal {
+  color: var(--zacht);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
 .grafieken h3 {
   font-size: 14px;
   margin: 14px 16px 0;
@@ -2209,7 +2243,14 @@ body:not(.eenvoudig) #vi thead th {
           mediaan (de streep in het vak); het vak loopt van het 25e tot 75e
           percentiel en de lijnen van het 10e tot 90e percentiel.
         </p>
-        <div id="mcgrafieken" class="grafieken"></div>
+        <div class="simvak">
+          <div id="mcgrafieken" class="grafieken"></div>
+          <div id="mcbezig" class="simbezig" hidden>
+            <b role="status">Simulaties worden doorgerekend…</b>
+            <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
+            <span class="aantal"></span>
+          </div>
+        </div>
         <p class="exportrij">
           <button
             type="button"
@@ -2340,7 +2381,14 @@ body:not(.eenvoudig) #vi thead th {
         <p>
           Boxplots van alle simulaties: het getal boven de boxplot en de streep in het vak is de mediaan, het vak loopt van het 25e tot 75e percentiel en de lijnen van het 10e tot 90e percentiel.
         </p>
-        <div id="vgrafieken" class="grafieken"></div>
+        <div class="simvak">
+          <div id="vgrafieken" class="grafieken"></div>
+          <div id="vgbezig" class="simbezig" hidden>
+            <b role="status">Simulaties worden doorgerekend…</b>
+            <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
+            <span class="aantal"></span>
+          </div>
+        </div>
         <p class="exportrij">
           <button
             type="button"
@@ -3831,12 +3879,17 @@ function toonTotalen() {
   ].map(kies));
 }
 
-// Draait p.sims simulaties met willekeurige trekkingen uit de hele dataset en geeft per uitkomst
-// [label, laag (10%), mediaan, hoog (90%)] terug, met .mediaan en .waarden = [laag, mediaan, hoog, 25e, 75e percentiel] als getallen.
 const tekstKans = aandeel => (aandeel * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "%";
 
-function berekenSpreiding(invoer) {
-  const uitkomsten = Array.from({ length: invoer.sims }, (_, i) => simuleer(invoer, maakSimulatieRendementen(invoer, i)));
+// Eén simulatie met een willekeurige trekking uit de hele dataset. Alleen de eindgetallen worden bewaard, niet alle jaren.
+function simulatieUitkomst(p, nummer) {
+  const { belasting2029, belastingHuidig, belastingVab, belastingGeen, eind2029, latent, eindHuidig, eindVab, eindGeen } = simuleer(p, maakSimulatieRendementen(p, nummer));
+  return { belasting2029, belastingHuidig, belastingVab, belastingGeen, eind2029, latent, eindHuidig, eindVab, eindGeen };
+}
+
+// Vat de uitkomsten van alle simulaties samen. Geeft per uitkomst [label, laag (10%), mediaan, hoog (90%)] terug,
+// met .mediaan en .waarden = [laag, mediaan, hoog, 25e, 75e percentiel] als getallen.
+function vatSpreidingSamen(uitkomsten) {
   const percentielen = kies => {
     const gesorteerd = uitkomsten.map(kies).sort((a, b) => a - b);
     const op = q => gesorteerd[Math.min(gesorteerd.length - 1, Math.floor(q * (gesorteerd.length - 1) + 0.5))];
@@ -3886,23 +3939,22 @@ function zetSpreidingKop() {
 }
 
 // Spreiding over alle simulaties in drie tabellen: belasting, eindvermogen en slagingskans, elk per stelsel.
+// Zijn de simulaties nog niet doorgerekend, dan staan er puntjes in de tabellen en blijven de vorige boxplots staan (onder het vlak met de voortgang).
 function toonSpreiding() {
-  // De uitkomst van de zoekopdracht naar de maximale onttrekking hoort bij de vorige invoer.
-  element("mcMax").innerHTML = "";
-  element("maxStatus").textContent = "";
-  const [bel2029, belHuidig, bruto, netto, eindHuidig, belVab, eindVab, kans2029, kansHuidig, kansVab, kansBruto, belNetto, belGeen, eindGeen, kansGeen] =
-    spreidingVan(invoer);
+  const spreiding = spreidingVan(invoer);
+  const [bel2029, belHuidig, bruto, netto, eindHuidig, belVab, eindVab, kans2029, kansHuidig, kansVab, kansBruto, belNetto, belGeen, eindGeen, kansGeen] = spreiding || [];
   zetSpreidingKop();
   const st = stelselsVan(invoer);
   const vast = heeftVastRendement(invoer); // bij een vast rendement is er geen spreiding: geen boxplots en alleen streepjes in de tabellen
   document.querySelector('[data-staafgroep="mcgrafieken"]').closest("p").hidden = vast;
   if (vast) element("mcgrafieken").innerHTML = '<p class="zacht">Dit tabblad rekent met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
-  else tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st);
+  else if (spreiding) tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st);
+  const leeg = vast ? "–" : spreiding ? null : "…"; // geen getallen: vast rendement, of nog aan het rekenen
   const opt = (id, regel) => (st.has(id) ? [regel] : []); // rij alleen als het stelsel getoond wordt
   const hBel = st.has("huidig") ? belHuidig : null, hEind = st.has("huidig") ? eindHuidig : null; // referentie voor de percentages
   const koppen = ["", "Laag (10%)", "Mediaan", "Hoog (90%)"];
   // Per percentiel: bedrag gevolgd door het procentuele verschil met hetzelfde percentiel van het huidige stelsel.
-  const rij = (label, bron, huidig, laagIsGoed = false) => vast ? [label, "–", "–", "–"] :
+  const rij = (label, bron, huidig, laagIsGoed = false) => leeg ? [label, leeg, leeg, leeg] :
     [label, ...bron.slice(1).map((tekst, i) => (huidig ? metVerschil(tekst, bron.waarden[i], huidig.waarden[i], laagIsGoed) : tekst))];
 
   // Titels voor de export (Reddit-tabel): in de lege eerste cel van de kopregel, met het aantal simulaties.
@@ -3936,7 +3988,7 @@ function toonSpreiding() {
     const nul = Math.abs(d) < 0.00005;
     return ` (<span class="${nul ? "" : d > 0 ? "pos" : "neg"}">${(d > 0.00005 ? "+" : "") + (nul ? 0 : d * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} procentpunt</span>)`;
   };
-  const slaging = (label, k) => vast ? [label, "–", "–"] : [label, `<b>${tekstKans(1 - k.kans)}</b>${kansVerschil(k)}`,
+  const slaging = (label, k) => leeg ? [label, leeg, leeg] : [label, `<b>${tekstKans(1 - k.kans)}</b>${kansVerschil(k)}`,
     `<span class="zacht">${(k.van - k.aantal).toLocaleString("nl-NL")} van ${k.van.toLocaleString("nl-NL")}</span>`];
   tabelBlokken("mcKans", ["", "Slagingskans", "Simulaties met meer dan € 0"], [
     ...opt("2029", slaging("2029-stelsel bruto", kansBruto)),
@@ -4123,18 +4175,80 @@ const invoerSleutel = o => JSON.stringify(o, (k, v) => (k === "aowNu" ? undefine
 
 const uitkomstVan = p => uitCache(`u|${maandSig()}|${zaad}|${invoerSleutel(p)}`, () => simuleer(p, maakRendementen(p, p.reeks)));
 
-const spreidingVan = p => {
+const spreidingSleutel = p => {
   const { reeks, bron, vastRend, ...rest } = p; // de gekozen reeks heeft geen invloed op de extra simulaties
   const verdeling = bron === "normaal" || bron === "student";
   rest.simBron = verdeling ? bron : (heeftData() ? "historisch" : "vast:" + vastRend);
-  return uitCache(`s|${maandSig()}|${simulatieZaad}|${invoerSleutel(rest)}`, () => berekenSpreiding(p));
+  return `s|${maandSig()}|${simulatieZaad}|${invoerSleutel(rest)}`;
 };
+// De spreiding uit de cache, of null als de simulaties nog niet zijn doorgerekend (zie rekenSimulaties).
+const spreidingVan = p => rekenCache.get(spreidingSleutel(p)) || null;
+const spreidingOntbreekt = p => !heeftVastRendement(p) && !spreidingVan(p); // bij een vast rendement zijn er geen simulaties nodig
+
+// De simulaties worden in korte stukjes doorgerekend, zodat de pagina intussen reageert en de voortgang toont.
+// Elke nieuwe berekening of tabbladwissel verhoogt rekenRonde; een oudere ronde stopt dan vanzelf.
+// Wat al is doorgerekend blijft in halfKlaar staan, zodat een volgende ronde daar verdergaat.
+let rekenRonde = 0;
+const halfKlaar = new Map();
+const REKENSTUK = 40; // milliseconden rekenen per stukje
+
+// Vlak over de boxplots met de voortgang; zonder aantal wordt het verborgen.
+function toonVoortgang(id, gedaan = null, totaal = 1) {
+  const vlak = element(id), bezig = gedaan !== null;
+  vlak.hidden = !bezig;
+  vlak.parentNode.classList.toggle("bezig", bezig);
+  const grafieken = vlak.parentNode.querySelector(".grafieken").id;
+  document.querySelector(`[data-staafgroep="${grafieken}"]`).disabled = bezig; // geen verouderde boxplots exporteren
+  if (!bezig) return;
+  vlak.querySelector("progress").value = gedaan / totaal;
+  vlak.querySelector(".aantal").textContent = `${gedaan.toLocaleString("nl-NL")} van ${totaal.toLocaleString("nl-NL")} (${Math.floor(gedaan / totaal * 100)}%)`;
+}
+
+function stopSimulaties() {
+  rekenRonde++;
+  toonVoortgang("mcbezig");
+  toonVoortgang("vgbezig");
+}
+
+// Rekent de ontbrekende spreidingen voor deze invoer door en roept daarna klaar() aan.
+async function rekenSimulaties(lijst, vlak, klaar) {
+  stopSimulaties();
+  const ronde = rekenRonde;
+  const taken = new Map(lijst.filter(spreidingOntbreekt).map(p => [spreidingSleutel(p), p])); // gelijke invoer maar één keer
+  if (!taken.size) return;
+  if (halfKlaar.size > 20) halfKlaar.clear();
+  taken.forEach((p, sleutel) => { if (!halfKlaar.has(sleutel)) halfKlaar.set(sleutel, []); });
+  const werk = [...taken].map(([sleutel, p]) => ({ sleutel, p, uitkomsten: halfKlaar.get(sleutel) }));
+  const totaal = werk.reduce((som, w) => som + w.p.sims, 0);
+  const meld = () => toonVoortgang(vlak, werk.reduce((som, w) => som + w.uitkomsten.length, 0), totaal);
+  meld();
+  await new Promise(verder => requestAnimationFrame(() => setTimeout(verder, 0))); // eerst het tabblad en de grafiek op het scherm
+  for (const { sleutel, p, uitkomsten } of werk) {
+    while (uitkomsten.length < p.sims) {
+      if (ronde !== rekenRonde) return;
+      if (spreidingSleutel(p) !== sleutel) return klaar(); // data of zaad is intussen gewijzigd: opnieuw beginnen
+      const tot = performance.now() + REKENSTUK;
+      do uitkomsten.push(simulatieUitkomst(p, uitkomsten.length)); while (uitkomsten.length < p.sims && performance.now() < tot);
+      meld();
+      await new Promise(verder => setTimeout(verder, 0));
+    }
+    if (ronde !== rekenRonde) return;
+    uitCache(sleutel, () => vatSpreidingSamen(uitkomsten));
+    halfKlaar.delete(sleutel);
+  }
+  stopSimulaties();
+  klaar();
+}
 
 function herbereken() {
   invoer = leesInvoer();
   toonVastRendement();
   element("modelmelding").textContent = kanRekenen() ? "" : GEEN_DATA;
+  // De uitkomst van de zoekopdracht naar de maximale onttrekking hoort bij de vorige invoer.
+  element("mcMax").innerHTML = "";
+  element("maxStatus").textContent = "";
   if (!kanRekenen()) {
+    stopSimulaties();
     ["tot", "mcBelasting", "mcVermogen", "mcKans", "jaren", "mcgrafieken", "grafiek2", "legenda2"].forEach(id => (element(id).innerHTML = ""));
     return;
   }
@@ -4146,6 +4260,13 @@ function herbereken() {
   tekenGrafiek([{ index: actief, naam: tabbladen[actief]?.naam || "Tabblad", V0: invoer.V0 + invoer.S0, u: uitkomst }],
     { grafiek: "grafiek2", legenda: "legenda2" }, stelselsVan(invoer));
   toonJaren();
+  if (!element("sim").hidden) rekenSimulaties([invoer], "mcbezig", toonSpreidingOfReken); // op een ander tabblad pas zodra je terugkomt
+}
+
+// Na het doorrekenen: de tabellen en boxplots invullen. De rest van het tabblad blijft zoals het is.
+function toonSpreidingOfReken() {
+  toonSpreiding();
+  if (spreidingOntbreekt(invoer)) rekenSimulaties([invoer], "mcbezig", toonSpreidingOfReken);
 }
 
 // Zoekt per stelsel de hoogste jaarlijkse onttrekking (in stappen van € 100) waarbij het eindvermogen in minstens
@@ -4412,7 +4533,7 @@ function kies(i) {
   if (i < tabbladen.length) laatsteTabblad = i;
   toonTabs();
   if (vergelijken) return toonVergelijking();
-  if (i > tabbladen.length) return;
+  if (i > tabbladen.length) return stopSimulaties(); // hier is niets van de simulaties te zien
   vulVelden(tabbladen[i]);
   herbereken();
 }
@@ -4472,6 +4593,7 @@ function toonVergelijking() {
   wisVergelijkMax();
   toonTabkeuze(); // staat in de vaste balk, dus ook zonder data zichtbaar
   if (!kanRekenen()) {
+    stopSimulaties();
     element("vi").innerHTML = "";
     element("vt").innerHTML = `<tbody><tr><td>${GEEN_DATA}</td></tr></tbody>`;
     element("grafiek").innerHTML = "";
@@ -4482,6 +4604,7 @@ function toonVergelijking() {
   // Alleen de aangevinkte tabbladen doen mee in tabel en grafiek.
   const zichtbaar = tabbladen.map((tab, index) => ({ tab, index })).filter(({ tab }) => tab.inVergelijking !== false);
   if (!zichtbaar.length) {
+    stopSimulaties();
     element("vi").innerHTML = "";
     element("vt").innerHTML = "<tbody><tr><td>Vink minstens één tabblad aan om te vergelijken.</td></tr></tbody>";
     element("vgrafieken").innerHTML = "";
@@ -4492,20 +4615,9 @@ function toonVergelijking() {
   const resultaten = zichtbaar.map(({ tab, index }) => {
     vulVelden(tab);
     const p = leesInvoer();
-    return { naam: tab.naam, vast: heeftVastRendement(p), index: tab.id ?? index, V0: p.V0 + p.S0, u: uitkomstVan(p), spreiding: spreidingVan(p) };
+    return { naam: tab.naam, vast: heeftVastRendement(p), index: tab.id ?? index, V0: p.V0 + p.S0, p, u: uitkomstVan(p) };
   });
-  // Blokkop; bij resultaatblokken staan de kopjes 2029-stelsel en huidig stelsel in dezelfde regel.
-  const blok = (titel, metStelsels = false, invoer = false, sub = false) => ({ titel, metStelsels, invoer, sub });
-  // Invoerrij: één waarde per tabblad, over alle kolommen van dat tabblad.
-  const invoerRij = (label, waarden, veld = null) => ({ label, waarden, veld, invoer: true, anders: new Set(waarden).size > 1 });
-  // Resultaatrij: per tabblad een rijtje [2029-stelsel, huidig stelsel, VAB].
-  const duoRij = (label, paren) => ({ label, paren });
-  // Rijen van berekenSpreiding: 0 belasting 2029, 1 belasting huidig, 2 bruto 2029, 3 netto 2029, 4 eindvermogen huidig,
-  // 5 belasting VAB, 6 eindvermogen VAB. Huidig stelsel en VAB kennen geen uitgestelde belasting: bruto en netto zijn gelijk.
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
-  const MAX_TABBLADEN_MET_PERCENTAGE = 2; // bij 3 of meer tabbladen geen procentuele verschillen
-  const tabbladenVergelijken = zichtbaar.length >= 2 && zichtbaar.length <= MAX_TABBLADEN_MET_PERCENTAGE;
-  const referentie = gekozenStelsels.has("huidig") ? "huidig" : systemen[0][0];
   const rijen = [
     blok("Invoer", false, true),
     ...GROEPEN.flatMap(([titel, alleIds]) => {
@@ -4527,6 +4639,51 @@ function toonVergelijking() {
         }), id);
       })] : [];
     }),
+  ];
+  const kopInvoer = `<thead><tr><th></th>${zichtbaar.map(({ tab, index }) => `<th colspan="${systemen.length}" class="scheid wijzigbaar" data-naamtab="${index}" title="Dubbelklik om de naam te wijzigen">${veilig(tab.naam)}</th>`).join("")}</tr></thead>`;
+  element("vi").innerHTML = `${kopInvoer}<tbody>${vergelijkRijen(rijen.filter(rij => rij.titel !== "Invoer"), zichtbaar, systemen)}</tbody>`;
+  laatsteResultaten = resultaten;
+  tekenGrafiek(); // de getoonde reeks is snel berekend; de simulaties volgen daarna
+  toonVergelijkSpreiding(resultaten, zichtbaar);
+}
+
+// Vult de resultatentabel en de boxplots. Ontbreken er nog simulaties, dan worden die eerst op de achtergrond doorgerekend;
+// intussen staan er puntjes in de tabel en een vlak met de voortgang over de boxplots.
+function toonVergelijkSpreiding(resultaten, zichtbaar) {
+  resultaten.forEach(x => { x.spreiding = x.vast ? null : spreidingVan(x.p); });
+  toonVergelijkResultaten(resultaten, zichtbaar);
+  const compleet = resultaten.every(x => x.vast || x.spreiding);
+  if (compleet) tekenSpreidingVergelijking(resultaten);
+  rekenSimulaties(resultaten.map(x => x.p), "vgbezig", () => toonVergelijkSpreiding(resultaten, zichtbaar));
+}
+
+// Bouwstenen voor de tabellen. Blokkop; bij resultaatblokken staan de kopjes 2029-stelsel en huidig stelsel in dezelfde regel.
+const blok = (titel, metStelsels = false, invoer = false, sub = false) => ({ titel, metStelsels, invoer, sub });
+// Invoerrij: één waarde per tabblad, over alle kolommen van dat tabblad.
+const invoerRij = (label, waarden, veld = null) => ({ label, waarden, veld, invoer: true, anders: new Set(waarden).size > 1 });
+// Resultaatrij: per tabblad een rijtje [2029-stelsel, huidig stelsel, VAB].
+const duoRij = (label, paren) => ({ label, paren });
+
+// Zet de rijen om naar HTML; de kolommen zijn de tabbladen, met per tabblad één kolom per gekozen stelsel.
+function vergelijkRijen(rijen, zichtbaar, systemen) {
+  const kolommen = 1 + systemen.length * zichtbaar.length;
+  const kopStelsels = zichtbaar.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
+  const cellen = rij => rij.titel && rij.metStelsels ? `<tr class="blok"><th>${rij.titel}</th>${kopStelsels}</tr>` : rij.titel ? `<tr class="blok${rij.sub ? " sub" : ""}${rij.invoer ? " invoer" : ""}"><th colspan="${kolommen}">${rij.titel}</th></tr>`
+    : rij.waarden ? `<tr class="${rij.anders ? "anders " : ""}invoer"><td>${rij.label}</td>${rij.waarden.map((w, k) => rij.veld
+      ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Dubbelklik om te wijzigen">${w === "" ? "0" : w}</td>`
+      : `<td colspan="${systemen.length}" class="scheid">${w}</td>`).join("")}</tr>`
+    : `<tr><td>${rij.label}</td>${rij.paren.map(cellenVan => cellenVan.map((c, k) => `<td${k === 0 ? ' class="scheid"' : ""}>${c}</td>`).join("")).join("")}</tr>`;
+  return rijen.map(cellen).join("");
+}
+
+function toonVergelijkResultaten(resultaten, zichtbaar) {
+  // Rijen van vatSpreidingSamen: 0 belasting 2029, 1 belasting huidig, 2 bruto 2029, 3 netto 2029, 4 eindvermogen huidig,
+  // 5 belasting VAB, 6 eindvermogen VAB. Huidig stelsel en VAB kennen geen uitgestelde belasting: bruto en netto zijn gelijk.
+  const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
+  const MAX_TABBLADEN_MET_PERCENTAGE = 2; // bij 3 of meer tabbladen geen procentuele verschillen
+  const tabbladenVergelijken = zichtbaar.length >= 2 && zichtbaar.length <= MAX_TABBLADEN_MET_PERCENTAGE;
+  const referentie = gekozenStelsels.has("huidig") ? "huidig" : systemen[0][0];
+  const rijen = [
     blok("Gekozen reeks rendementen", true),
     // Per rij: de waarde per stelsel. Het verschil in procenten is ten opzichte van het huidige stelsel,
     // of van het eerste gekozen stelsel als het huidige stelsel niet is gekozen.
@@ -4540,21 +4697,23 @@ function toonVergelijking() {
       ["Mediaan netto eindvermogen", x => ({ "2029": x.spreiding[3], huidig: x.spreiding[4], vab: x.spreiding[6], geen: x.spreiding[13] }), "m", false],
     ].flatMap(def => {
       if (def === "MEDIAAN") {
-        const aantallen = [...new Set(resultaten.map(x => x.spreiding[7].van))].map(n => n.toLocaleString("nl-NL")); // meestal voor alle tabbladen gelijk
+        const aantallen = [...new Set(resultaten.map(x => x.p.sims))].map(n => n.toLocaleString("nl-NL")); // meestal voor alle tabbladen gelijk
         element("vgspreidingkop").textContent = `Spreiding over ${aantallen.join(" / ")} simulaties`;
         return [blok(`Mediaan over alle simulaties (${aantallen.join(" / ")} simulaties)`, true)];
       }
       const [label, waarden, soort, laagIsGoed] = def;
       return [duoRij(label, resultaten.map(x => {
         if (soort === "m" && x.vast) return systemen.map(() => "–"); // vast rendement: geen spreiding
-        const w = waarden(x), w0 = waarden(resultaten[0]);
+        if (soort === "m" && !x.spreiding) return systemen.map(() => "…"); // nog aan het doorrekenen
+        const eerste = resultaten[0], metEerste = eerste !== x && tabbladenVergelijken && !(soort === "m" && !eerste.spreiding);
+        const w = waarden(x), w0 = metEerste ? waarden(eerste) : null;
         const getal = s => (soort === "m" ? w[s].mediaan : w[s]);
         const getal0 = s => (soort === "m" ? w0[s].mediaan : w0[s]);
         const tekst = s => (soort === "m" ? w[s][2] : euro(w[s]));
         return systemen.map(([s]) => {
           const t = s === "2029" && laagIsGoed ? nadruk(tekst(s)) : tekst(s); // belasting in het 2029-stelsel valt extra op
           if (systemen.length === 1) { // één stelsel: de tabbladen vergelijken met het eerste tabblad
-            return resultaten[0] === x || !tabbladenVergelijken || (soort === "m" && resultaten[0].vast) ? t : metVerschil(t, getal(s), getal0(s), laagIsGoed);
+            return !metEerste ? t : metVerschil(t, getal(s), getal0(s), laagIsGoed);
           }
           return s === referentie ? t : metVerschil(t, getal(s), getal(referentie), laagIsGoed);
         });
@@ -4562,27 +4721,14 @@ function toonVergelijking() {
     }),
     duoRij("Kans op eindvermogen van €0 of minder", resultaten.map(x => systemen.map(([s]) => {
       if (x.vast) return "–";
+      if (!x.spreiding) return "…";
       const k = x.spreiding[{ "2029": 7, huidig: 8, vab: 9, geen: 14 }[s]];
       return k.kans > 0 ? `<b class="neg">${tekstKans(k.kans)}</b>` : tekstKans(k.kans);
     }))),
   ];
-
-  laatsteResultaten = resultaten;
-  tekenSpreidingVergelijking(resultaten);
-  const kolommen = 1 + systemen.length * zichtbaar.length;
   const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
-  const kopStelsels = zichtbaar.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
-  const cellen = rij => rij.titel && rij.metStelsels ? `<tr class="blok"><th>${rij.titel}</th>${kopStelsels}</tr>` : rij.titel ? `<tr class="blok${rij.sub ? " sub" : ""}${rij.invoer ? " invoer" : ""}"><th colspan="${kolommen}">${rij.titel}</th></tr>`
-    : rij.waarden ? `<tr class="${rij.anders ? "anders " : ""}invoer"><td>${rij.label}</td>${rij.waarden.map((w, k) => rij.veld
-      ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Dubbelklik om te wijzigen">${w === "" ? "0" : w}</td>`
-      : `<td colspan="${systemen.length}" class="scheid">${w}</td>`).join("")}</tr>`
-    : `<tr><td>${rij.label}</td>${rij.paren.map(cellenVan => cellenVan.map((c, k) => `<td${k === 0 ? ' class="scheid"' : ""}>${c}</td>`).join("")).join("")}</tr>`;
-  const kop = `<thead><tr><th></th>${kopNamen}</tr></thead>`;
-  const kopInvoer = `<thead><tr><th></th>${zichtbaar.map(({ tab, index }) => `<th colspan="${systemen.length}" class="scheid wijzigbaar" data-naamtab="${index}" title="Dubbelklik om de naam te wijzigen">${veilig(tab.naam)}</th>`).join("")}</tr></thead>`;
-  element("vi").innerHTML = `${kopInvoer}<tbody>${rijen.filter(rij => rij.invoer && rij.titel !== "Invoer").map(cellen).join("")}</tbody>`;
-  element("vt").innerHTML = `${kop}<tbody>${rijen.filter(rij => !rij.invoer).map(cellen).join("")}</tbody>`;
+  element("vt").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
   voegMaxRijenToe();
-  tekenGrafiek();
 }
 
 // Dubbelklik op een tabbladnaam in de invoertabel van Vergelijken om het tabblad te hernoemen.
@@ -4858,7 +5004,7 @@ function staafGrafiek(titel, groepen, metLegenda, altijdWaarde, legendaFilter = 
   return `<div class="w"><h3>${veilig(titel)}</h3>${svg}</svg>${legenda}</div>`;
 }
 
-// Rijen van berekenSpreiding in de volgorde van toonSpreiding: belasting 2029, belasting huidig, netto 2029, eind huidig, belasting VAB, eind VAB.
+// Rijen van vatSpreidingSamen in de volgorde van toonSpreiding: belasting 2029, belasting huidig, netto 2029, eind huidig, belasting VAB, eind VAB.
 function tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st = new Set(["2029", "huidig", "vab"])) {
   const groep = (naam, kleur, rij) => ({ naam, balken: [{ naam, kleur, waarden: rij.waarden }] });
   const groep2029 = { naam: "2029-stelsel", balken: [

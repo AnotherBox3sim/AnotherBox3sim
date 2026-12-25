@@ -371,7 +371,14 @@
           mediaan (de streep in het vak); het vak loopt van het 25e tot 75e
           percentiel en de lijnen van het 10e tot 90e percentiel.
         </p>
-        <div id="mcgrafieken" class="grafieken"></div>
+        <div class="simvak">
+          <div id="mcgrafieken" class="grafieken"></div>
+          <div id="mcbezig" class="simbezig" hidden>
+            <b role="status">Simulaties worden doorgerekend…</b>
+            <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
+            <span class="aantal"></span>
+          </div>
+        </div>
         <p class="exportrij">
           <button
             type="button"
@@ -502,7 +509,14 @@
         <p>
           Boxplots van alle simulaties: het getal boven de boxplot en de streep in het vak is de mediaan, het vak loopt van het 25e tot 75e percentiel en de lijnen van het 10e tot 90e percentiel.
         </p>
-        <div id="vgrafieken" class="grafieken"></div>
+        <div class="simvak">
+          <div id="vgrafieken" class="grafieken"></div>
+          <div id="vgbezig" class="simbezig" hidden>
+            <b role="status">Simulaties worden doorgerekend…</b>
+            <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
+            <span class="aantal"></span>
+          </div>
+        </div>
         <p class="exportrij">
           <button
             type="button"

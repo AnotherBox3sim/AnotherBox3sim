@@ -206,7 +206,7 @@ function staafGrafiek(titel, groepen, metLegenda, altijdWaarde, legendaFilter = 
   return `<div class="w"><h3>${veilig(titel)}</h3>${svg}</svg>${legenda}</div>`;
 }
 
-// Rijen van berekenSpreiding in de volgorde van toonSpreiding: belasting 2029, belasting huidig, netto 2029, eind huidig, belasting VAB, eind VAB.
+// Rijen van vatSpreidingSamen in de volgorde van toonSpreiding: belasting 2029, belasting huidig, netto 2029, eind huidig, belasting VAB, eind VAB.
 function tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st = new Set(["2029", "huidig", "vab"])) {
   const groep = (naam, kleur, rij) => ({ naam, balken: [{ naam, kleur, waarden: rij.waarden }] });
   const groep2029 = { naam: "2029-stelsel", balken: [

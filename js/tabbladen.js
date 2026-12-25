@@ -116,7 +116,7 @@ function kies(i) {
   if (i < tabbladen.length) laatsteTabblad = i;
   toonTabs();
   if (vergelijken) return toonVergelijking();
-  if (i > tabbladen.length) return;
+  if (i > tabbladen.length) return stopSimulaties(); // hier is niets van de simulaties te zien
   vulVelden(tabbladen[i]);
   herbereken();
 }
