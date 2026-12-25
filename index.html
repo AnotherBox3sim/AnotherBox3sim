@@ -436,7 +436,28 @@
         <summary><span class="rand">Invoer per tabblad</span></summary>
         <div class="w"><table id="vi"></table></div>
       </details>
-      <details class="vouw">
+      <details class="vouw" open>
+        <summary>
+          <span class="rand">Waardeontwikkeling</span>
+          <button
+            type="button"
+            class="trek"
+            data-trek="nieuw"
+            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+          >
+            Trek nieuwe rendementen
+          </button>
+        </summary>
+        <p>
+          Waarde per tabblad op 31 december, voor de gekozen reeks rendementen.
+          Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel
+          gestippeld de VAB en streep-punt de situatie zonder belasting.
+        </p>
+        <div id="grafiek" class="w"></div>
+        <div id="legenda"></div>
+        <p><button type="button" id="exportpng">Exporteer als PNG</button></p>
+      </details>
+      <details class="vouw" open>
         <summary>
           <span class="rand">Resultaten</span>
           <button
@@ -470,27 +491,6 @@
           <button type="button" id="vMaxBereken">Bereken maximale onttrekking</button>
           <span id="vMaxStatus" class="zacht"></span>
         </div>
-      </details>
-      <details class="vouw" open>
-        <summary>
-          <span class="rand">Waardeontwikkeling</span>
-          <button
-            type="button"
-            class="trek"
-            data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
-          >
-            Trek nieuwe rendementen
-          </button>
-        </summary>
-        <p>
-          Waarde per tabblad op 31 december, voor de gekozen reeks rendementen.
-          Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel
-          gestippeld de VAB en streep-punt de situatie zonder belasting.
-        </p>
-        <div id="grafiek" class="w"></div>
-        <div id="legenda"></div>
-        <p><button type="button" id="exportpng">Exporteer als PNG</button></p>
       </details>
       <details class="vouw" open>
         <summary>
