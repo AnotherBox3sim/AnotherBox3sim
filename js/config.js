@@ -263,7 +263,7 @@ const SIMPELE_GROEPEN = [
 const SIMPELE_NAMEN = { iinf: "Inleg per maand laten meestijgen met inflatie" }; // inleg per jaar bestaat niet in de simpele weergave
 const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"];
 const STELSELOPSLAG = "box3-stelsels";
-const INVOERTABOPSLAG = "box3-invoertab", VERGELIJKTABOPSLAG = "box3-vergelijktab"; // de gekozen groep in de blokken met invoer
+const INVOERTABOPSLAG = "box3-invoertab", VERGELIJKTABOPSLAG = "box3-vergelijktab", AANNAMESTABOPSLAG = "box3-aannamestab"; // de gekozen groep in de blokken met invoer
 
 const KLEUREN = ["#1f77b4", "#e8730c", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17a2b8"];
 

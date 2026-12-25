@@ -1993,6 +1993,32 @@ body:not(.eenvoudig) #vi thead th {
     clear: both;
   }
 }
+/* Aannames: dezelfde tabbladen in de rand; de onderwerpen hebben binnen het blok geen eigen rand of titel. */
+#aannamesblok > details.aannames {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+#aannamesblok > details.aannames > summary {
+  display: none;
+}
+#aannames {
+  container-type: inline-size;
+}
+@container (max-width: 930px) {
+  #aannamesblok > .bloktabs {
+    float: left;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 0 8px;
+  }
+  #aannamesblok > details.aannames {
+    clear: both;
+  }
+}
 /* Invoertabel bij Vergelijken: lagere regels. */
 #vi td {
   padding-top: 5px;
@@ -3252,7 +3278,7 @@ const SIMPELE_GROEPEN = [
 const SIMPELE_NAMEN = { iinf: "Inleg per maand laten meestijgen met inflatie" }; // inleg per jaar bestaat niet in de simpele weergave
 const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"];
 const STELSELOPSLAG = "box3-stelsels";
-const INVOERTABOPSLAG = "box3-invoertab", VERGELIJKTABOPSLAG = "box3-vergelijktab"; // de gekozen groep in de blokken met invoer
+const INVOERTABOPSLAG = "box3-invoertab", VERGELIJKTABOPSLAG = "box3-vergelijktab", AANNAMESTABOPSLAG = "box3-aannamestab"; // de gekozen groep in de blokken met invoer
 
 const KLEUREN = ["#1f77b4", "#e8730c", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17a2b8"];
 
@@ -3464,6 +3490,21 @@ function tekenBlokTabs(houder, namen, open, kies) {
     };
   });
   if (metFocus) houder.querySelector('[aria-selected="true"]')?.focus();
+}
+// Zet panelen als tabbladen in één blok: de titels in de rand zijn de knoppen; het gekozen paneel wordt bewaard onder sleutel.
+function maakTabblok(id, omschrijving, panelen, namen, sleutel) {
+  const blok = document.createElement("fieldset");
+  blok.className = "groep";
+  blok.id = id;
+  blok.innerHTML = `<legend class="bloktabs" role="tablist" aria-label="${omschrijving}"></legend>`;
+  blok.append(...panelen);
+  const kiesPaneel = naam => {
+    const open = namen.includes(naam) ? naam : namen[0];
+    panelen.forEach((paneel, i) => { paneel.hidden = namen[i] !== open; });
+    tekenBlokTabs(blok.querySelector(".bloktabs"), namen, open, gekozen => { bewaarBlokTab(sleutel, gekozen); kiesPaneel(gekozen); });
+  };
+  kiesPaneel(leesBlokTab(sleutel));
+  return blok;
 }
 function leesBlokTab(sleutel) {
   try { return localStorage.getItem(sleutel); } catch (e) { return null; }
@@ -5944,18 +5985,14 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
 {
   const panelen = [...document.querySelectorAll("#in > fieldset.groep")];
   const namen = panelen.map(paneel => paneel.querySelector("legend").textContent);
-  const blok = document.createElement("fieldset");
-  blok.className = "groep";
-  blok.id = "uitgebreideinvoer";
-  blok.innerHTML = '<legend class="bloktabs" role="tablist" aria-label="Invoer"></legend>';
-  element("in").append(blok);
-  blok.append(...panelen);
-  const kiesPaneel = naam => {
-    const open = namen.includes(naam) ? naam : namen[0];
-    panelen.forEach((paneel, i) => { paneel.hidden = namen[i] !== open; });
-    tekenBlokTabs(blok.querySelector(".bloktabs"), namen, open, gekozen => { bewaarBlokTab(INVOERTABOPSLAG, gekozen); kiesPaneel(gekozen); });
-  };
-  kiesPaneel(leesBlokTab(INVOERTABOPSLAG));
+  element("in").append(maakTabblok("uitgebreideinvoer", "Invoer", panelen, namen, INVOERTABOPSLAG));
+}
+
+// Aannames: de onderwerpen staan als tabbladen in één blok; de disclaimer blijft daar altijd onder staan.
+{
+  const panelen = [...document.querySelectorAll("#aannames > details:not(.disclaimerblok)")];
+  const namen = panelen.map(paneel => paneel.querySelector("summary").textContent.trim());
+  element("aannames").prepend(maakTabblok("aannamesblok", "Aannames", panelen, namen, AANNAMESTABOPSLAG));
 }
 
 // Eenvoudige weergave: de gekozen subblokken verhuizen naar één blok; bij de uitgebreide weergave gaan ze terug op hun plek.

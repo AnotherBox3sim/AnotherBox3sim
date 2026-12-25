@@ -85,18 +85,14 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
 {
   const panelen = [...document.querySelectorAll("#in > fieldset.groep")];
   const namen = panelen.map(paneel => paneel.querySelector("legend").textContent);
-  const blok = document.createElement("fieldset");
-  blok.className = "groep";
-  blok.id = "uitgebreideinvoer";
-  blok.innerHTML = '<legend class="bloktabs" role="tablist" aria-label="Invoer"></legend>';
-  element("in").append(blok);
-  blok.append(...panelen);
-  const kiesPaneel = naam => {
-    const open = namen.includes(naam) ? naam : namen[0];
-    panelen.forEach((paneel, i) => { paneel.hidden = namen[i] !== open; });
-    tekenBlokTabs(blok.querySelector(".bloktabs"), namen, open, gekozen => { bewaarBlokTab(INVOERTABOPSLAG, gekozen); kiesPaneel(gekozen); });
-  };
-  kiesPaneel(leesBlokTab(INVOERTABOPSLAG));
+  element("in").append(maakTabblok("uitgebreideinvoer", "Invoer", panelen, namen, INVOERTABOPSLAG));
+}
+
+// Aannames: de onderwerpen staan als tabbladen in één blok; de disclaimer blijft daar altijd onder staan.
+{
+  const panelen = [...document.querySelectorAll("#aannames > details:not(.disclaimerblok)")];
+  const namen = panelen.map(paneel => paneel.querySelector("summary").textContent.trim());
+  element("aannames").prepend(maakTabblok("aannamesblok", "Aannames", panelen, namen, AANNAMESTABOPSLAG));
 }
 
 // Eenvoudige weergave: de gekozen subblokken verhuizen naar één blok; bij de uitgebreide weergave gaan ze terug op hun plek.

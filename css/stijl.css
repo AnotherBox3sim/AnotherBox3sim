@@ -1986,6 +1986,32 @@ body:not(.eenvoudig) #vi thead th {
     clear: both;
   }
 }
+/* Aannames: dezelfde tabbladen in de rand; de onderwerpen hebben binnen het blok geen eigen rand of titel. */
+#aannamesblok > details.aannames {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+#aannamesblok > details.aannames > summary {
+  display: none;
+}
+#aannames {
+  container-type: inline-size;
+}
+@container (max-width: 930px) {
+  #aannamesblok > .bloktabs {
+    float: left;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 0 8px;
+  }
+  #aannamesblok > details.aannames {
+    clear: both;
+  }
+}
 /* Invoertabel bij Vergelijken: lagere regels. */
 #vi td {
   padding-top: 5px;

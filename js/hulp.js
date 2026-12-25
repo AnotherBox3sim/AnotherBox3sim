@@ -135,6 +135,21 @@ function tekenBlokTabs(houder, namen, open, kies) {
   });
   if (metFocus) houder.querySelector('[aria-selected="true"]')?.focus();
 }
+// Zet panelen als tabbladen in één blok: de titels in de rand zijn de knoppen; het gekozen paneel wordt bewaard onder sleutel.
+function maakTabblok(id, omschrijving, panelen, namen, sleutel) {
+  const blok = document.createElement("fieldset");
+  blok.className = "groep";
+  blok.id = id;
+  blok.innerHTML = `<legend class="bloktabs" role="tablist" aria-label="${omschrijving}"></legend>`;
+  blok.append(...panelen);
+  const kiesPaneel = naam => {
+    const open = namen.includes(naam) ? naam : namen[0];
+    panelen.forEach((paneel, i) => { paneel.hidden = namen[i] !== open; });
+    tekenBlokTabs(blok.querySelector(".bloktabs"), namen, open, gekozen => { bewaarBlokTab(sleutel, gekozen); kiesPaneel(gekozen); });
+  };
+  kiesPaneel(leesBlokTab(sleutel));
+  return blok;
+}
 function leesBlokTab(sleutel) {
   try { return localStorage.getItem(sleutel); } catch (e) { return null; }
 }
