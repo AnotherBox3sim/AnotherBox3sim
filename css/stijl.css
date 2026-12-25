@@ -2075,19 +2075,36 @@ body.eenvoudig label[data-uitgebreid] {
   display: none;
 }
 
-/* Uitgebreide weergave: de kop van de tabel Invoer per tabblad blijft onder de vaste paginakop staan tijdens het scrollen. */
-body:not(.eenvoudig) .w:has(#vi) {
-  overflow: clip;
+/* Invoer bij Vergelijken: de tabel scrolt binnen zijn eigen vak. De namen van de scenario's en de omschrijvingen blijven daarbij staan. */
+.w:has(#vi) {
+  max-height: 70vh;
+  overflow: auto;
 }
-body:not(.eenvoudig) #vi {
+#vi {
   overflow: visible;
 }
-body:not(.eenvoudig) #vi thead th {
+#vi thead th {
   position: sticky;
-  top: var(--kophoogte, 140px);
+  top: 0;
   z-index: 5;
   background: var(--nieuw-zacht);
   box-shadow: 0 1px 0 var(--lijn);
+}
+#vi tr:not(.blok) > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--vlak);
+}
+#vi thead tr:not(.blok) > :first-child {
+  z-index: 6;
+  background: var(--nieuw-zacht);
+}
+#vi tbody tr:nth-child(even):not(.blok) > :first-child {
+  background: var(--zebra);
+}
+#vi tbody tr.anders:not(.blok) > :first-child {
+  background: #fff1c7;
 }
 
 /* Resultaten bij Vergelijken: de eerste kolom blijft staan terwijl je langs de tabbladen scrolt. */
@@ -2360,4 +2377,23 @@ body:not(.eenvoudig) #vi thead th {
 }
 #verg tr.blok th {
   font-size: 12.5px;
+}
+
+/* Vergelijken: de grafiek niet breder dan nodig, met de legenda onder elkaar ernaast. */
+@media (min-width: 1340px) {
+  .grafiekrij {
+    display: grid;
+    grid-template-columns: minmax(0, 1040px) minmax(0, 1fr);
+    gap: 0 24px;
+    align-items: start;
+  }
+  .grafiekrij #legenda {
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 24px;
+    font-size: 13px;
+  }
+  .grafiekrij #legenda svg {
+    flex: none;
+  }
 }

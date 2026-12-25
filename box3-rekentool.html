@@ -2082,19 +2082,36 @@ body.eenvoudig label[data-uitgebreid] {
   display: none;
 }
 
-/* Uitgebreide weergave: de kop van de tabel Invoer per tabblad blijft onder de vaste paginakop staan tijdens het scrollen. */
-body:not(.eenvoudig) .w:has(#vi) {
-  overflow: clip;
+/* Invoer bij Vergelijken: de tabel scrolt binnen zijn eigen vak. De namen van de scenario's en de omschrijvingen blijven daarbij staan. */
+.w:has(#vi) {
+  max-height: 70vh;
+  overflow: auto;
 }
-body:not(.eenvoudig) #vi {
+#vi {
   overflow: visible;
 }
-body:not(.eenvoudig) #vi thead th {
+#vi thead th {
   position: sticky;
-  top: var(--kophoogte, 140px);
+  top: 0;
   z-index: 5;
   background: var(--nieuw-zacht);
   box-shadow: 0 1px 0 var(--lijn);
+}
+#vi tr:not(.blok) > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--vlak);
+}
+#vi thead tr:not(.blok) > :first-child {
+  z-index: 6;
+  background: var(--nieuw-zacht);
+}
+#vi tbody tr:nth-child(even):not(.blok) > :first-child {
+  background: var(--zebra);
+}
+#vi tbody tr.anders:not(.blok) > :first-child {
+  background: #fff1c7;
 }
 
 /* Resultaten bij Vergelijken: de eerste kolom blijft staan terwijl je langs de tabbladen scrolt. */
@@ -2367,6 +2384,25 @@ body:not(.eenvoudig) #vi thead th {
 }
 #verg tr.blok th {
   font-size: 12.5px;
+}
+
+/* Vergelijken: de grafiek niet breder dan nodig, met de legenda onder elkaar ernaast. */
+@media (min-width: 1340px) {
+  .grafiekrij {
+    display: grid;
+    grid-template-columns: minmax(0, 1040px) minmax(0, 1fr);
+    gap: 0 24px;
+    align-items: start;
+  }
+  .grafiekrij #legenda {
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 24px;
+    font-size: 13px;
+  }
+  .grafiekrij #legenda svg {
+    flex: none;
+  }
 }
 </style>
   </head>
@@ -2821,11 +2857,6 @@ body:not(.eenvoudig) #vi thead th {
 
     <!-- Tab Vergelijken -->
     <div id="verg" hidden>
-      <details class="vouw">
-        <summary><span class="rand">Invoer per scenario</span></summary>
-        <div id="vitabs" class="bloktabs" role="tablist" aria-label="Invoer per scenario"></div>
-        <div class="w"><table id="vi"></table></div>
-      </details>
       <details class="vouw" open>
         <summary>
           <span class="rand">Waardeontwikkeling</span>
@@ -2840,12 +2871,21 @@ body:not(.eenvoudig) #vi thead th {
         </summary>
         <p>
           Waarde per scenario op 31 december, voor de gekozen reeks rendementen.
-          Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel
+          Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel,
           gestippeld de VAB en streep-punt de situatie zonder belasting.
         </p>
-        <div id="grafiek" class="w"></div>
-        <div id="legenda"></div>
-        <p><button type="button" id="exportpng">Exporteer als PNG</button></p>
+        <div class="grafiekrij">
+          <div id="grafiek" class="w"></div>
+          <div>
+            <div id="legenda"></div>
+            <p><button type="button" id="exportpng">Exporteer als PNG</button></p>
+          </div>
+        </div>
+      </details>
+      <details class="vouw" open>
+        <summary><span class="rand">Invoer per scenario</span></summary>
+        <div id="vitabs" class="bloktabs" role="tablist" aria-label="Invoer per scenario"></div>
+        <div class="w"><table id="vi"></table></div>
       </details>
       <details class="vouw" open>
         <summary>
@@ -5381,7 +5421,7 @@ function vergelijkRijen(rijen, zichtbaar, systemen) {
   const kopStelsels = zichtbaar.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
   const cellen = rij => rij.titel && rij.metStelsels ? `<tr class="blok"><th>${rij.titel}</th>${kopStelsels}</tr>` : rij.titel ? `<tr class="blok${rij.sub ? " sub" : ""}${rij.invoer ? " invoer" : ""}"><th colspan="${kolommen}">${rij.titel}</th></tr>`
     : rij.waarden ? `<tr class="${rij.anders ? "anders " : ""}invoer"><td>${rij.label}</td>${rij.waarden.map((w, k) => rij.veld
-      ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Dubbelklik om te wijzigen">${w === "" ? "0" : w}</td>`
+      ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Klik om te wijzigen">${w === "" ? "0" : w}</td>`
       : `<td colspan="${systemen.length}" class="scheid">${w}</td>`).join("")}</tr>`
     : `<tr><td>${rij.label}</td>${rij.paren.map(cellenVan => cellenVan.map((c, k) => `<td${k === 0 ? ' class="scheid"' : ""}>${c}</td>`).join("")).join("")}</tr>`;
   return rijen.map(cellen).join("");
@@ -6448,12 +6488,28 @@ try {
   if (Array.isArray(bewaard) && bewaard.filter(s => STELSELS.some(([id]) => id === s)).length >= 1) gekozenStelsels = new Set(bewaard);
 } catch (e) { /* alle drie */ }
 
-// Dubbelklik op een getal in de invoertabel van Vergelijken om de invoer van dat tabblad te wijzigen.
+// Dubbelklik op een naam in de invoertabel van Vergelijken om het scenario te hernoemen.
 element("vi").ondblclick = gebeurtenis => {
   const naamCel = gebeurtenis.target.closest("th[data-naamtab]");
-  if (naamCel) return hernoemInVergelijking(naamCel);
+  if (naamCel) hernoemInVergelijking(naamCel);
+};
+
+// Klik op een waarde in de invoertabel van Vergelijken om de invoer van dat tabblad te wijzigen.
+// Bij mousedown, want na het bewaren van een andere open cel is de tabel al opnieuw getekend voordat er een klik komt.
+element("vi").onmousedown = gebeurtenis => {
   const cel = gebeurtenis.target.closest("td.wijzigbaar");
-  if (!cel || cel.querySelector("input")) return;
+  if (gebeurtenis.button !== 0 || !cel || cel.querySelector("input")) return;
+  gebeurtenis.preventDefault();
+  const { tab, veld } = cel.dataset;
+  if (sluitOpenCel) sluitOpenCel(true); // bewaart de cel die nog openstond
+  else element("vi").querySelector("input")?.blur(); // of de naam die werd gewijzigd
+  wijzigCel(tab, veld);
+};
+
+let sluitOpenCel = null; // sluit de cel die nu gewijzigd wordt (true = bewaren)
+function wijzigCel(tabNummer, veldId) {
+  const cel = element("vi").querySelector(`td[data-tab="${tabNummer}"][data-veld="${veldId}"]`);
+  if (!cel) return;
   const tab = tabbladen[+cel.dataset.tab], id = cel.dataset.veld;
   const [, , standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
   const huidig = tab.waarden[id] ?? standaard;
@@ -6476,15 +6532,28 @@ element("vi").ondblclick = gebeurtenis => {
   const stop = bewaren => {
     if (klaar) return;
     klaar = true;
+    sluitOpenCel = null;
     if (bewaren && soort === "jaar" && veld.value === "") opslaan(0);
     else if (bewaren && veld.value !== "") opslaan(soort === "tekst" ? veld.value : +veld.value);
     else toonVergelijking();
   };
-  veld.onkeydown = e => { if (e.key === "Enter") stop(true); if (e.key === "Escape") stop(false); };
+  sluitOpenCel = stop;
+  veld.onkeydown = e => {
+    if (e.key === "Enter") stop(true);
+    if (e.key === "Escape") stop(false);
+    if (e.key === "Tab") { // naar de volgende (of met Shift de vorige) waarde; ja/nee wordt overgeslagen
+      const cellen = [...element("vi").querySelectorAll("td.wijzigbaar")].filter(td => SIMVELDEN.find(v => v[0] === td.dataset.veld)[3] !== "checkbox");
+      const volgende = cellen[cellen.indexOf(cel) + (e.shiftKey ? -1 : 1)];
+      if (!volgende) return;
+      e.preventDefault();
+      stop(true);
+      wijzigCel(volgende.dataset.tab, volgende.dataset.veld);
+    }
+  };
   veld.onblur = () => stop(true);
   veld.focus();
   veld.select();
-};
+}
 
 // Elke groep bestaat uit subgroepen (kopjes beginnen met #); die staan naast elkaar als er ruimte is, de velden onder elkaar.
 element("in").innerHTML = GROEPEN.map(([titel, ids]) => {

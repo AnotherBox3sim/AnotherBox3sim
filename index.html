@@ -458,11 +458,6 @@
 
     <!-- Tab Vergelijken -->
     <div id="verg" hidden>
-      <details class="vouw">
-        <summary><span class="rand">Invoer per scenario</span></summary>
-        <div id="vitabs" class="bloktabs" role="tablist" aria-label="Invoer per scenario"></div>
-        <div class="w"><table id="vi"></table></div>
-      </details>
       <details class="vouw" open>
         <summary>
           <span class="rand">Waardeontwikkeling</span>
@@ -477,12 +472,21 @@
         </summary>
         <p>
           Waarde per scenario op 31 december, voor de gekozen reeks rendementen.
-          Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel
+          Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel,
           gestippeld de VAB en streep-punt de situatie zonder belasting.
         </p>
-        <div id="grafiek" class="w"></div>
-        <div id="legenda"></div>
-        <p><button type="button" id="exportpng">Exporteer als PNG</button></p>
+        <div class="grafiekrij">
+          <div id="grafiek" class="w"></div>
+          <div>
+            <div id="legenda"></div>
+            <p><button type="button" id="exportpng">Exporteer als PNG</button></p>
+          </div>
+        </div>
+      </details>
+      <details class="vouw" open>
+        <summary><span class="rand">Invoer per scenario</span></summary>
+        <div id="vitabs" class="bloktabs" role="tablist" aria-label="Invoer per scenario"></div>
+        <div class="w"><table id="vi"></table></div>
       </details>
       <details class="vouw" open>
         <summary>
