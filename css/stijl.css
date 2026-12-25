@@ -1863,6 +1863,60 @@ body:not(.eenvoudig) #vi thead th {
   }
 }
 
+/* Compacte invoer bij Scenario's: iets kleinere velden, zodat de regels dichter op elkaar staan. */
+#in > fieldset.groep {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+}
+#in > fieldset.groep.naast {
+  --veldhoogte: 31px;
+  --veldbreedte: 6.5rem;
+}
+#in > fieldset.groep.naast .velden.stapel {
+  gap: 4px;
+}
+#in > fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]) {
+  padding: 4px 9px;
+}
+#in .subgroepen {
+  row-gap: 8px;
+}
+#in .sub h4 {
+  margin: 8px 0 6px;
+}
+#in .sub h5.subkop {
+  margin: 12px 0 6px;
+}
+/* Simpel: de tabel met inleg en onttrekking volgt de regelhoogte en veldbreedte van de blokken ernaast. */
+#in .inlegtabel {
+  margin-top: -2px;
+}
+#in .inlegtabel th,
+#in .inlegtabel td {
+  height: 35px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+#in .inlegtabel td:not(.jaarcel):has(input:not([type="checkbox"])) {
+  width: 110px;
+}
+#in .inlegtabel td:not(.jaarcel) input:not([type="checkbox"]) {
+  width: 104px;
+  min-width: 104px;
+  max-width: 104px;
+}
+#in .inlegtabel td input[type="number"],
+#in .inlegtabel td input[type="text"] {
+  height: 31px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+/* Invoertabel bij Vergelijken: lagere regels. */
+#vi td {
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
 /* Wisselknoppen bij Inleg (uitgebreide weergave): zelfde stijl als Simpel/Uitgebreid. */
 .weergaverij.inlegwissel {
   margin: 0 0 14px;
