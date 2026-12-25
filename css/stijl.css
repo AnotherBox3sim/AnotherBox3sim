@@ -1624,6 +1624,56 @@ body:not(.eenvoudig) #sim:not([hidden]) {
     grid-column: 3;
   }
 }
+/* Uitgebreid: de tabellen van de simulaties links, de boxplots rechts ernaast. */
+body:not(.eenvoudig) .spreidingrij {
+  display: grid;
+  gap: 0 24px;
+  align-items: start;
+}
+.spreidingrij > * {
+  min-width: 0;
+}
+body:not(.eenvoudig) #mcgrafieken {
+  grid-template-columns: minmax(0, 1fr);
+}
+.spreidingtabellen .tabelkop:first-child {
+  margin-top: 4px;
+}
+.spreidingtabellen table {
+  font-size: 13px;
+}
+.spreidingtabellen th,
+.spreidingtabellen td {
+  padding: 3px 9px;
+}
+.spreidingtabellen .exportrij {
+  margin: 6px 0 0;
+}
+body:not(.eenvoudig) #spreidingvak .exportrij button {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.spreidingplots > .uitleg {
+  margin: 10px 0 8px;
+  font-size: 13px;
+  color: var(--zacht);
+}
+body:not(.eenvoudig) #mcgrafieken .w svg text {
+  font-size: 13px;
+}
+@media (min-width: 1000px) {
+  body:not(.eenvoudig) .spreidingrij {
+    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  }
+  body:not(.eenvoudig) #mcgrafieken {
+    margin-top: 4px;
+  }
+}
+@media (min-width: 1340px) {
+  body:not(.eenvoudig) #mcgrafieken {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 #eindgrafiek h3 {
   display: none;
 }

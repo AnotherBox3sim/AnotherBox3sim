@@ -1631,6 +1631,56 @@ body:not(.eenvoudig) #sim:not([hidden]) {
     grid-column: 3;
   }
 }
+/* Uitgebreid: de tabellen van de simulaties links, de boxplots rechts ernaast. */
+body:not(.eenvoudig) .spreidingrij {
+  display: grid;
+  gap: 0 24px;
+  align-items: start;
+}
+.spreidingrij > * {
+  min-width: 0;
+}
+body:not(.eenvoudig) #mcgrafieken {
+  grid-template-columns: minmax(0, 1fr);
+}
+.spreidingtabellen .tabelkop:first-child {
+  margin-top: 4px;
+}
+.spreidingtabellen table {
+  font-size: 13px;
+}
+.spreidingtabellen th,
+.spreidingtabellen td {
+  padding: 3px 9px;
+}
+.spreidingtabellen .exportrij {
+  margin: 6px 0 0;
+}
+body:not(.eenvoudig) #spreidingvak .exportrij button {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.spreidingplots > .uitleg {
+  margin: 10px 0 8px;
+  font-size: 13px;
+  color: var(--zacht);
+}
+body:not(.eenvoudig) #mcgrafieken .w svg text {
+  font-size: 13px;
+}
+@media (min-width: 1000px) {
+  body:not(.eenvoudig) .spreidingrij {
+    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  }
+  body:not(.eenvoudig) #mcgrafieken {
+    margin-top: 4px;
+  }
+}
+@media (min-width: 1340px) {
+  body:not(.eenvoudig) #mcgrafieken {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 #eindgrafiek h3 {
   display: none;
 }
@@ -2693,50 +2743,50 @@ body:not(.eenvoudig) #vi thead th {
           </button>
         </div>
         <p id="spreidingtoelichting" class="zacht alleen-eenvoudig"></p>
-        <p data-uitgebreid>
-          Uitkomsten van alle simulaties, per stelsel: het 10e percentiel, de
-          mediaan en het 90e percentiel, en de kans dat er aan het eind meer dan
-          € 0 overblijft. In de boxplots is het getal boven de boxplot de
-          mediaan (de streep in het vak); het vak loopt van het 25e tot 75e
-          percentiel en de lijnen van het 10e tot 90e percentiel.
-        </p>
-        <div class="simvak">
-          <div id="mcgrafieken" class="grafieken"></div>
-          <div id="mcbezig" class="simbezig" hidden>
-            <b role="status">Simulaties worden doorgerekend…</b>
-            <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
-            <span class="aantal"></span>
+        <!-- Uitgebreid: links de tabellen, rechts de boxplots. Simpel: alleen de boxplot van het eindvermogen. -->
+        <div class="spreidingrij">
+          <div class="spreidingtabellen" data-uitgebreid>
+            <h4 class="tabelkop">Belasting over de hele periode</h4>
+            <div class="w"><table id="mcBelasting"></table></div>
+            <h4 class="tabelkop">Eindvermogen</h4>
+            <div class="w"><table id="mcVermogen"></table></div>
+            <h4 class="tabelkop">Slagingskans (meer dan € 0 over)</h4>
+            <div class="w"><table id="mcKans"></table></div>
+          </div>
+          <div class="spreidingplots">
+            <div class="simvak">
+              <div id="mcgrafieken" class="grafieken"></div>
+              <div id="mcbezig" class="simbezig" hidden>
+                <b role="status">Simulaties worden doorgerekend…</b>
+                <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
+                <span class="aantal"></span>
+              </div>
+            </div>
+            <p class="uitleg" data-uitgebreid>
+              Boxplot: de streep en het getal zijn de mediaan, het vak loopt van
+              het 25e tot 75e percentiel en de lijnen van het 10e tot 90e.
+              Netto is met uitgestelde belasting, bruto zonder.
+            </p>
+            <p class="exportrij">
+              <button
+                type="button"
+                data-staafgroep="mcgrafieken"
+                data-bestand="staafdiagrammen-simulatie.png"
+              >
+                Exporteer als PNG
+              </button>
+            </p>
           </div>
         </div>
-        <p class="exportrij">
-          <button
-            type="button"
-            data-staafgroep="mcgrafieken"
-            data-bestand="staafdiagrammen-simulatie.png"
-          >
-            Exporteer als PNG
-          </button>
-        </p>
-        <details class="tabelvouw" data-uitgebreid open>
-          <summary>Getallentabellen</summary>
-          <h4 class="tabelkop">Belasting over de hele periode</h4>
-          <div class="w"><table id="mcBelasting"></table></div>
-          <h4 class="tabelkop">Eindvermogen</h4>
-          <div class="w"><table id="mcVermogen"></table></div>
-        </details>
-        <h4 class="tabelkop" data-uitgebreid>
-          Slagingskans (kans dat er meer dan € 0 overblijft)
-        </h4>
-        <div class="w" data-uitgebreid><table id="mcKans"></table></div>
         <h4 class="tabelkop" data-uitgebreid>
           Maximale onttrekking bij een gewenste slagingskans
         </h4>
         <p class="uitleg" data-uitgebreid>
-          Berekent per stelsel de hoogste jaarlijkse onttrekking (op € 100
-          nauwkeurig, in prijzen van het startjaar) waarbij het eindvermogen in
-          minstens het gekozen percentage van de simulaties boven € 0 blijft.
-          Alle andere invoer blijft gelijk; alleen de onttrekking per jaar
-          wordt gevarieerd. Het is een nettobedrag: wat je per jaar kunt uitgeven, zonder dat je daar nog belasting over betaalt. De belasting over je beleggingen (dividend, rente en winst bij verkoop) wordt apart berekend.
+          Berekent per stelsel de hoogste onttrekking per jaar (op € 100
+          nauwkeurig, in prijzen van het startjaar) waarbij in minstens het
+          gekozen percentage van de simulaties meer dan € 0 overblijft. De
+          andere invoer blijft gelijk. Het is een nettobedrag: de belasting
+          over je beleggingen is er al af.
         </p>
         <div class="maxrij" data-uitgebreid>
           <label>
@@ -4545,22 +4595,25 @@ function toonSpreiding() {
   element("mcBelasting").dataset.exporttitel = `Spreiding belasting over de hele periode (met ${aantalSims} simulaties)`;
   element("mcVermogen").dataset.exporttitel = `Spreiding eindvermogen (met ${aantalSims} simulaties)`;
 
+  // Korte namen, zodat de tabellen naast de boxplots passen; de volledige omschrijving verschijnt als je de muis erop houdt.
+  const naam = (kort, lang) => `<span title="${lang}">${kort}</span>`;
+
   // Belasting over de hele periode. Bruto = alleen de betaalde belasting; netto = inclusief de uitgestelde belasting op het eind.
   tabelBlokken("mcBelasting", koppen, [
-    ...opt("2029", rij("2029-stelsel bruto (betaald, zonder uitgestelde belasting)", bel2029, hBel, true)),
-    ...opt("2029", rij("2029-stelsel netto (inclusief uitgestelde belasting)", belNetto, hBel, true)),
-    ...opt("huidig", rij("Huidig stelsel", belHuidig)),
-    ...opt("vab", rij("VAB", belVab, hBel, true)),
-    ...opt("geen", rij("Zonder belasting", belGeen, hBel, true)),
+    ...opt("2029", rij(naam("2029 bruto", "2029-stelsel bruto (betaald, zonder uitgestelde belasting)"), bel2029, hBel, true)),
+    ...opt("2029", rij(naam("2029 netto", "2029-stelsel netto (inclusief uitgestelde belasting)"), belNetto, hBel, true)),
+    ...opt("huidig", rij(naam("Huidig", "Huidig stelsel"), belHuidig)),
+    ...opt("vab", rij(naam("VAB", "Vermogensaanwasbelasting"), belVab, hBel, true)),
+    ...opt("geen", rij(naam("Geen", "Zonder belasting"), belGeen, hBel, true)),
   ]);
 
   // Eindvermogen: 2029-stelsel bruto = vóór uitgestelde belasting, netto = erna.
   tabelBlokken("mcVermogen", koppen, [
-    ...opt("2029", rij("2029-stelsel bruto (vóór uitgestelde belasting)", bruto, hEind)),
-    ...opt("2029", rij("2029-stelsel netto (na uitgestelde belasting)", netto, hEind)),
-    ...opt("huidig", rij("Huidig stelsel", eindHuidig)),
-    ...opt("vab", rij("VAB", eindVab, hEind)),
-    ...opt("geen", rij("Zonder belasting", eindGeen, hEind)),
+    ...opt("2029", rij(naam("2029 bruto", "2029-stelsel bruto (vóór uitgestelde belasting)"), bruto, hEind)),
+    ...opt("2029", rij(naam("2029 netto", "2029-stelsel netto (na uitgestelde belasting)"), netto, hEind)),
+    ...opt("huidig", rij(naam("Huidig", "Huidig stelsel"), eindHuidig)),
+    ...opt("vab", rij(naam("VAB", "Vermogensaanwasbelasting"), eindVab, hEind)),
+    ...opt("geen", rij(naam("Geen", "Zonder belasting"), eindGeen, hEind)),
   ]);
 
   // Slagingskans: aandeel simulaties met meer dan € 0 over aan het eind.
@@ -4573,12 +4626,12 @@ function toonSpreiding() {
   };
   const slaging = (label, k) => leeg ? [label, leeg, leeg] : [label, `<b>${tekstKans(1 - k.kans)}</b>${kansVerschil(k)}`,
     `<span class="zacht">${(k.van - k.aantal).toLocaleString("nl-NL")} van ${k.van.toLocaleString("nl-NL")}</span>`];
-  tabelBlokken("mcKans", ["", "Slagingskans", "Simulaties met meer dan € 0"], [
-    ...opt("2029", slaging("2029-stelsel bruto", kansBruto)),
-    ...opt("2029", slaging("2029-stelsel netto", kans2029)),
-    ...opt("huidig", slaging("Huidig stelsel", kansHuidig)),
-    ...opt("vab", slaging("VAB", kansVab)),
-    ...opt("geen", slaging("Zonder belasting", kansGeen)),
+  tabelBlokken("mcKans", ["", "Slagingskans", "Simulaties"], [
+    ...opt("2029", slaging(naam("2029 bruto", "2029-stelsel bruto (vóór uitgestelde belasting)"), kansBruto)),
+    ...opt("2029", slaging(naam("2029 netto", "2029-stelsel netto (na uitgestelde belasting)"), kans2029)),
+    ...opt("huidig", slaging(naam("Huidig", "Huidig stelsel"), kansHuidig)),
+    ...opt("vab", slaging(naam("VAB", "Vermogensaanwasbelasting"), kansVab)),
+    ...opt("geen", slaging(naam("Geen", "Zonder belasting"), kansGeen)),
   ]);
 }
 
@@ -5716,9 +5769,11 @@ function tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindV
   const eenvoudig = document.body.classList.contains("eenvoudig");
   const breedteVan = id => (element(id).clientWidth || 370) - 34;
   const eindGroepen = [[groep2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, eindHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, eindVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, eindGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x);
+  // Uitgebreid staan de boxplots naast de tabellen: ze worden getekend op de echte breedte van hun kolom.
+  const mcBreedte = (eenvoudig ? element("mcgrafieken").clientWidth : parseFloat(getComputedStyle(element("mcgrafieken")).gridTemplateColumns)) || 370;
   element("mcgrafieken").innerHTML =
-    staafGrafiek("Belasting over de hele periode", [[belasting2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, belHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, belVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, belGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x), "alle", true, zonderEigenNaam) +
-    staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, eenvoudig ? (element("mcgrafieken").clientWidth || 370) - 2 : 0, 0, eenvoudig ? Math.min(300, scenarioHoogte() - 26) : 300);
+    staafGrafiek("Belasting over de hele periode", [[belasting2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, belHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, belVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, belGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x), "alle", true, zonderEigenNaam, eenvoudig ? 0 : mcBreedte - 2) +
+    staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, mcBreedte - 2, 0, eenvoudig ? Math.min(300, scenarioHoogte() - 26) : 300);
   // Uitgebreide weergave: dezelfde boxplot staat ook naast de grafiek met de waardeontwikkeling.
   const eindplot = hoogte => { element("eindgrafiek").innerHTML = staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, breedteVan("eindgrafiek"), 0, hoogte); };
   if (eenvoudig) { element("eindgrafiek").innerHTML = ""; return; }

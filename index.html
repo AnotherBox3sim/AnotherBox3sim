@@ -390,50 +390,50 @@
           </button>
         </div>
         <p id="spreidingtoelichting" class="zacht alleen-eenvoudig"></p>
-        <p data-uitgebreid>
-          Uitkomsten van alle simulaties, per stelsel: het 10e percentiel, de
-          mediaan en het 90e percentiel, en de kans dat er aan het eind meer dan
-          € 0 overblijft. In de boxplots is het getal boven de boxplot de
-          mediaan (de streep in het vak); het vak loopt van het 25e tot 75e
-          percentiel en de lijnen van het 10e tot 90e percentiel.
-        </p>
-        <div class="simvak">
-          <div id="mcgrafieken" class="grafieken"></div>
-          <div id="mcbezig" class="simbezig" hidden>
-            <b role="status">Simulaties worden doorgerekend…</b>
-            <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
-            <span class="aantal"></span>
+        <!-- Uitgebreid: links de tabellen, rechts de boxplots. Simpel: alleen de boxplot van het eindvermogen. -->
+        <div class="spreidingrij">
+          <div class="spreidingtabellen" data-uitgebreid>
+            <h4 class="tabelkop">Belasting over de hele periode</h4>
+            <div class="w"><table id="mcBelasting"></table></div>
+            <h4 class="tabelkop">Eindvermogen</h4>
+            <div class="w"><table id="mcVermogen"></table></div>
+            <h4 class="tabelkop">Slagingskans (meer dan € 0 over)</h4>
+            <div class="w"><table id="mcKans"></table></div>
+          </div>
+          <div class="spreidingplots">
+            <div class="simvak">
+              <div id="mcgrafieken" class="grafieken"></div>
+              <div id="mcbezig" class="simbezig" hidden>
+                <b role="status">Simulaties worden doorgerekend…</b>
+                <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
+                <span class="aantal"></span>
+              </div>
+            </div>
+            <p class="uitleg" data-uitgebreid>
+              Boxplot: de streep en het getal zijn de mediaan, het vak loopt van
+              het 25e tot 75e percentiel en de lijnen van het 10e tot 90e.
+              Netto is met uitgestelde belasting, bruto zonder.
+            </p>
+            <p class="exportrij">
+              <button
+                type="button"
+                data-staafgroep="mcgrafieken"
+                data-bestand="staafdiagrammen-simulatie.png"
+              >
+                Exporteer als PNG
+              </button>
+            </p>
           </div>
         </div>
-        <p class="exportrij">
-          <button
-            type="button"
-            data-staafgroep="mcgrafieken"
-            data-bestand="staafdiagrammen-simulatie.png"
-          >
-            Exporteer als PNG
-          </button>
-        </p>
-        <details class="tabelvouw" data-uitgebreid open>
-          <summary>Getallentabellen</summary>
-          <h4 class="tabelkop">Belasting over de hele periode</h4>
-          <div class="w"><table id="mcBelasting"></table></div>
-          <h4 class="tabelkop">Eindvermogen</h4>
-          <div class="w"><table id="mcVermogen"></table></div>
-        </details>
-        <h4 class="tabelkop" data-uitgebreid>
-          Slagingskans (kans dat er meer dan € 0 overblijft)
-        </h4>
-        <div class="w" data-uitgebreid><table id="mcKans"></table></div>
         <h4 class="tabelkop" data-uitgebreid>
           Maximale onttrekking bij een gewenste slagingskans
         </h4>
         <p class="uitleg" data-uitgebreid>
-          Berekent per stelsel de hoogste jaarlijkse onttrekking (op € 100
-          nauwkeurig, in prijzen van het startjaar) waarbij het eindvermogen in
-          minstens het gekozen percentage van de simulaties boven € 0 blijft.
-          Alle andere invoer blijft gelijk; alleen de onttrekking per jaar
-          wordt gevarieerd. Het is een nettobedrag: wat je per jaar kunt uitgeven, zonder dat je daar nog belasting over betaalt. De belasting over je beleggingen (dividend, rente en winst bij verkoop) wordt apart berekend.
+          Berekent per stelsel de hoogste onttrekking per jaar (op € 100
+          nauwkeurig, in prijzen van het startjaar) waarbij in minstens het
+          gekozen percentage van de simulaties meer dan € 0 overblijft. De
+          andere invoer blijft gelijk. Het is een nettobedrag: de belasting
+          over je beleggingen is er al af.
         </p>
         <div class="maxrij" data-uitgebreid>
           <label>

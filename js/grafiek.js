@@ -265,9 +265,11 @@ function tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindV
   const eenvoudig = document.body.classList.contains("eenvoudig");
   const breedteVan = id => (element(id).clientWidth || 370) - 34;
   const eindGroepen = [[groep2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, eindHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, eindVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, eindGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x);
+  // Uitgebreid staan de boxplots naast de tabellen: ze worden getekend op de echte breedte van hun kolom.
+  const mcBreedte = (eenvoudig ? element("mcgrafieken").clientWidth : parseFloat(getComputedStyle(element("mcgrafieken")).gridTemplateColumns)) || 370;
   element("mcgrafieken").innerHTML =
-    staafGrafiek("Belasting over de hele periode", [[belasting2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, belHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, belVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, belGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x), "alle", true, zonderEigenNaam) +
-    staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, eenvoudig ? (element("mcgrafieken").clientWidth || 370) - 2 : 0, 0, eenvoudig ? Math.min(300, scenarioHoogte() - 26) : 300);
+    staafGrafiek("Belasting over de hele periode", [[belasting2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, belHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, belVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, belGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x), "alle", true, zonderEigenNaam, eenvoudig ? 0 : mcBreedte - 2) +
+    staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, mcBreedte - 2, 0, eenvoudig ? Math.min(300, scenarioHoogte() - 26) : 300);
   // Uitgebreide weergave: dezelfde boxplot staat ook naast de grafiek met de waardeontwikkeling.
   const eindplot = hoogte => { element("eindgrafiek").innerHTML = staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, breedteVan("eindgrafiek"), 0, hoogte); };
   if (eenvoudig) { element("eindgrafiek").innerHTML = ""; return; }

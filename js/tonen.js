@@ -199,22 +199,25 @@ function toonSpreiding() {
   element("mcBelasting").dataset.exporttitel = `Spreiding belasting over de hele periode (met ${aantalSims} simulaties)`;
   element("mcVermogen").dataset.exporttitel = `Spreiding eindvermogen (met ${aantalSims} simulaties)`;
 
+  // Korte namen, zodat de tabellen naast de boxplots passen; de volledige omschrijving verschijnt als je de muis erop houdt.
+  const naam = (kort, lang) => `<span title="${lang}">${kort}</span>`;
+
   // Belasting over de hele periode. Bruto = alleen de betaalde belasting; netto = inclusief de uitgestelde belasting op het eind.
   tabelBlokken("mcBelasting", koppen, [
-    ...opt("2029", rij("2029-stelsel bruto (betaald, zonder uitgestelde belasting)", bel2029, hBel, true)),
-    ...opt("2029", rij("2029-stelsel netto (inclusief uitgestelde belasting)", belNetto, hBel, true)),
-    ...opt("huidig", rij("Huidig stelsel", belHuidig)),
-    ...opt("vab", rij("VAB", belVab, hBel, true)),
-    ...opt("geen", rij("Zonder belasting", belGeen, hBel, true)),
+    ...opt("2029", rij(naam("2029 bruto", "2029-stelsel bruto (betaald, zonder uitgestelde belasting)"), bel2029, hBel, true)),
+    ...opt("2029", rij(naam("2029 netto", "2029-stelsel netto (inclusief uitgestelde belasting)"), belNetto, hBel, true)),
+    ...opt("huidig", rij(naam("Huidig", "Huidig stelsel"), belHuidig)),
+    ...opt("vab", rij(naam("VAB", "Vermogensaanwasbelasting"), belVab, hBel, true)),
+    ...opt("geen", rij(naam("Geen", "Zonder belasting"), belGeen, hBel, true)),
   ]);
 
   // Eindvermogen: 2029-stelsel bruto = vóór uitgestelde belasting, netto = erna.
   tabelBlokken("mcVermogen", koppen, [
-    ...opt("2029", rij("2029-stelsel bruto (vóór uitgestelde belasting)", bruto, hEind)),
-    ...opt("2029", rij("2029-stelsel netto (na uitgestelde belasting)", netto, hEind)),
-    ...opt("huidig", rij("Huidig stelsel", eindHuidig)),
-    ...opt("vab", rij("VAB", eindVab, hEind)),
-    ...opt("geen", rij("Zonder belasting", eindGeen, hEind)),
+    ...opt("2029", rij(naam("2029 bruto", "2029-stelsel bruto (vóór uitgestelde belasting)"), bruto, hEind)),
+    ...opt("2029", rij(naam("2029 netto", "2029-stelsel netto (na uitgestelde belasting)"), netto, hEind)),
+    ...opt("huidig", rij(naam("Huidig", "Huidig stelsel"), eindHuidig)),
+    ...opt("vab", rij(naam("VAB", "Vermogensaanwasbelasting"), eindVab, hEind)),
+    ...opt("geen", rij(naam("Geen", "Zonder belasting"), eindGeen, hEind)),
   ]);
 
   // Slagingskans: aandeel simulaties met meer dan € 0 over aan het eind.
@@ -227,12 +230,12 @@ function toonSpreiding() {
   };
   const slaging = (label, k) => leeg ? [label, leeg, leeg] : [label, `<b>${tekstKans(1 - k.kans)}</b>${kansVerschil(k)}`,
     `<span class="zacht">${(k.van - k.aantal).toLocaleString("nl-NL")} van ${k.van.toLocaleString("nl-NL")}</span>`];
-  tabelBlokken("mcKans", ["", "Slagingskans", "Simulaties met meer dan € 0"], [
-    ...opt("2029", slaging("2029-stelsel bruto", kansBruto)),
-    ...opt("2029", slaging("2029-stelsel netto", kans2029)),
-    ...opt("huidig", slaging("Huidig stelsel", kansHuidig)),
-    ...opt("vab", slaging("VAB", kansVab)),
-    ...opt("geen", slaging("Zonder belasting", kansGeen)),
+  tabelBlokken("mcKans", ["", "Slagingskans", "Simulaties"], [
+    ...opt("2029", slaging(naam("2029 bruto", "2029-stelsel bruto (vóór uitgestelde belasting)"), kansBruto)),
+    ...opt("2029", slaging(naam("2029 netto", "2029-stelsel netto (na uitgestelde belasting)"), kans2029)),
+    ...opt("huidig", slaging(naam("Huidig", "Huidig stelsel"), kansHuidig)),
+    ...opt("vab", slaging(naam("VAB", "Vermogensaanwasbelasting"), kansVab)),
+    ...opt("geen", slaging(naam("Geen", "Zonder belasting"), kansGeen)),
   ]);
 }
 
