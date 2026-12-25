@@ -2177,7 +2177,8 @@ body:not(.eenvoudig) #vi thead th {
 #in #inleggen,
 #in #eenmalige {
   flex: 0 0 100%;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 256px), 256px));
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin: 0;
 }
@@ -2186,8 +2187,16 @@ body:not(.eenvoudig) #vi thead th {
   --veldbreedte: 4.9rem;
   position: relative;
   white-space: nowrap;
-  gap: 4px;
+  /* De tekstkolom is zo breed als de langste tekst, zodat de velden er vlak naast en recht onder elkaar staan. */
+  display: grid;
+  grid-template-columns: max-content var(--veldbreedte);
+  gap: 4px 6px;
   padding: 7px 28px 7px 10px;
+}
+#in .eenrij label {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: 6px;
 }
 #in .eenrij label,
 #in .eenrij label input {
