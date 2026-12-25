@@ -131,11 +131,25 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     ...lijnen.map(l => ({ s: l.tab, kolom: kolomTekst(l), kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: labelTekst(l, l.punten[l.punten.length - 1]), xEind: x(l.punten.length - 1) })),
     ...nettoLijnen.map(n => ({ s: n.tab, kolom: kolomTekst(n), kleur: n.kleur, y: y(n.naar), tekst: labelTekst(n, n.naar), xEind: x(n.i) })),
   ].sort((a, b) => a.y - b.y);
-  const onderkant = H - onder + 4;
-  eindpunten.forEach((e, i) => { e.ly = i && e.y < eindpunten[i - 1].ly + stapLabel ? eindpunten[i - 1].ly + stapLabel : e.y; });
-  for (let i = eindpunten.length - 1; i >= 0; i--) { // tegen de onderkant: terugschuiven
-    const grens = i === eindpunten.length - 1 ? onderkant : eindpunten[i + 1].ly - stapLabel;
-    if (eindpunten[i].ly > grens) eindpunten[i].ly = grens;
+  const verdeel = (onderkant, stap) => {
+    eindpunten.forEach((e, i) => { e.ly = i && e.y < eindpunten[i - 1].ly + stap ? eindpunten[i - 1].ly + stap : e.y; });
+    for (let i = eindpunten.length - 1; i >= 0; i--) { // tegen de onderkant: terugschuiven
+      const grens = i === eindpunten.length - 1 ? onderkant : eindpunten[i + 1].ly - stap;
+      if (eindpunten[i].ly > grens) eindpunten[i].ly = grens;
+    }
+  };
+  verdeel(H - onder + 4, stapLabel);
+  // Vergelijken: de exportknop staat rechtsonder over de tekening. Raakt hij een bedrag of naam, dan schuiven de bedragen omhoog; de grafiek wordt niet hoger.
+  const knop = metNaam && exportknopVak();
+  if (knop) {
+    const bovenKnop = H - knop.hoogte - 8, gezien = new Set();
+    const raakt = eindpunten.some(e => {
+      const eerste = !gezien.has(e.s); // de naam staat alleen bij het bovenste bedrag van elk scenario
+      gezien.add(e.s);
+      const rechterkant = eerste ? xTekst + bedragKolom + tekstBreedte(e.kolom, bedragPx) : xTekst + tekstBreedte(e.tekst, bedragPx);
+      return e.ly > bovenKnop && rechterkant > knop.links;
+    });
+    if (raakt) verdeel(bovenKnop, Math.min(stapLabel, (bovenKnop - boven - 4) / Math.max(1, eindpunten.length - 1)));
   }
   svg += `<text x="${xTekst}" y="${boven - 12}" style="font-size:${bedragPx}px" font-weight="600">${KOPBEDRAG}</text>`;
   const xTab = xTekst + bedragKolom, metTabnaam = new Set(); // Vergelijken: de tabbladnaam staat alleen bij het bovenste bedrag van elk tabblad
@@ -184,6 +198,14 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     };
     pas();
   }
+}
+
+// Vergelijken: de plaats van de exportknop in eenheden van de tekening (1000 breed): de linkerkant, en de hoogte vanaf de onderkant met wat ruimte.
+function exportknopVak() {
+  const vak = element("grafiek"), rij = element("exportpng").parentElement, breedte = vak.clientWidth - 20; // zonder de witruimte links en rechts
+  if (breedte <= 0) return null;
+  const eenheid = 1000 / breedte;
+  return { links: (rij.offsetLeft - vak.offsetLeft - 10 - 8) * eenheid, hoogte: (rij.offsetHeight + 6 + 2) * eenheid };
 }
 
 // Vergelijken: hoogte van de tekening (die is 1000 eenheden breed), zo dat het langste tabblad met invoer eronder nog op het scherm past.

@@ -2395,9 +2395,23 @@ body.eenvoudig label[data-uitgebreid] {
   box-shadow: none;
   border-radius: 10px;
 }
+/* De tabel is niet breder dan nodig: een vaste breedte voor de omschrijving en per scenario een kolom erbij, tot het blok vol is. In het midden van het blok. */
+#vginvoer .w {
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
 #vi {
+  width: auto;
   border-collapse: separate; /* de randen blijven staan bij de vaste kop en eerste kolom */
   border-spacing: 0;
+}
+#vi thead th {
+  width: 210px; /* een naam als "Voorbeeld inleg en onttrekking" past op één regel */
+}
+#vi thead th:first-child {
+  width: 420px;
 }
 /* Weinig ruimte: de titels passen niet op één regel en staan dan binnen het blok in plaats van in de rand. */
 @media (max-width: 1200px) {
@@ -2416,24 +2430,27 @@ body.eenvoudig label[data-uitgebreid] {
     padding: 4px 0 8px;
   }
 }
-/* De exportknop staat in de hoek rechtsonder naast de grafiek en maakt het blok niet hoger. Weinig ruimte: rechts onder de grafiek. */
+/* De grafiek staat in het midden. De exportknop staat in de hoek rechtsonder en maakt het blok niet hoger;
+   raakt hij de bedragen, dan schuiven die op (zie exportknopVak in js/grafiek.js). */
+.grafiekrij {
+  position: relative;
+  container-type: inline-size;
+}
 .grafiekrij > .exportrij {
-  text-align: right;
+  position: absolute;
+  right: 0;
+  bottom: 6px; /* gelijk met de jaartallen onder de grafiek */
+  margin: 0;
 }
 @media (min-width: 1200px) {
-  .grafiekrij {
-    position: relative;
-    container-type: inline-size;
-  }
   .grafiekrij > #grafiek {
     max-width: min(1240px, 100cqw - 175px); /* 175px: de knop en wat ruimte */
-    margin: 0;
   }
-  .grafiekrij > .exportrij {
-    position: absolute;
-    right: 0;
-    bottom: 6px; /* gelijk met de jaartallen onder de grafiek */
-    margin: 0;
+}
+@media (max-width: 1199.98px) {
+  .grafiekrij > .exportrij button {
+    padding: 5px 10px;
+    font-size: 13px;
   }
 }
 /* Weinig witruimte rond de grafiek en lage regels in de invoer, zodat de invoer op een full hd-scherm helemaal onder de grafiek past. */
