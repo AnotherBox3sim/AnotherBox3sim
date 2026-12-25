@@ -70,6 +70,8 @@
           </svg>
         </button>
         <nav id="tabs"></nav>
+        <!-- Alleen bij Vergelijken: welke stelsels en tabbladen meedoen -->
+        <div id="tabkeuze" role="group" aria-label="Stelsels en tabbladen in de vergelijking"></div>
         <div
           class="weergaverij"
           id="weergaverij"
@@ -421,12 +423,6 @@
 
     <!-- Tab Vergelijken -->
     <div id="verg" hidden>
-      <details class="vouw" open>
-        <summary>
-          <span class="rand">Vergelijking van de tabbladen</span>
-        </summary>
-        <div id="tabkeuze"></div>
-      </details>
       <details class="vouw">
         <summary><span class="rand">Invoer per tabblad</span></summary>
         <div class="w"><table id="vi"></table></div>

@@ -737,20 +737,39 @@ details.aannames li {
    Tabblad Vergelijken: stelselkeuze
    ============================================================ */
 
-#tabkeuze p {
+/* De keuzes staan in de vaste balk, naast Simpel/Uitgebreid: één rij voor de stelsels, één voor de tabbladen. */
+#tabkeuze {
+  display: none;
+}
+#scenariorij.alleenweergave {
+  padding-bottom: 8px;
+}
+#scenariorij.alleenweergave #tabkeuze {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  max-height: 30vh; /* bij heel veel tabbladen scrollt de keuze, zodat de balk niet het scherm vult */
+  overflow-y: auto;
+  font-size: 14px;
+}
+.vgkeuzes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
+  gap: 6px 8px;
 }
 #tabkeuze label {
+  display: inline-flex;
   flex-direction: row;
   align-items: center;
+  gap: 6px;
   background: var(--vlak);
   border: 1px solid var(--lijn);
   border-radius: 999px;
-  padding: 4px 14px;
-  margin: 0 !important;
+  padding: 3px 12px;
+  margin: 0;
   color: var(--tekst);
   font-size: 14px;
 }
@@ -1375,11 +1394,6 @@ label.vink {
   font-weight: 500;
 }
 
-.vgtabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-}
 .vgtab {
   display: inline-flex;
   align-items: center;

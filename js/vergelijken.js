@@ -3,11 +3,11 @@
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
 function toonTabkeuze() {
-  element("tabkeuze").innerHTML = `<p><b>Stelsels in de vergelijking:</b> ${STELSELS.map(([id, naam]) =>
-    `<label style="display:inline-flex;flex-direction:row;gap:4px;align-items:center;margin-right:14px"><input type="checkbox" data-stelsel="${id}" ${gekozenStelsels.has(id) ? "checked" : ""} ${gekozenStelsels.size <= 1 && gekozenStelsels.has(id) ? "disabled" : ""}> ${naam}</label>`).join("")} <span style="color:var(--zacht);font-size:13px">${gekozenStelsels.size === 1
-      ? "Bij één stelsel vergelijk je de tabbladen met elkaar: percentages zijn het verschil met het eerste tabblad (alleen bij twee tabbladen)."
-      : `Percentages zijn het verschil met het ${gekozenStelsels.has("huidig") ? "huidige stelsel" : STELSELS.find(([id]) => gekozenStelsels.has(id))[1]}.`}</span></p>` + "<p><b>Tabbladen in de vergelijking:</b> <span class=\"zacht\">(sleep of gebruik de pijltjes om de volgorde te wijzigen; dit geldt ook voor de scenario's)</span></p><p class=\"vgtabs\">" + tabbladen.map((tab, i) =>
-    `<span class="vgtab" draggable="true" data-pos="${i}">${i > 0 ? `<span class="pijl" data-van="${i}" data-r="-1" title="Naar voren verplaatsen">◀</span>` : ""}<label><input type="checkbox" data-i="${i}" ${tab.inVergelijking === false ? "" : "checked"}> ${veilig(tab.naam)}</label>${i < tabbladen.length - 1 ? `<span class="pijl" data-van="${i}" data-r="1" title="Naar achteren verplaatsen">▶</span>` : ""}</span>`).join("") + "</p>";
+  const stelsels = STELSELS.map(([id, naam]) =>
+    `<label><input type="checkbox" data-stelsel="${id}" ${gekozenStelsels.has(id) ? "checked" : ""} ${gekozenStelsels.size <= 1 && gekozenStelsels.has(id) ? "disabled" : ""}> ${naam}</label>`).join("");
+  const tabs = tabbladen.map((tab, i) =>
+    `<span class="vgtab" draggable="true" data-pos="${i}">${i > 0 ? `<span class="pijl" data-van="${i}" data-r="-1" title="Naar voren verplaatsen">◀</span>` : ""}<label><input type="checkbox" data-i="${i}" ${tab.inVergelijking === false ? "" : "checked"}> ${veilig(tab.naam)}</label>${i < tabbladen.length - 1 ? `<span class="pijl" data-van="${i}" data-r="1" title="Naar achteren verplaatsen">▶</span>` : ""}</span>`).join("");
+  element("tabkeuze").innerHTML = `<b>Stelsels</b><div class="vgkeuzes">${stelsels}</div><b>Tabbladen</b><div class="vgkeuzes">${tabs}</div>`;
   [...element("tabkeuze").querySelectorAll(".pijl[data-van]")].forEach(pijl => {
     pijl.onclick = () => verplaats(+pijl.dataset.van, +pijl.dataset.van + +pijl.dataset.r);
   });
@@ -45,6 +45,7 @@ function vastRendementRelevant(id) {
 
 function toonVergelijking() {
   wisVergelijkMax();
+  toonTabkeuze(); // staat in de vaste balk, dus ook zonder data zichtbaar
   if (!kanRekenen()) {
     element("vi").innerHTML = "";
     element("vt").innerHTML = `<tbody><tr><td>${GEEN_DATA}</td></tr></tbody>`;
@@ -53,7 +54,6 @@ function toonVergelijking() {
     element("vgrafieken").innerHTML = "";
     return;
   }
-  toonTabkeuze();
   // Alleen de aangevinkte tabbladen doen mee in tabel en grafiek.
   const zichtbaar = tabbladen.map((tab, index) => ({ tab, index })).filter(({ tab }) => tab.inVergelijking !== false);
   if (!zichtbaar.length) {
