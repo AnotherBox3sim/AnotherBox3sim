@@ -1424,8 +1424,19 @@ fieldset.groep > .uitleg {
 }
 .vastekop .kop .versie {
   flex: none;
+  display: flex;
+  gap: 0 14px;
   color: var(--zacht);
   font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  /* Weinig ruimte: copyright en versie onder elkaar. */
+  .vastekop .kop .versie {
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.3;
+  }
 }
 
 details.disclaimerblok {
@@ -1600,6 +1611,9 @@ body.eenvoudig #spreidingtoelichting {
 }
 body.eenvoudig #mcgrafieken {
   margin-top: 0;
+}
+body.eenvoudig .simvak.bezig #mcgrafieken {
+  min-height: var(--rekenhoogte, 230px);
 }
 body.eenvoudig #mcgrafieken .staaflegenda {
   gap: 2px 16px;

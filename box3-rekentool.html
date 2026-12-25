@@ -1431,8 +1431,19 @@ fieldset.groep > .uitleg {
 }
 .vastekop .kop .versie {
   flex: none;
+  display: flex;
+  gap: 0 14px;
   color: var(--zacht);
   font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  /* Weinig ruimte: copyright en versie onder elkaar. */
+  .vastekop .kop .versie {
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.3;
+  }
 }
 
 details.disclaimerblok {
@@ -1607,6 +1618,9 @@ body.eenvoudig #spreidingtoelichting {
 }
 body.eenvoudig #mcgrafieken {
   margin-top: 0;
+}
+body.eenvoudig .simvak.bezig #mcgrafieken {
+  min-height: var(--rekenhoogte, 230px);
 }
 body.eenvoudig #mcgrafieken .staaflegenda {
   gap: 2px 16px;
@@ -2163,7 +2177,7 @@ body:not(.eenvoudig) #vi thead th {
     <div class="vastekop">
       <header class="kop">
         <h1>AnotherBox3sim - Simuleer de ontwikkeling van je vermogen</h1>
-        <span class="versie">Versie 0.91</span>
+        <span class="versie"><span>© 2026 AnotherBox3sim</span> <span>Versie 0.91</span></span>
       </header>
       <div class="menurij">
         <nav id="hoofdtabs"></nav>
@@ -5262,6 +5276,8 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   // Vergelijken is lager, maar groeit mee als er zoveel eindbedragen zijn dat ze anders niet onder elkaar passen.
   const hoogteVergelijken = Math.max(290, boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
   const B = opBreedte ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = opBreedte ? scenarioHoogte() : metNaam ? hoogteVergelijken : 400;
+  // Tijdens het doorrekenen van de simulaties is het vak van de boxplot even hoog als straks de boxplot zelf (48 pixels: legenda en rand).
+  if (opBreedte) element("mcgrafieken").style.setProperty("--rekenhoogte", `${Math.min(300, H - 26) + 48}px`);
   const aantal = Math.max(...lijnen.map(l => l.punten.length - 1));
   const alle = [...lijnen.flatMap(l => l.punten), ...nettoLijnen.map(n => n.naar)];
   const laagste = Math.min(...alle), hoogste = Math.max(...alle);

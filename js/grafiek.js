@@ -97,6 +97,8 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   // Vergelijken is lager, maar groeit mee als er zoveel eindbedragen zijn dat ze anders niet onder elkaar passen.
   const hoogteVergelijken = Math.max(290, boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
   const B = opBreedte ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = opBreedte ? scenarioHoogte() : metNaam ? hoogteVergelijken : 400;
+  // Tijdens het doorrekenen van de simulaties is het vak van de boxplot even hoog als straks de boxplot zelf (48 pixels: legenda en rand).
+  if (opBreedte) element("mcgrafieken").style.setProperty("--rekenhoogte", `${Math.min(300, H - 26) + 48}px`);
   const aantal = Math.max(...lijnen.map(l => l.punten.length - 1));
   const alle = [...lijnen.flatMap(l => l.punten), ...nettoLijnen.map(n => n.naar)];
   const laagste = Math.min(...alle), hoogste = Math.max(...alle);
