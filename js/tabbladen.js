@@ -54,7 +54,7 @@ function toonTabs() {
   const namen = tabbladen.map(t => t.naam);
   element("tabs").innerHTML = namen
     .map((naam, i) => `<button class="${i === actief ? "aan" : ""}"${i < tabbladen.length ? ' draggable="true" title="Dubbelklik om de naam te wijzigen, sleep om de volgorde te wijzigen"' : ""}>${i === actief && i < tabbladen.length && tabbladen.length > 1
-      ? `${i > 0 ? '<span class="pijl" data-r="-1" title="Naar links verplaatsen">◀</span>' : ""}${veilig(naam)}${i < tabbladen.length - 1 ? '<span class="pijl" data-r="1" title="Naar rechts verplaatsen">▶</span>' : ""}${tabbladen.length > 1 ? (wisBevestigen ? '<span class="kruis bevestig" title="Nogmaals klikken om te verwijderen">Verwijderen?</span>' : '<span class="kruis" title="Tabblad verwijderen">×</span>') : ""}`
+      ? `${i > 0 ? '<span class="pijl" data-r="-1" title="Naar links verplaatsen">◀</span>' : ""}${veilig(naam)}${i < tabbladen.length - 1 ? '<span class="pijl" data-r="1" title="Naar rechts verplaatsen">▶</span>' : ""}${tabbladen.length > 1 ? (wisBevestigen ? '<span class="kruis bevestig" title="Nogmaals klikken om te verwijderen">Verwijderen?</span>' : '<span class="kruis" title="Scenario verwijderen">×</span>') : ""}`
       : veilig(naam)}</button>`).join("");
   [...element("tabs").children].forEach((knop, i) => {
     if (i >= tabbladen.length) return; // alleen simulatietabbladen zijn verplaatsbaar
@@ -72,7 +72,7 @@ function hernoem(i) {
   const veld = document.createElement("input"); // naast de knop, niet erin: spatie in een knop zou die activeren
   veld.type = "text";
   veld.maxLength = 40;
-  veld.setAttribute("aria-label", "Naam van het tabblad");
+  veld.setAttribute("aria-label", "Naam van het scenario");
   knop.replaceWith(veld);
   veld.value = tabbladen[i].naam;
   let klaar = false;

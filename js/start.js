@@ -423,7 +423,7 @@ element("inlegToevoegen").onclick = () => {
 
 element("exportpng").onclick = () => exporteerPng("grafiek", "waardeontwikkeling.png");
 
-element("exportpng2").onclick = () => exporteerPng("grafiek2", "waardeontwikkeling-tabblad.png");
+element("exportpng2").onclick = () => exporteerPng("grafiek2", "waardeontwikkeling-scenario.png");
 
 element("exportvtgif").onclick = () => exporteerTabelGif(element("vt"), "vergelijking.gif");
 

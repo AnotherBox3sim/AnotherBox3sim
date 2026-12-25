@@ -51,19 +51,19 @@
           <button type="button" data-weergave="uitgebreid">Uitgebreid</button>
         </div>
       </div>
-      <!-- Rij met scenario-tabbladen (+ nieuw tabblad met standaardwaarden, kopieer-icoon kopieert het huidige tabblad) -->
+      <!-- Rij met scenario's (+ nieuw scenario met standaardwaarden, kopieer-icoon kopieert het huidige scenario) -->
       <div class="tabrij" id="scenariorij">
         <button
           id="plus"
-          title="Nieuw tabblad met standaardwaarden"
-          aria-label="Nieuw tabblad"
+          title="Nieuw scenario met standaardwaarden"
+          aria-label="Nieuw scenario"
         >
           +
         </button>
         <button
           id="kopieer"
-          title="Huidig tabblad kopiëren naar een nieuw tabblad"
-          aria-label="Tabblad kopiëren"
+          title="Huidig scenario kopiëren naar een nieuw scenario"
+          aria-label="Scenario kopiëren"
         >
           <svg
             viewBox="0 0 24 24"
@@ -81,8 +81,8 @@
           </svg>
         </button>
         <nav id="tabs"></nav>
-        <!-- Alleen bij Vergelijken: welke stelsels en tabbladen meedoen -->
-        <div id="tabkeuze" role="group" aria-label="Stelsels en tabbladen in de vergelijking"></div>
+        <!-- Alleen bij Vergelijken: welke stelsels en scenario's meedoen -->
+        <div id="tabkeuze" role="group" aria-label="Stelsels en scenario's in de vergelijking"></div>
       </div>
     </div>
 
@@ -112,7 +112,7 @@
           >
         </p>
         <p class="zacht">
-          Aan: de tool telt het dividend uit de instellingen van het tabblad
+          Aan: de tool telt het dividend uit de instellingen van het scenario
           (percentage per jaar) bij elk maandrendement op om het totaalrendement
           te krijgen. Uit: de data zijn al een totaalrendement, inclusief
           herbelegd dividend.
@@ -155,7 +155,7 @@
     <!-- Tab Rendementen en simulaties -->
     <div id="rendementen" hidden>
       <p>
-        Deze instellingen gelden voor alle tabbladen, zodat de tabbladen eerlijk
+        Deze instellingen gelden voor alle scenario's, zodat de scenario's eerlijk
         te vergelijken zijn.
       </p>
       <fieldset class="groep">
@@ -163,7 +163,7 @@
         <p>
           De tabellen en grafieken met jaarcijfers gebruiken één reeks
           rendementen (totaalrendement inclusief dividend). Een nieuwe reeks
-          trekken verandert alle tabbladen tegelijk.
+          trekken verandert alle scenario's tegelijk.
         </p>
         <div class="velden">
           <label
@@ -234,7 +234,7 @@
           Voor de spreiding en de medianen: altijd willekeurige trekkingen, los
           van de gekozen reeks hierboven. Bij een kansverdeling komen ze uit die
           verdeling, anders uit de hele dataset (ook als je hierboven een vast
-          rendement kiest). Alle tabbladen gebruiken dezelfde set.
+          rendement kiest). Alle scenario's gebruiken dezelfde set.
         </p>
         <div class="velden">
           <label
@@ -284,7 +284,7 @@
             type="button"
             class="trek"
             data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+            title="Trek een nieuwe reeks rendementen voor alle scenario's"
           >
             Trek nieuwe rendementen
           </button>
@@ -305,7 +305,7 @@
             type="button"
             class="trek"
             data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+            title="Trek een nieuwe reeks rendementen voor alle scenario's"
           >
             Trek nieuwe rendementen
           </button>
@@ -319,7 +319,7 @@
             type="button"
             class="trek"
             data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+            title="Trek een nieuwe reeks rendementen voor alle scenario's"
           >
             Trek nieuwe rendementen
           </button>
@@ -358,7 +358,7 @@
             type="button"
             class="trek"
             data-trek="nieuwesims"
-            title="Trek een nieuwe set simulaties voor alle tabbladen"
+            title="Trek een nieuwe set simulaties voor alle scenario's"
           >
             Voer nieuwe simulaties uit
           </button>
@@ -433,7 +433,7 @@
     <!-- Tab Vergelijken -->
     <div id="verg" hidden>
       <details class="vouw">
-        <summary><span class="rand">Invoer per tabblad</span></summary>
+        <summary><span class="rand">Invoer per scenario</span></summary>
         <div class="w"><table id="vi"></table></div>
       </details>
       <details class="vouw" open>
@@ -443,13 +443,13 @@
             type="button"
             class="trek"
             data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+            title="Trek een nieuwe reeks rendementen voor alle scenario's"
           >
             Trek nieuwe rendementen
           </button>
         </summary>
         <p>
-          Waarde per tabblad op 31 december, voor de gekozen reeks rendementen.
+          Waarde per scenario op 31 december, voor de gekozen reeks rendementen.
           Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel
           gestippeld de VAB en streep-punt de situatie zonder belasting.
         </p>
@@ -464,7 +464,7 @@
             type="button"
             class="trek"
             data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+            title="Trek een nieuwe reeks rendementen voor alle scenario's"
           >
             Trek nieuwe rendementen
           </button>
@@ -477,7 +477,7 @@
           Maximale onttrekking bij een gewenste slagingskans
         </h4>
         <p class="uitleg" data-uitgebreid>
-          Berekent voor alle tabbladen die meedoen en per gekozen stelsel de
+          Berekent voor alle scenario's die meedoen en per gekozen stelsel de
           hoogste jaarlijkse onttrekking (op € 100 nauwkeurig, in prijzen van
           het startjaar) waarbij het eindvermogen in minstens het gekozen
           percentage van de simulaties boven € 0 blijft. Alleen het veld
@@ -501,7 +501,7 @@
             type="button"
             class="trek"
             data-trek="nieuwesims"
-            title="Trek een nieuwe set simulaties voor alle tabbladen"
+            title="Trek een nieuwe set simulaties voor alle scenario's"
           >
             Voer nieuwe simulaties uit
           </button>
@@ -534,7 +534,7 @@
       <details class="vouw" open>
         <summary><span class="rand">Gegevens downloaden</span></summary>
         <p>
-          Download alles wat je hebt ingesteld in één bestand: de tabbladen met
+          Download alles wat je hebt ingesteld in één bestand: de scenario's met
           hun invoer, de belastingtarieven, de instellingen voor rendementen en
           simulaties, de geladen historische data en je keuzes voor kolommen en
           stelsels. Met dat bestand zet je de tool later of op een andere
@@ -584,11 +584,11 @@
           <li>
             Koersdata: zijn de geladen data koersen na dividenduitkering (aan te
             vinken bij Historische data), dan telt de tool het dividend van het
-            tabblad (percentage per jaar, gelijk verdeeld over de maanden) bij
+            scenario (percentage per jaar, gelijk verdeeld over de maanden) bij
             elk maandrendement op. Het totaalrendement is dan koersrendement
             plus dividend, zoals de rest van de berekening het gebruikt. Omdat
-            het dividend per tabblad kan verschillen, kunnen ook de rendementen
-            per tabblad verschillen.
+            het dividend per scenario kan verschillen, kunnen ook de rendementen
+            per scenario verschillen.
           </li>
           <li>
             Historische simulatie: uit de geladen maandrendementen worden
@@ -614,7 +614,7 @@
             totalen zijn de som van die reële jaarbedragen en eindbedragen
             worden gedeeld door de inflatie tot het laatste jaar. De
             slagingskans verandert niet. Op het tabblad Vergelijken kunnen
-            tabbladen met en zonder deze optie naast elkaar staan; let dan op de
+            scenario's met en zonder deze optie naast elkaar staan; let dan op de
             eenheden.
           </li>
           <li>
@@ -733,23 +733,23 @@
           </li>
           <li>
             Eigen tarief 2029-stelsel: bij de belasting-instellingen van een
-            tabblad kun je een eigen tarief (laag en hoog) en een eigen
+            scenario kun je een eigen tarief (laag en hoog) en een eigen
             heffingsvrij resultaat per persoon kiezen voor het 2029-stelsel. Dat
-            geldt alleen voor dat tabblad; de schijfgrens en de andere stelsels
+            geldt alleen voor dat scenario; de schijfgrens en de andere stelsels
             blijven die van het tabblad Belastingtarieven.
           </li>
           <li>
-            Weergave: bij de scenario's kies je onder de tabbladen tussen de
-            simpele en de uitgebreide weergave (geldt voor alle tabbladen). De
+            Weergave: rechts naast het menu kies je tussen de
+            simpele en de uitgebreide weergave (geldt voor alle scenario's). De
             simpele weergave toont alleen de belangrijkste invoer, de grafiek en
             de staafdiagrammen. De invoer die je dan niet ziet, houdt de
             standaardwaarde of de waarde die je eerder invulde.
           </li>
           <li>
-            Stelselkeuze: bij de instellingen van een tabblad kies je welke
-            stelsels dat tabblad toont (minimaal één; standaard het 2029-stelsel
+            Stelselkeuze: bij de instellingen van een scenario kies je welke
+            stelsels dat scenario toont (minimaal één; standaard het 2029-stelsel
             en het huidige stelsel). De keuze bepaalt de grafieken, tabellen,
-            slagingskans en maximale onttrekking van dat tabblad. De percentages
+            slagingskans en maximale onttrekking van dat scenario. De percentages
             zijn het verschil met het huidige stelsel en verdwijnen als dat niet
             getoond wordt. Het tabblad Vergelijken heeft een eigen stelselkeuze.
           </li>

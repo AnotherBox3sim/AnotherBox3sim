@@ -98,7 +98,7 @@ const GROEPEN = [
     "#Box 1 inkomen", "b1", "b1stop", "pens", "pstart", "pensA", "b1inf", "b1index", "ahkaan"]],
   ["Eenmalige inleg", ["@inleg"]],
   ["Onttrekkingen (jaarlijks en eenmalig)", ["#Onttrekking", "W0", "ws", "we", "Wm", "wms", "wme", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin", "#Eenmalige onttrekkingen", "@eenmalig"]],
-  ["Kosten en instellingen", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Stelsels tonen in dit tabblad", "st2029", "sthuidig", "stvab", "stgeen", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
+  ["Kosten en instellingen", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
 ];
 {
   const ingedeeld = GROEPEN.flatMap(([, ids]) => ids);
@@ -158,16 +158,16 @@ const VELDUITLEG = {
   tk: { label: "Transactiekosten (%)", tip: "Percentage over elke verkoop en aankoop van beleggingen: verkoop voor onttrekkingen, belasting en kosten, aankoop van inleg en herbelegd dividend, en verkopen en direct terugkopen (herbeleggen, tax gain harvesting; die tellen dubbel). De kosten worden uit de portefeuille betaald. Aftrekbaar in het 2029-stelsel als brokerkosten aftrekbaar zijn; in de andere stelsels niet." },
   aftrek: { label: "Brokerkosten aftrekbaar", tip: "Alleen in het 2029-stelsel: de brokerkosten (en transactiekosten) mogen van het rendement worden afgetrokken." },
   reeel: { label: "Reële waarden", tip: "Toon alle bedragen in tabellen en grafieken gecorrigeerd voor inflatie, in prijzen van het startjaar. Elk jaar wordt gedeeld door de opgebouwde inflatie, eindbedragen door de inflatie tot het laatste jaar. De simulatie zelf verandert niet; de berekening van het gekozen jaar blijft in nominale bedragen." },
-  st2029: { label: "2029-stelsel", tip: "Welke stelsels dit tabblad toont in de grafieken en tabellen. Minimaal één stelsel blijft geselecteerd. Standaard staan het 2029-stelsel en het huidige stelsel aan." },
-  sthuidig: { label: "Huidig stelsel", tip: "Toon het huidige stelsel (forfaitair, met tegenbewijs) in dit tabblad. Zonder het huidige stelsel verdwijnen ook de percentages ten opzichte van het huidige stelsel." },
-  eigen2029: { label: "Eigen tarief en vrijstelling", tip: "Gebruik voor het 2029-stelsel in dit tabblad een eigen tarief en heffingsvrij resultaat, in plaats van de waarden op het tabblad Belastingtarieven. Alleen dit tabblad; de andere stelsels en tabbladen blijven ongewijzigd." },
-  gemmu: { label: "Reken met vast gemiddeld rendement", tip: "Elk jaar krijgt in dit tabblad hetzelfde rendement: het gemiddelde (samengestelde jaarrendement) van de gekozen normale of Student-t-verdeling, zoals ingesteld bij Rendementen en simulaties. De spreiding over de simulaties blijft op de verdeling gebaseerd. Dit geldt alleen voor dit tabblad." },
-  gemrend: { label: "Reken met vast gemiddeld rendement dataset", tip: "Elk jaar krijgt in dit tabblad hetzelfde rendement: het samengestelde jaargemiddelde van de geladen historische data (met dividend zoals ingesteld). Dit geldt alleen voor dit tabblad en alleen als er data is geladen; de spreiding over de simulaties blijft op de historische data gebaseerd." },
+  st2029: { label: "2029-stelsel", tip: "Welke stelsels dit scenario toont in de grafieken en tabellen. Minimaal één stelsel blijft geselecteerd. Standaard staan het 2029-stelsel en het huidige stelsel aan." },
+  sthuidig: { label: "Huidig stelsel", tip: "Toon het huidige stelsel (forfaitair, met tegenbewijs) in dit scenario. Zonder het huidige stelsel verdwijnen ook de percentages ten opzichte van het huidige stelsel." },
+  eigen2029: { label: "Eigen tarief en vrijstelling", tip: "Gebruik voor het 2029-stelsel in dit scenario een eigen tarief en heffingsvrij resultaat, in plaats van de waarden op het tabblad Belastingtarieven. Alleen dit scenario; de andere stelsels en scenario's blijven ongewijzigd." },
+  gemmu: { label: "Reken met vast gemiddeld rendement", tip: "Elk jaar krijgt in dit scenario hetzelfde rendement: het gemiddelde (samengestelde jaarrendement) van de gekozen normale of Student-t-verdeling, zoals ingesteld bij Rendementen en simulaties. De spreiding over de simulaties blijft op de verdeling gebaseerd. Dit geldt alleen voor dit scenario." },
+  gemrend: { label: "Reken met vast gemiddeld rendement dataset", tip: "Elk jaar krijgt in dit scenario hetzelfde rendement: het samengestelde jaargemiddelde van de geladen historische data (met dividend zoals ingesteld). Dit geldt alleen voor dit scenario en alleen als er data is geladen; de spreiding over de simulaties blijft op de historische data gebaseerd." },
   e1: { label: "Tarief laag (%)", tip: "Tarief over het deel van het resultaat tot de schijfgrens (zie Belastingtarieven). Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
   e2: { label: "Tarief hoog (%)", tip: "Tarief over het deel van het resultaat boven de schijfgrens. Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
   evrij: { label: "Heffingsvrij resultaat p.p. (€)", tip: "In het 2029-stelsel is de vrijstelling een bedrag aan resultaat (rendement) per persoon, geen vermogen. Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
   stgeen: { label: "Zonder belasting", tip: "Toon ook het verloop zonder box 3-belasting, als referentie. Standaard uit." },
-  stvab: { label: "VAB", tip: "Toon de vermogensaanwasbelasting in dit tabblad." },
+  stvab: { label: "VAB", tip: "Toon de vermogensaanwasbelasting in dit scenario." },
   partner: { label: "Fiscaal partner", tip: "Je rekent dan met twee personen, dus met de vrijstellingen voor twee personen." },
   uit: { label: "Belasting uit portefeuille", tip: "Aan: de belasting wordt betaald uit de portefeuille, door daarvoor beleggingen te verkopen." },
   harvest: { label: "Tax gain harvesting", tip: "Alleen in het 2029-stelsel: in jaren waarin je onttrekking onder de vrijstelling blijft, verkoop je tot aan de vrijstelling en herbeleg je dat direct." },
@@ -246,7 +246,7 @@ const WEERGAVEOPSLAG = "box3-weergave";
 // Invoervelden die in de simpele weergave zichtbaar zijn; de invoertabel op het tabblad Vergelijken toont in die weergave alleen deze velden.
 const SIMPELE_VELDEN = ["V0", "S0", "D0", "dy", "rs", "rd", "Km", "ks", "Wm", "wms", "iinf", "st2029", "sthuidig", "stvab", "stgeen",
   "startjaar", "n", "inf", "reeel", "partner", "uit", "gemrend", "gemmu"];
-const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg (onbelast)", "Stelsels tonen in dit tabblad", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
+const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
 const STELSELOPSLAG = "box3-stelsels";
 
 const KLEUREN = ["#1f77b4", "#e8730c", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17a2b8"];

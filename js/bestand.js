@@ -4,7 +4,7 @@
 
 const STAAT_SLEUTELS = [OPSLAG, TARIEFOPSLAG, REEKSOPSLAG, MAANDOPSLAG, KOERSOPSLAG, KOLOMOPSLAG, STELSELOPSLAG];
 const STAAT_NAMEN = {
-  [OPSLAG]: "tabbladen", [TARIEFOPSLAG]: "belastingtarieven", [REEKSOPSLAG]: "rendementen en simulaties",
+  [OPSLAG]: "scenario's", [TARIEFOPSLAG]: "belastingtarieven", [REEKSOPSLAG]: "rendementen en simulaties",
   [MAANDOPSLAG]: "historische data", [KOERSOPSLAG]: "koersen na dividenduitkering", [KOLOMOPSLAG]: "kolomkeuze", [STELSELOPSLAG]: "stelselkeuze",
 };
 let ingelezenStaat = null;
@@ -38,7 +38,7 @@ function leesStaatBestand(bestand) {
       const staat = JSON.parse(lezer.result);
       if (!staat || staat.programma !== "box3-rekentool" || typeof staat.gegevens !== "object") throw new Error("Dit is geen bestand met opgeslagen gegevens van deze tool.");
       const tabs = staat.gegevens[OPSLAG];
-      if (tabs !== undefined && (!Array.isArray(tabs) || !tabs.length || tabs.some(t => !t || typeof t.naam !== "string" || typeof t.waarden !== "object"))) throw new Error("De tabbladen in het bestand zijn onleesbaar.");
+      if (tabs !== undefined && (!Array.isArray(tabs) || !tabs.length || tabs.some(t => !t || typeof t.naam !== "string" || typeof t.waarden !== "object"))) throw new Error("De scenario's in het bestand zijn onleesbaar.");
       const gegevens = Object.fromEntries(Object.entries(staat.gegevens).filter(([sleutel]) => STAAT_SLEUTELS.includes(sleutel)));
       if (!Object.keys(gegevens).length) throw new Error("Het bestand bevat geen gegevens om te laden.");
       ingelezenStaat = gegevens;

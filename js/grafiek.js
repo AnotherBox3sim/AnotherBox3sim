@@ -80,7 +80,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const getekend = element(ids.grafiek).clientWidth;
   const bedragPx = eenvoudig ? 12 : Math.max(9, Math.min(12, getekend ? 13000 / getekend : 12)), bedragSchaal = bedragPx / (eenvoudig ? 13 : 12);
   const labelTekst = (l, bedrag) => `${euro(bedrag)} (${euro(l.belasting)})${naamTekst(l)}`;
-  const KOPBEDRAG = "Vermogen (betaalde belasting)", KOPTAB = "Tabblad";
+  const KOPBEDRAG = "Vermogen (betaalde belasting)", KOPTAB = "Scenario";
   // Vergelijken: rechts van de bedragen staat een kolom met de tabbladnaam; lange namen worden ingekort.
   const tabNaam = naam => kortAf(naam, bedragPx, 11 * bedragPx);
   const bedragKolom = metNaam ? Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16 : 0;
@@ -100,7 +100,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const eerstejaar = resultaten[0]?.u.jaren[0]?.jaar ?? STARTJAAR;
   const jaarTekst = i => (i === 0 ? "start" : eerstejaar + i - 1);
 
-  let svg = `<svg viewBox="0 0 ${B} ${H}" width="100%" role="img" aria-label="Waardeontwikkeling per tabblad" style="display:block">`;
+  let svg = `<svg viewBox="0 0 ${B} ${H}" width="100%" role="img" aria-label="Waardeontwikkeling per scenario" style="display:block">`;
   schaal.ticks.forEach(w => {
     svg += `<line x1="${links}" x2="${B - rechts}" y1="${y(w)}" y2="${y(w)}" style="stroke:var(--lijn)" stroke-width="1"${w === schaal.min ? "" : ' stroke-dasharray="2 4"'}/>` +
       `<text x="${links - 10}" y="${y(w) + 4}" text-anchor="end">${kortBedrag(w)}</text>`;

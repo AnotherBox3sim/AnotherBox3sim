@@ -35,8 +35,8 @@ Deze tool is gevibecoded met Claude (van Anthropic): de code is geschreven in ee
 
 - Rekenen per jaar met inflatie (nominaal of reëel), dividend, rente op spaargeld, schulden, kosten (fonds, broker, transactie) en box 1-inkomen met heffingskortingen.
 - Onttrekking per jaar als vast bedrag of als percentage van het vermogen (bijvoorbeeld `30000` of `4%`), een vast bedrag per maand, plus eenmalige onttrekkingen en eenmalige inleg. De periodieke inleg stopt vanaf het jaar waarin de onttrekking begint. Bij elk van die vier staat een startjaar en een optioneel eindjaar (tot en met).
-- Tax gain harvesting, fiscaal partner en een eigen tarief en vrijstelling voor het 2029-stelsel per tabblad.
-- Meerdere scenario's in tabbladen, te kopiëren, te hernoemen en te vergelijken.
+- Tax gain harvesting, fiscaal partner en een eigen tarief en vrijstelling voor het 2029-stelsel per scenario.
+- Meerdere scenario's, te kopiëren, te hernoemen en te vergelijken.
 - Rendementen uit historische maandcijfers (willekeurige blokken uit de historische data), een vast rendement, of een normale of Student-t-verdeling.
 - Spreiding over duizenden simulaties, getoond als boxplots (mediaan, 25e-75e en 10e-90e percentiel), plus de kans dat het vermogen opraakt.
 - Exporteren van grafieken en tabellen als PNG of als tekst voor Reddit.
@@ -64,7 +64,7 @@ De scripts zijn gewone scripts (geen modules), zodat de tool ook vanaf `file://`
 
 ## Opslag en privacy
 
-Tabbladen, instellingen en geladen data worden bewaard in de lokale opslag van je browser (`localStorage`). Op het tabblad *Opslaan en laden* kun je ze downloaden, uploaden en wissen. Wis je de gegevens van de site in je browser, dan zijn ze weg.
+Scenario's, instellingen en geladen data worden bewaard in de lokale opslag van je browser (`localStorage`). Op het tabblad *Opslaan en laden* kun je ze downloaden, uploaden en wissen. Wis je de gegevens van de site in je browser, dan zijn ze weg.
 
 ## Beperkingen
 

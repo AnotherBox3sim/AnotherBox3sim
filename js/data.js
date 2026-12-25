@@ -72,7 +72,7 @@ function toonDataStatus(fout) {
   status.innerHTML = `<p><b>${n} maanden</b> (circa ${(n / 12).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} jaar) geladen. Bron: ${bron === "upload" ? "zelf geüpload of geplakt" : bron}.</p>
     <p>Gemiddeld rendement per jaar (samengesteld): ${procent(jaarlijks)}. Standaardafwijking per jaar: ${procent(afwijking * Math.sqrt(12))}.
     Beste maand: ${procent(Math.max(...maanden))}, slechtste maand: ${procent(Math.min(...maanden))}.</p>
-    ${koersData ? `<p><b>Koersen na dividenduitkering:</b> bij het rekenen wordt het dividend van het tabblad erbij opgeteld (nu ${huidigDividend()}% per jaar), zodat het totaalrendement ${procent((maandenVoor(huidigDividend()).reduce((v, r) => v * (1 + r), 1)) ** (12 / n) - 1)} per jaar is (samengesteld).${huidigDividend() > 0 ? "" : " Het dividend staat op 0%: er wordt dus niets bij opgeteld."}</p>` : ""}<p>Controleer deze cijfers met de bron. Lijken ze niet te kloppen (bijvoorbeeld dagcijfers in plaats van maandcijfers), laad dan de juiste data.</p>${melding}`;
+    ${koersData ? `<p><b>Koersen na dividenduitkering:</b> bij het rekenen wordt het dividend van het scenario erbij opgeteld (nu ${huidigDividend()}% per jaar), zodat het totaalrendement ${procent((maandenVoor(huidigDividend()).reduce((v, r) => v * (1 + r), 1)) ** (12 / n) - 1)} per jaar is (samengesteld).${huidigDividend() > 0 ? "" : " Het dividend staat op 0%: er wordt dus niets bij opgeteld."}</p>` : ""}<p>Controleer deze cijfers met de bron. Lijken ze niet te kloppen (bijvoorbeeld dagcijfers in plaats van maandcijfers), laad dan de juiste data.</p>${melding}`;
 }
 
 function zetMaanden(lijst, nieuweBron) {

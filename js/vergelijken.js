@@ -7,7 +7,7 @@ function toonTabkeuze() {
     `<label><input type="checkbox" data-stelsel="${id}" ${gekozenStelsels.has(id) ? "checked" : ""} ${gekozenStelsels.size <= 1 && gekozenStelsels.has(id) ? "disabled" : ""}> ${naam}</label>`).join("");
   const tabs = tabbladen.map((tab, i) =>
     `<span class="vgtab" draggable="true" data-pos="${i}">${i > 0 ? `<span class="pijl" data-van="${i}" data-r="-1" title="Naar voren verplaatsen">◀</span>` : ""}<label><input type="checkbox" data-i="${i}" ${tab.inVergelijking === false ? "" : "checked"}> ${veilig(tab.naam)}</label>${i < tabbladen.length - 1 ? `<span class="pijl" data-van="${i}" data-r="1" title="Naar achteren verplaatsen">▶</span>` : ""}</span>`).join("");
-  element("tabkeuze").innerHTML = `<b>Stelsels</b><div class="vgkeuzes">${stelsels}</div><b>Tabbladen</b><div class="vgkeuzes">${tabs}</div>`;
+  element("tabkeuze").innerHTML = `<b>Stelsels</b><div class="vgkeuzes">${stelsels}</div><b>Scenario's</b><div class="vgkeuzes">${tabs}</div>`;
   [...element("tabkeuze").querySelectorAll(".pijl[data-van]")].forEach(pijl => {
     pijl.onclick = () => verplaats(+pijl.dataset.van, +pijl.dataset.van + +pijl.dataset.r);
   });
@@ -60,7 +60,7 @@ function toonVergelijking() {
   if (!zichtbaar.length) {
     stopSimulaties();
     element("vi").innerHTML = "";
-    element("vt").innerHTML = "<tbody><tr><td>Vink minstens één tabblad aan om te vergelijken.</td></tr></tbody>";
+    element("vt").innerHTML = "<tbody><tr><td>Vink minstens één scenario aan om te vergelijken.</td></tr></tbody>";
     element("vgrafieken").innerHTML = "";
     element("grafiek").innerHTML = "";
     element("legenda").innerHTML = "";
@@ -193,7 +193,7 @@ function hernoemInVergelijking(cel) {
   veld.type = "text";
   veld.maxLength = 40;
   veld.value = tab.naam;
-  veld.setAttribute("aria-label", "Naam van het tabblad");
+  veld.setAttribute("aria-label", "Naam van het scenario");
   veld.style.cssText = "width:100%;min-width:8em;text-align:center";
   cel.textContent = "";
   cel.appendChild(veld);
@@ -214,7 +214,7 @@ function hernoemInVergelijking(cel) {
 function tekenSpreidingVergelijking(alle) {
   const resultaten = alle.filter(x => !x.vast); // tabbladen met een vast rendement hebben geen spreiding en dus geen boxplot
   if (!resultaten.length) {
-    element("vgrafieken").innerHTML = '<p class="zacht">Alle tabbladen rekenen met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
+    element("vgrafieken").innerHTML = `<p class="zacht">Alle scenario's rekenen met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>`;
     return;
   }
   const balken = (s, a, b, c, d, metBruto, brutoRij = 2, naamBruto = "2029 bruto (vóór uitgestelde belasting)", naamNetto = "2029 netto (na uitgestelde belasting)") => [

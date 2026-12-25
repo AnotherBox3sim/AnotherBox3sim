@@ -136,7 +136,7 @@ function toonSpreiding() {
   const st = stelselsVan(invoer);
   const vast = heeftVastRendement(invoer); // bij een vast rendement is er geen spreiding: geen boxplots en alleen streepjes in de tabellen
   document.querySelector('[data-staafgroep="mcgrafieken"]').closest("p").hidden = vast;
-  if (vast) element("mcgrafieken").innerHTML = '<p class="zacht">Dit tabblad rekent met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
+  if (vast) element("mcgrafieken").innerHTML = '<p class="zacht">Dit scenario rekent met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
   else if (spreiding) tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st);
   const leeg = vast ? "–" : spreiding ? null : "…"; // geen getallen: vast rendement, of nog aan het rekenen
   const opt = (id, regel) => (st.has(id) ? [regel] : []); // rij alleen als het stelsel getoond wordt
@@ -446,7 +446,7 @@ function herbereken() {
   gekozenRij = Math.min(gekozenRij, invoer.n - 1);
   toonTotalen();
   toonSpreiding();
-  tekenGrafiek([{ index: actief, naam: tabbladen[actief]?.naam || "Tabblad", V0: invoer.V0 + invoer.S0, u: uitkomst }],
+  tekenGrafiek([{ index: actief, naam: tabbladen[actief]?.naam || "Scenario", V0: invoer.V0 + invoer.S0, u: uitkomst }],
     { grafiek: "grafiek2", legenda: "legenda2" }, stelselsVan(invoer));
   toonJaren();
   if (!element("sim").hidden) rekenSimulaties([invoer], "mcbezig", toonSpreidingOfReken); // op een ander tabblad pas zodra je terugkomt
@@ -551,7 +551,7 @@ async function berekenMaxOnttrekkingVergelijking() {
   const status = element("vMaxStatus");
   const doel = Math.min(100, Math.max(1, +element("vMaxKans").value || 95)) / 100;
   const zichtbaar = tabbladen.filter(tab => tab.inVergelijking !== false);
-  if (!zichtbaar.length) { status.textContent = "Vink minstens één tabblad aan om te vergelijken."; return; }
+  if (!zichtbaar.length) { status.textContent = "Vink minstens één scenario aan om te vergelijken."; return; }
   knop.disabled = true;
   try {
     const rijen = [];
@@ -560,13 +560,13 @@ async function berekenMaxOnttrekkingVergelijking() {
       vulVelden(zichtbaar[k]);
       const p = leesInvoer();
       const { perStelsel, berekeningen } = await zoekMaxOnttrekking(p, doel, gekozenStelsels,
-        n => { status.textContent = `Bezig met tabblad ${k + 1} van ${zichtbaar.length}… (${n} onttrekkingsniveaus doorgerekend)`; });
+        n => { status.textContent = `Bezig met scenario ${k + 1} van ${zichtbaar.length}… (${n} onttrekkingsniveaus doorgerekend)`; });
       totaal += berekeningen;
       rijen.push({ naam: zichtbaar[k].naam, perStelsel });
     }
     vergelijkMaxDoel = doel;
     toonMaxVergelijking(rijen);
-    status.textContent = `Klaar: ${zichtbaar.length} tabbladen, ${totaal} onttrekkingsniveaus, gewenste slagingskans ${tekstKans(doel)}.`;
+    status.textContent = `Klaar: ${zichtbaar.length} scenario's, ${totaal} onttrekkingsniveaus, gewenste slagingskans ${tekstKans(doel)}.`;
     vergelijkMaxSleutel = vergelijkSleutel();
   } finally {
     knop.disabled = false;

@@ -1946,19 +1946,19 @@ body:not(.eenvoudig) #vi thead th {
           <button type="button" data-weergave="uitgebreid">Uitgebreid</button>
         </div>
       </div>
-      <!-- Rij met scenario-tabbladen (+ nieuw tabblad met standaardwaarden, kopieer-icoon kopieert het huidige tabblad) -->
+      <!-- Rij met scenario's (+ nieuw scenario met standaardwaarden, kopieer-icoon kopieert het huidige scenario) -->
       <div class="tabrij" id="scenariorij">
         <button
           id="plus"
-          title="Nieuw tabblad met standaardwaarden"
-          aria-label="Nieuw tabblad"
+          title="Nieuw scenario met standaardwaarden"
+          aria-label="Nieuw scenario"
         >
           +
         </button>
         <button
           id="kopieer"
-          title="Huidig tabblad kopiëren naar een nieuw tabblad"
-          aria-label="Tabblad kopiëren"
+          title="Huidig scenario kopiëren naar een nieuw scenario"
+          aria-label="Scenario kopiëren"
         >
           <svg
             viewBox="0 0 24 24"
@@ -1976,8 +1976,8 @@ body:not(.eenvoudig) #vi thead th {
           </svg>
         </button>
         <nav id="tabs"></nav>
-        <!-- Alleen bij Vergelijken: welke stelsels en tabbladen meedoen -->
-        <div id="tabkeuze" role="group" aria-label="Stelsels en tabbladen in de vergelijking"></div>
+        <!-- Alleen bij Vergelijken: welke stelsels en scenario's meedoen -->
+        <div id="tabkeuze" role="group" aria-label="Stelsels en scenario's in de vergelijking"></div>
       </div>
     </div>
 
@@ -2007,7 +2007,7 @@ body:not(.eenvoudig) #vi thead th {
           >
         </p>
         <p class="zacht">
-          Aan: de tool telt het dividend uit de instellingen van het tabblad
+          Aan: de tool telt het dividend uit de instellingen van het scenario
           (percentage per jaar) bij elk maandrendement op om het totaalrendement
           te krijgen. Uit: de data zijn al een totaalrendement, inclusief
           herbelegd dividend.
@@ -2050,7 +2050,7 @@ body:not(.eenvoudig) #vi thead th {
     <!-- Tab Rendementen en simulaties -->
     <div id="rendementen" hidden>
       <p>
-        Deze instellingen gelden voor alle tabbladen, zodat de tabbladen eerlijk
+        Deze instellingen gelden voor alle scenario's, zodat de scenario's eerlijk
         te vergelijken zijn.
       </p>
       <fieldset class="groep">
@@ -2058,7 +2058,7 @@ body:not(.eenvoudig) #vi thead th {
         <p>
           De tabellen en grafieken met jaarcijfers gebruiken één reeks
           rendementen (totaalrendement inclusief dividend). Een nieuwe reeks
-          trekken verandert alle tabbladen tegelijk.
+          trekken verandert alle scenario's tegelijk.
         </p>
         <div class="velden">
           <label
@@ -2129,7 +2129,7 @@ body:not(.eenvoudig) #vi thead th {
           Voor de spreiding en de medianen: altijd willekeurige trekkingen, los
           van de gekozen reeks hierboven. Bij een kansverdeling komen ze uit die
           verdeling, anders uit de hele dataset (ook als je hierboven een vast
-          rendement kiest). Alle tabbladen gebruiken dezelfde set.
+          rendement kiest). Alle scenario's gebruiken dezelfde set.
         </p>
         <div class="velden">
           <label
@@ -2179,7 +2179,7 @@ body:not(.eenvoudig) #vi thead th {
             type="button"
             class="trek"
             data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+            title="Trek een nieuwe reeks rendementen voor alle scenario's"
           >
             Trek nieuwe rendementen
           </button>
@@ -2200,7 +2200,7 @@ body:not(.eenvoudig) #vi thead th {
             type="button"
             class="trek"
             data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+            title="Trek een nieuwe reeks rendementen voor alle scenario's"
           >
             Trek nieuwe rendementen
           </button>
@@ -2214,7 +2214,7 @@ body:not(.eenvoudig) #vi thead th {
             type="button"
             class="trek"
             data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+            title="Trek een nieuwe reeks rendementen voor alle scenario's"
           >
             Trek nieuwe rendementen
           </button>
@@ -2253,7 +2253,7 @@ body:not(.eenvoudig) #vi thead th {
             type="button"
             class="trek"
             data-trek="nieuwesims"
-            title="Trek een nieuwe set simulaties voor alle tabbladen"
+            title="Trek een nieuwe set simulaties voor alle scenario's"
           >
             Voer nieuwe simulaties uit
           </button>
@@ -2328,7 +2328,7 @@ body:not(.eenvoudig) #vi thead th {
     <!-- Tab Vergelijken -->
     <div id="verg" hidden>
       <details class="vouw">
-        <summary><span class="rand">Invoer per tabblad</span></summary>
+        <summary><span class="rand">Invoer per scenario</span></summary>
         <div class="w"><table id="vi"></table></div>
       </details>
       <details class="vouw" open>
@@ -2338,13 +2338,13 @@ body:not(.eenvoudig) #vi thead th {
             type="button"
             class="trek"
             data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+            title="Trek een nieuwe reeks rendementen voor alle scenario's"
           >
             Trek nieuwe rendementen
           </button>
         </summary>
         <p>
-          Waarde per tabblad op 31 december, voor de gekozen reeks rendementen.
+          Waarde per scenario op 31 december, voor de gekozen reeks rendementen.
           Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel
           gestippeld de VAB en streep-punt de situatie zonder belasting.
         </p>
@@ -2359,7 +2359,7 @@ body:not(.eenvoudig) #vi thead th {
             type="button"
             class="trek"
             data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle tabbladen"
+            title="Trek een nieuwe reeks rendementen voor alle scenario's"
           >
             Trek nieuwe rendementen
           </button>
@@ -2372,7 +2372,7 @@ body:not(.eenvoudig) #vi thead th {
           Maximale onttrekking bij een gewenste slagingskans
         </h4>
         <p class="uitleg" data-uitgebreid>
-          Berekent voor alle tabbladen die meedoen en per gekozen stelsel de
+          Berekent voor alle scenario's die meedoen en per gekozen stelsel de
           hoogste jaarlijkse onttrekking (op € 100 nauwkeurig, in prijzen van
           het startjaar) waarbij het eindvermogen in minstens het gekozen
           percentage van de simulaties boven € 0 blijft. Alleen het veld
@@ -2396,7 +2396,7 @@ body:not(.eenvoudig) #vi thead th {
             type="button"
             class="trek"
             data-trek="nieuwesims"
-            title="Trek een nieuwe set simulaties voor alle tabbladen"
+            title="Trek een nieuwe set simulaties voor alle scenario's"
           >
             Voer nieuwe simulaties uit
           </button>
@@ -2429,7 +2429,7 @@ body:not(.eenvoudig) #vi thead th {
       <details class="vouw" open>
         <summary><span class="rand">Gegevens downloaden</span></summary>
         <p>
-          Download alles wat je hebt ingesteld in één bestand: de tabbladen met
+          Download alles wat je hebt ingesteld in één bestand: de scenario's met
           hun invoer, de belastingtarieven, de instellingen voor rendementen en
           simulaties, de geladen historische data en je keuzes voor kolommen en
           stelsels. Met dat bestand zet je de tool later of op een andere
@@ -2479,11 +2479,11 @@ body:not(.eenvoudig) #vi thead th {
           <li>
             Koersdata: zijn de geladen data koersen na dividenduitkering (aan te
             vinken bij Historische data), dan telt de tool het dividend van het
-            tabblad (percentage per jaar, gelijk verdeeld over de maanden) bij
+            scenario (percentage per jaar, gelijk verdeeld over de maanden) bij
             elk maandrendement op. Het totaalrendement is dan koersrendement
             plus dividend, zoals de rest van de berekening het gebruikt. Omdat
-            het dividend per tabblad kan verschillen, kunnen ook de rendementen
-            per tabblad verschillen.
+            het dividend per scenario kan verschillen, kunnen ook de rendementen
+            per scenario verschillen.
           </li>
           <li>
             Historische simulatie: uit de geladen maandrendementen worden
@@ -2509,7 +2509,7 @@ body:not(.eenvoudig) #vi thead th {
             totalen zijn de som van die reële jaarbedragen en eindbedragen
             worden gedeeld door de inflatie tot het laatste jaar. De
             slagingskans verandert niet. Op het tabblad Vergelijken kunnen
-            tabbladen met en zonder deze optie naast elkaar staan; let dan op de
+            scenario's met en zonder deze optie naast elkaar staan; let dan op de
             eenheden.
           </li>
           <li>
@@ -2628,23 +2628,23 @@ body:not(.eenvoudig) #vi thead th {
           </li>
           <li>
             Eigen tarief 2029-stelsel: bij de belasting-instellingen van een
-            tabblad kun je een eigen tarief (laag en hoog) en een eigen
+            scenario kun je een eigen tarief (laag en hoog) en een eigen
             heffingsvrij resultaat per persoon kiezen voor het 2029-stelsel. Dat
-            geldt alleen voor dat tabblad; de schijfgrens en de andere stelsels
+            geldt alleen voor dat scenario; de schijfgrens en de andere stelsels
             blijven die van het tabblad Belastingtarieven.
           </li>
           <li>
-            Weergave: bij de scenario's kies je onder de tabbladen tussen de
-            simpele en de uitgebreide weergave (geldt voor alle tabbladen). De
+            Weergave: rechts naast het menu kies je tussen de
+            simpele en de uitgebreide weergave (geldt voor alle scenario's). De
             simpele weergave toont alleen de belangrijkste invoer, de grafiek en
             de staafdiagrammen. De invoer die je dan niet ziet, houdt de
             standaardwaarde of de waarde die je eerder invulde.
           </li>
           <li>
-            Stelselkeuze: bij de instellingen van een tabblad kies je welke
-            stelsels dat tabblad toont (minimaal één; standaard het 2029-stelsel
+            Stelselkeuze: bij de instellingen van een scenario kies je welke
+            stelsels dat scenario toont (minimaal één; standaard het 2029-stelsel
             en het huidige stelsel). De keuze bepaalt de grafieken, tabellen,
-            slagingskans en maximale onttrekking van dat tabblad. De percentages
+            slagingskans en maximale onttrekking van dat scenario. De percentages
             zijn het verschil met het huidige stelsel en verdwijnen als dat niet
             getoond wordt. Het tabblad Vergelijken heeft een eigen stelselkeuze.
           </li>
@@ -2956,7 +2956,7 @@ const GROEPEN = [
     "#Box 1 inkomen", "b1", "b1stop", "pens", "pstart", "pensA", "b1inf", "b1index", "ahkaan"]],
   ["Eenmalige inleg", ["@inleg"]],
   ["Onttrekkingen (jaarlijks en eenmalig)", ["#Onttrekking", "W0", "ws", "we", "Wm", "wms", "wme", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin", "#Eenmalige onttrekkingen", "@eenmalig"]],
-  ["Kosten en instellingen", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Stelsels tonen in dit tabblad", "st2029", "sthuidig", "stvab", "stgeen", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
+  ["Kosten en instellingen", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
 ];
 {
   const ingedeeld = GROEPEN.flatMap(([, ids]) => ids);
@@ -3016,16 +3016,16 @@ const VELDUITLEG = {
   tk: { label: "Transactiekosten (%)", tip: "Percentage over elke verkoop en aankoop van beleggingen: verkoop voor onttrekkingen, belasting en kosten, aankoop van inleg en herbelegd dividend, en verkopen en direct terugkopen (herbeleggen, tax gain harvesting; die tellen dubbel). De kosten worden uit de portefeuille betaald. Aftrekbaar in het 2029-stelsel als brokerkosten aftrekbaar zijn; in de andere stelsels niet." },
   aftrek: { label: "Brokerkosten aftrekbaar", tip: "Alleen in het 2029-stelsel: de brokerkosten (en transactiekosten) mogen van het rendement worden afgetrokken." },
   reeel: { label: "Reële waarden", tip: "Toon alle bedragen in tabellen en grafieken gecorrigeerd voor inflatie, in prijzen van het startjaar. Elk jaar wordt gedeeld door de opgebouwde inflatie, eindbedragen door de inflatie tot het laatste jaar. De simulatie zelf verandert niet; de berekening van het gekozen jaar blijft in nominale bedragen." },
-  st2029: { label: "2029-stelsel", tip: "Welke stelsels dit tabblad toont in de grafieken en tabellen. Minimaal één stelsel blijft geselecteerd. Standaard staan het 2029-stelsel en het huidige stelsel aan." },
-  sthuidig: { label: "Huidig stelsel", tip: "Toon het huidige stelsel (forfaitair, met tegenbewijs) in dit tabblad. Zonder het huidige stelsel verdwijnen ook de percentages ten opzichte van het huidige stelsel." },
-  eigen2029: { label: "Eigen tarief en vrijstelling", tip: "Gebruik voor het 2029-stelsel in dit tabblad een eigen tarief en heffingsvrij resultaat, in plaats van de waarden op het tabblad Belastingtarieven. Alleen dit tabblad; de andere stelsels en tabbladen blijven ongewijzigd." },
-  gemmu: { label: "Reken met vast gemiddeld rendement", tip: "Elk jaar krijgt in dit tabblad hetzelfde rendement: het gemiddelde (samengestelde jaarrendement) van de gekozen normale of Student-t-verdeling, zoals ingesteld bij Rendementen en simulaties. De spreiding over de simulaties blijft op de verdeling gebaseerd. Dit geldt alleen voor dit tabblad." },
-  gemrend: { label: "Reken met vast gemiddeld rendement dataset", tip: "Elk jaar krijgt in dit tabblad hetzelfde rendement: het samengestelde jaargemiddelde van de geladen historische data (met dividend zoals ingesteld). Dit geldt alleen voor dit tabblad en alleen als er data is geladen; de spreiding over de simulaties blijft op de historische data gebaseerd." },
+  st2029: { label: "2029-stelsel", tip: "Welke stelsels dit scenario toont in de grafieken en tabellen. Minimaal één stelsel blijft geselecteerd. Standaard staan het 2029-stelsel en het huidige stelsel aan." },
+  sthuidig: { label: "Huidig stelsel", tip: "Toon het huidige stelsel (forfaitair, met tegenbewijs) in dit scenario. Zonder het huidige stelsel verdwijnen ook de percentages ten opzichte van het huidige stelsel." },
+  eigen2029: { label: "Eigen tarief en vrijstelling", tip: "Gebruik voor het 2029-stelsel in dit scenario een eigen tarief en heffingsvrij resultaat, in plaats van de waarden op het tabblad Belastingtarieven. Alleen dit scenario; de andere stelsels en scenario's blijven ongewijzigd." },
+  gemmu: { label: "Reken met vast gemiddeld rendement", tip: "Elk jaar krijgt in dit scenario hetzelfde rendement: het gemiddelde (samengestelde jaarrendement) van de gekozen normale of Student-t-verdeling, zoals ingesteld bij Rendementen en simulaties. De spreiding over de simulaties blijft op de verdeling gebaseerd. Dit geldt alleen voor dit scenario." },
+  gemrend: { label: "Reken met vast gemiddeld rendement dataset", tip: "Elk jaar krijgt in dit scenario hetzelfde rendement: het samengestelde jaargemiddelde van de geladen historische data (met dividend zoals ingesteld). Dit geldt alleen voor dit scenario en alleen als er data is geladen; de spreiding over de simulaties blijft op de historische data gebaseerd." },
   e1: { label: "Tarief laag (%)", tip: "Tarief over het deel van het resultaat tot de schijfgrens (zie Belastingtarieven). Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
   e2: { label: "Tarief hoog (%)", tip: "Tarief over het deel van het resultaat boven de schijfgrens. Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
   evrij: { label: "Heffingsvrij resultaat p.p. (€)", tip: "In het 2029-stelsel is de vrijstelling een bedrag aan resultaat (rendement) per persoon, geen vermogen. Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
   stgeen: { label: "Zonder belasting", tip: "Toon ook het verloop zonder box 3-belasting, als referentie. Standaard uit." },
-  stvab: { label: "VAB", tip: "Toon de vermogensaanwasbelasting in dit tabblad." },
+  stvab: { label: "VAB", tip: "Toon de vermogensaanwasbelasting in dit scenario." },
   partner: { label: "Fiscaal partner", tip: "Je rekent dan met twee personen, dus met de vrijstellingen voor twee personen." },
   uit: { label: "Belasting uit portefeuille", tip: "Aan: de belasting wordt betaald uit de portefeuille, door daarvoor beleggingen te verkopen." },
   harvest: { label: "Tax gain harvesting", tip: "Alleen in het 2029-stelsel: in jaren waarin je onttrekking onder de vrijstelling blijft, verkoop je tot aan de vrijstelling en herbeleg je dat direct." },
@@ -3104,7 +3104,7 @@ const WEERGAVEOPSLAG = "box3-weergave";
 // Invoervelden die in de simpele weergave zichtbaar zijn; de invoertabel op het tabblad Vergelijken toont in die weergave alleen deze velden.
 const SIMPELE_VELDEN = ["V0", "S0", "D0", "dy", "rs", "rd", "Km", "ks", "Wm", "wms", "iinf", "st2029", "sthuidig", "stvab", "stgeen",
   "startjaar", "n", "inf", "reeel", "partner", "uit", "gemrend", "gemmu"];
-const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg (onbelast)", "Stelsels tonen in dit tabblad", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
+const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
 const STELSELOPSLAG = "box3-stelsels";
 
 const KLEUREN = ["#1f77b4", "#e8730c", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17a2b8"];
@@ -3970,7 +3970,7 @@ function toonSpreiding() {
   const st = stelselsVan(invoer);
   const vast = heeftVastRendement(invoer); // bij een vast rendement is er geen spreiding: geen boxplots en alleen streepjes in de tabellen
   document.querySelector('[data-staafgroep="mcgrafieken"]').closest("p").hidden = vast;
-  if (vast) element("mcgrafieken").innerHTML = '<p class="zacht">Dit tabblad rekent met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
+  if (vast) element("mcgrafieken").innerHTML = '<p class="zacht">Dit scenario rekent met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
   else if (spreiding) tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st);
   const leeg = vast ? "–" : spreiding ? null : "…"; // geen getallen: vast rendement, of nog aan het rekenen
   const opt = (id, regel) => (st.has(id) ? [regel] : []); // rij alleen als het stelsel getoond wordt
@@ -4280,7 +4280,7 @@ function herbereken() {
   gekozenRij = Math.min(gekozenRij, invoer.n - 1);
   toonTotalen();
   toonSpreiding();
-  tekenGrafiek([{ index: actief, naam: tabbladen[actief]?.naam || "Tabblad", V0: invoer.V0 + invoer.S0, u: uitkomst }],
+  tekenGrafiek([{ index: actief, naam: tabbladen[actief]?.naam || "Scenario", V0: invoer.V0 + invoer.S0, u: uitkomst }],
     { grafiek: "grafiek2", legenda: "legenda2" }, stelselsVan(invoer));
   toonJaren();
   if (!element("sim").hidden) rekenSimulaties([invoer], "mcbezig", toonSpreidingOfReken); // op een ander tabblad pas zodra je terugkomt
@@ -4385,7 +4385,7 @@ async function berekenMaxOnttrekkingVergelijking() {
   const status = element("vMaxStatus");
   const doel = Math.min(100, Math.max(1, +element("vMaxKans").value || 95)) / 100;
   const zichtbaar = tabbladen.filter(tab => tab.inVergelijking !== false);
-  if (!zichtbaar.length) { status.textContent = "Vink minstens één tabblad aan om te vergelijken."; return; }
+  if (!zichtbaar.length) { status.textContent = "Vink minstens één scenario aan om te vergelijken."; return; }
   knop.disabled = true;
   try {
     const rijen = [];
@@ -4394,13 +4394,13 @@ async function berekenMaxOnttrekkingVergelijking() {
       vulVelden(zichtbaar[k]);
       const p = leesInvoer();
       const { perStelsel, berekeningen } = await zoekMaxOnttrekking(p, doel, gekozenStelsels,
-        n => { status.textContent = `Bezig met tabblad ${k + 1} van ${zichtbaar.length}… (${n} onttrekkingsniveaus doorgerekend)`; });
+        n => { status.textContent = `Bezig met scenario ${k + 1} van ${zichtbaar.length}… (${n} onttrekkingsniveaus doorgerekend)`; });
       totaal += berekeningen;
       rijen.push({ naam: zichtbaar[k].naam, perStelsel });
     }
     vergelijkMaxDoel = doel;
     toonMaxVergelijking(rijen);
-    status.textContent = `Klaar: ${zichtbaar.length} tabbladen, ${totaal} onttrekkingsniveaus, gewenste slagingskans ${tekstKans(doel)}.`;
+    status.textContent = `Klaar: ${zichtbaar.length} scenario's, ${totaal} onttrekkingsniveaus, gewenste slagingskans ${tekstKans(doel)}.`;
     vergelijkMaxSleutel = vergelijkSleutel();
   } finally {
     knop.disabled = false;
@@ -4494,7 +4494,7 @@ function toonTabs() {
   const namen = tabbladen.map(t => t.naam);
   element("tabs").innerHTML = namen
     .map((naam, i) => `<button class="${i === actief ? "aan" : ""}"${i < tabbladen.length ? ' draggable="true" title="Dubbelklik om de naam te wijzigen, sleep om de volgorde te wijzigen"' : ""}>${i === actief && i < tabbladen.length && tabbladen.length > 1
-      ? `${i > 0 ? '<span class="pijl" data-r="-1" title="Naar links verplaatsen">◀</span>' : ""}${veilig(naam)}${i < tabbladen.length - 1 ? '<span class="pijl" data-r="1" title="Naar rechts verplaatsen">▶</span>' : ""}${tabbladen.length > 1 ? (wisBevestigen ? '<span class="kruis bevestig" title="Nogmaals klikken om te verwijderen">Verwijderen?</span>' : '<span class="kruis" title="Tabblad verwijderen">×</span>') : ""}`
+      ? `${i > 0 ? '<span class="pijl" data-r="-1" title="Naar links verplaatsen">◀</span>' : ""}${veilig(naam)}${i < tabbladen.length - 1 ? '<span class="pijl" data-r="1" title="Naar rechts verplaatsen">▶</span>' : ""}${tabbladen.length > 1 ? (wisBevestigen ? '<span class="kruis bevestig" title="Nogmaals klikken om te verwijderen">Verwijderen?</span>' : '<span class="kruis" title="Scenario verwijderen">×</span>') : ""}`
       : veilig(naam)}</button>`).join("");
   [...element("tabs").children].forEach((knop, i) => {
     if (i >= tabbladen.length) return; // alleen simulatietabbladen zijn verplaatsbaar
@@ -4512,7 +4512,7 @@ function hernoem(i) {
   const veld = document.createElement("input"); // naast de knop, niet erin: spatie in een knop zou die activeren
   veld.type = "text";
   veld.maxLength = 40;
-  veld.setAttribute("aria-label", "Naam van het tabblad");
+  veld.setAttribute("aria-label", "Naam van het scenario");
   knop.replaceWith(veld);
   veld.value = tabbladen[i].naam;
   let klaar = false;
@@ -4576,7 +4576,7 @@ function toonTabkeuze() {
     `<label><input type="checkbox" data-stelsel="${id}" ${gekozenStelsels.has(id) ? "checked" : ""} ${gekozenStelsels.size <= 1 && gekozenStelsels.has(id) ? "disabled" : ""}> ${naam}</label>`).join("");
   const tabs = tabbladen.map((tab, i) =>
     `<span class="vgtab" draggable="true" data-pos="${i}">${i > 0 ? `<span class="pijl" data-van="${i}" data-r="-1" title="Naar voren verplaatsen">◀</span>` : ""}<label><input type="checkbox" data-i="${i}" ${tab.inVergelijking === false ? "" : "checked"}> ${veilig(tab.naam)}</label>${i < tabbladen.length - 1 ? `<span class="pijl" data-van="${i}" data-r="1" title="Naar achteren verplaatsen">▶</span>` : ""}</span>`).join("");
-  element("tabkeuze").innerHTML = `<b>Stelsels</b><div class="vgkeuzes">${stelsels}</div><b>Tabbladen</b><div class="vgkeuzes">${tabs}</div>`;
+  element("tabkeuze").innerHTML = `<b>Stelsels</b><div class="vgkeuzes">${stelsels}</div><b>Scenario's</b><div class="vgkeuzes">${tabs}</div>`;
   [...element("tabkeuze").querySelectorAll(".pijl[data-van]")].forEach(pijl => {
     pijl.onclick = () => verplaats(+pijl.dataset.van, +pijl.dataset.van + +pijl.dataset.r);
   });
@@ -4629,7 +4629,7 @@ function toonVergelijking() {
   if (!zichtbaar.length) {
     stopSimulaties();
     element("vi").innerHTML = "";
-    element("vt").innerHTML = "<tbody><tr><td>Vink minstens één tabblad aan om te vergelijken.</td></tr></tbody>";
+    element("vt").innerHTML = "<tbody><tr><td>Vink minstens één scenario aan om te vergelijken.</td></tr></tbody>";
     element("vgrafieken").innerHTML = "";
     element("grafiek").innerHTML = "";
     element("legenda").innerHTML = "";
@@ -4762,7 +4762,7 @@ function hernoemInVergelijking(cel) {
   veld.type = "text";
   veld.maxLength = 40;
   veld.value = tab.naam;
-  veld.setAttribute("aria-label", "Naam van het tabblad");
+  veld.setAttribute("aria-label", "Naam van het scenario");
   veld.style.cssText = "width:100%;min-width:8em;text-align:center";
   cel.textContent = "";
   cel.appendChild(veld);
@@ -4783,7 +4783,7 @@ function hernoemInVergelijking(cel) {
 function tekenSpreidingVergelijking(alle) {
   const resultaten = alle.filter(x => !x.vast); // tabbladen met een vast rendement hebben geen spreiding en dus geen boxplot
   if (!resultaten.length) {
-    element("vgrafieken").innerHTML = '<p class="zacht">Alle tabbladen rekenen met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
+    element("vgrafieken").innerHTML = `<p class="zacht">Alle scenario's rekenen met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>`;
     return;
   }
   const balken = (s, a, b, c, d, metBruto, brutoRij = 2, naamBruto = "2029 bruto (vóór uitgestelde belasting)", naamNetto = "2029 netto (na uitgestelde belasting)") => [
@@ -4901,7 +4901,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const getekend = element(ids.grafiek).clientWidth;
   const bedragPx = eenvoudig ? 12 : Math.max(9, Math.min(12, getekend ? 13000 / getekend : 12)), bedragSchaal = bedragPx / (eenvoudig ? 13 : 12);
   const labelTekst = (l, bedrag) => `${euro(bedrag)} (${euro(l.belasting)})${naamTekst(l)}`;
-  const KOPBEDRAG = "Vermogen (betaalde belasting)", KOPTAB = "Tabblad";
+  const KOPBEDRAG = "Vermogen (betaalde belasting)", KOPTAB = "Scenario";
   // Vergelijken: rechts van de bedragen staat een kolom met de tabbladnaam; lange namen worden ingekort.
   const tabNaam = naam => kortAf(naam, bedragPx, 11 * bedragPx);
   const bedragKolom = metNaam ? Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16 : 0;
@@ -4921,7 +4921,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const eerstejaar = resultaten[0]?.u.jaren[0]?.jaar ?? STARTJAAR;
   const jaarTekst = i => (i === 0 ? "start" : eerstejaar + i - 1);
 
-  let svg = `<svg viewBox="0 0 ${B} ${H}" width="100%" role="img" aria-label="Waardeontwikkeling per tabblad" style="display:block">`;
+  let svg = `<svg viewBox="0 0 ${B} ${H}" width="100%" role="img" aria-label="Waardeontwikkeling per scenario" style="display:block">`;
   schaal.ticks.forEach(w => {
     svg += `<line x1="${links}" x2="${B - rechts}" y1="${y(w)}" y2="${y(w)}" style="stroke:var(--lijn)" stroke-width="1"${w === schaal.min ? "" : ' stroke-dasharray="2 4"'}/>` +
       `<text x="${links - 10}" y="${y(w) + 4}" text-anchor="end">${kortBedrag(w)}</text>`;
@@ -5503,7 +5503,7 @@ function toonDataStatus(fout) {
   status.innerHTML = `<p><b>${n} maanden</b> (circa ${(n / 12).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} jaar) geladen. Bron: ${bron === "upload" ? "zelf geüpload of geplakt" : bron}.</p>
     <p>Gemiddeld rendement per jaar (samengesteld): ${procent(jaarlijks)}. Standaardafwijking per jaar: ${procent(afwijking * Math.sqrt(12))}.
     Beste maand: ${procent(Math.max(...maanden))}, slechtste maand: ${procent(Math.min(...maanden))}.</p>
-    ${koersData ? `<p><b>Koersen na dividenduitkering:</b> bij het rekenen wordt het dividend van het tabblad erbij opgeteld (nu ${huidigDividend()}% per jaar), zodat het totaalrendement ${procent((maandenVoor(huidigDividend()).reduce((v, r) => v * (1 + r), 1)) ** (12 / n) - 1)} per jaar is (samengesteld).${huidigDividend() > 0 ? "" : " Het dividend staat op 0%: er wordt dus niets bij opgeteld."}</p>` : ""}<p>Controleer deze cijfers met de bron. Lijken ze niet te kloppen (bijvoorbeeld dagcijfers in plaats van maandcijfers), laad dan de juiste data.</p>${melding}`;
+    ${koersData ? `<p><b>Koersen na dividenduitkering:</b> bij het rekenen wordt het dividend van het scenario erbij opgeteld (nu ${huidigDividend()}% per jaar), zodat het totaalrendement ${procent((maandenVoor(huidigDividend()).reduce((v, r) => v * (1 + r), 1)) ** (12 / n) - 1)} per jaar is (samengesteld).${huidigDividend() > 0 ? "" : " Het dividend staat op 0%: er wordt dus niets bij opgeteld."}</p>` : ""}<p>Controleer deze cijfers met de bron. Lijken ze niet te kloppen (bijvoorbeeld dagcijfers in plaats van maandcijfers), laad dan de juiste data.</p>${melding}`;
 }
 
 function zetMaanden(lijst, nieuweBron) {
@@ -5588,7 +5588,7 @@ function vulVerdelingUitData() {
 
 const STAAT_SLEUTELS = [OPSLAG, TARIEFOPSLAG, REEKSOPSLAG, MAANDOPSLAG, KOERSOPSLAG, KOLOMOPSLAG, STELSELOPSLAG];
 const STAAT_NAMEN = {
-  [OPSLAG]: "tabbladen", [TARIEFOPSLAG]: "belastingtarieven", [REEKSOPSLAG]: "rendementen en simulaties",
+  [OPSLAG]: "scenario's", [TARIEFOPSLAG]: "belastingtarieven", [REEKSOPSLAG]: "rendementen en simulaties",
   [MAANDOPSLAG]: "historische data", [KOERSOPSLAG]: "koersen na dividenduitkering", [KOLOMOPSLAG]: "kolomkeuze", [STELSELOPSLAG]: "stelselkeuze",
 };
 let ingelezenStaat = null;
@@ -5622,7 +5622,7 @@ function leesStaatBestand(bestand) {
       const staat = JSON.parse(lezer.result);
       if (!staat || staat.programma !== "box3-rekentool" || typeof staat.gegevens !== "object") throw new Error("Dit is geen bestand met opgeslagen gegevens van deze tool.");
       const tabs = staat.gegevens[OPSLAG];
-      if (tabs !== undefined && (!Array.isArray(tabs) || !tabs.length || tabs.some(t => !t || typeof t.naam !== "string" || typeof t.waarden !== "object"))) throw new Error("De tabbladen in het bestand zijn onleesbaar.");
+      if (tabs !== undefined && (!Array.isArray(tabs) || !tabs.length || tabs.some(t => !t || typeof t.naam !== "string" || typeof t.waarden !== "object"))) throw new Error("De scenario's in het bestand zijn onleesbaar.");
       const gegevens = Object.fromEntries(Object.entries(staat.gegevens).filter(([sleutel]) => STAAT_SLEUTELS.includes(sleutel)));
       if (!Object.keys(gegevens).length) throw new Error("Het bestand bevat geen gegevens om te laden.");
       ingelezenStaat = gegevens;
@@ -6078,7 +6078,7 @@ element("inlegToevoegen").onclick = () => {
 
 element("exportpng").onclick = () => exporteerPng("grafiek", "waardeontwikkeling.png");
 
-element("exportpng2").onclick = () => exporteerPng("grafiek2", "waardeontwikkeling-tabblad.png");
+element("exportpng2").onclick = () => exporteerPng("grafiek2", "waardeontwikkeling-scenario.png");
 
 element("exportvtgif").onclick = () => exporteerTabelGif(element("vt"), "vergelijking.gif");
 
