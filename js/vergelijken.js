@@ -96,7 +96,7 @@ function toonVergelijking() {
             veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")));
         }
         const [, label, standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
-        return invoerRij((metKopjes && KORTE_NAMEN[id]) || label, zichtbaar.map(({ tab }) => {
+        return invoerRij((metKopjes && KORTE_NAMEN[id]) || (eenvoudig && SIMPELE_NAMEN[id]) || label, zichtbaar.map(({ tab }) => {
           const waarde = tab.waarden[id] ?? standaard;
           return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : soort === "jaar" && !+waarde ? "geen" : veilig(waarde);
         }), id);

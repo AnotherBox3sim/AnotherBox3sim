@@ -2954,7 +2954,7 @@ const VELDEN = [
   ["iinf", "Inleg per jaar en per maand laten meestijgen met inflatie", 0, "checkbox"],
   ["ws", "Onttrekking per jaar start in (jaartal)", 2030],
   ["we", "Onttrekking per jaar tot en met (jaartal)", 0, "jaar"],
-  ["Wm", "Bedrag per maand (€, ex box 1, inc. pensioen, prijspeil startjaar)", 0],
+  ["Wm", "Onttrekking per maand (€, ex box 1, inc. pensioen, prijspeil startjaar)", 0],
   ["wms", "Onttrekking per maand start in (jaartal)", 2030],
   ["wme", "Onttrekking per maand tot en met (jaartal)", 0, "jaar"],
   ["ahkaan", "Algemene heffingskorting meerekenen", 0, "checkbox"],
@@ -3191,10 +3191,11 @@ const WEERGAVEOPSLAG = "box3-weergave";
 // Invoervelden die in de simpele weergave zichtbaar zijn; de invoertabel op het tabblad Vergelijken toont in die weergave alleen deze velden.
 // Vergelijken: de indeling van de invoertabel in de simpele weergave.
 const SIMPELE_GROEPEN = [
-  ["Vermogen en inkomen", ["V0", "S0", "D0", "dy", "rs", "rd", "Km", "ks", "iinf"]],
-  ["Onttrekkingen", ["Wm", "wms"]],
+  ["Vermogen en inkomen", ["V0", "S0", "D0", "dy", "rs", "rd"]],
+  ["Inleg en onttrekking", ["Km", "ks", "Wm", "wms", "iinf"]],
   ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
 ];
+const SIMPELE_NAMEN = { iinf: "Inleg per maand laten meestijgen met inflatie" }; // inleg per jaar bestaat niet in de simpele weergave
 const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"];
 const STELSELOPSLAG = "box3-stelsels";
 const INVOERTABOPSLAG = "box3-invoertab", VERGELIJKTABOPSLAG = "box3-vergelijktab"; // de gekozen groep in de blokken met invoer
@@ -4776,7 +4777,7 @@ function toonVergelijking() {
             veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")));
         }
         const [, label, standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
-        return invoerRij((metKopjes && KORTE_NAMEN[id]) || label, zichtbaar.map(({ tab }) => {
+        return invoerRij((metKopjes && KORTE_NAMEN[id]) || (eenvoudig && SIMPELE_NAMEN[id]) || label, zichtbaar.map(({ tab }) => {
           const waarde = tab.waarden[id] ?? standaard;
           return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : soort === "jaar" && !+waarde ? "geen" : veilig(waarde);
         }), id);
