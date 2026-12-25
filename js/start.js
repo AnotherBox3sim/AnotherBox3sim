@@ -243,10 +243,17 @@ element("waardevak").querySelector("summary").addEventListener("click", e => {
 });
 let hertekenen = 0;
 window.addEventListener("resize", () => {
-  if (!document.body.classList.contains("eenvoudig") || !element("sim").offsetParent) return;
   clearTimeout(hertekenen);
-  hertekenen = setTimeout(() => { if (typeof uitkomst !== "undefined" && uitkomst) herbereken(); }, 200);
+  hertekenen = setTimeout(hertekenScenario, 200);
 });
+// Uitgebreide weergave: de boxplot naast de grafiek klapt mee dicht; na het openklappen is de breedte weer bekend.
+{
+  let wasDicht = false;
+  element("waardevak").addEventListener("toggle", () => {
+    if (element("waardevak").open && wasDicht) hertekenScenario();
+    wasDicht = !element("waardevak").open;
+  });
+}
 document.querySelectorAll("#weergaverij button").forEach(knop => { knop.onclick = () => zetWeergave(knop.dataset.weergave); });
 {
   let bewaard = "eenvoudig";

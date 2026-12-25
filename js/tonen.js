@@ -124,7 +124,7 @@ function zetSpreidingKop() {
   if (typeof invoer === "undefined" || !invoer || !invoer.sims) return;
   const aantal = invoer.sims.toLocaleString("nl-NL");
   element("spreidingkop").textContent = document.body.classList.contains("eenvoudig") ? "Eindvermogen" : `Spreiding over ${aantal} simulaties`;
-  element("spreidingtoelichting").textContent = `Spreiding over ${aantal} simulaties: boxplot met de mediaan (het getal boven de boxplot en de streep in het vak), het vak van het 25e tot 75e percentiel en de lijnen van het 10e tot 90e percentiel.`;
+  element("spreidingtoelichting").textContent = element("eindtoelichting").textContent = `Spreiding over ${aantal} simulaties: boxplot met de mediaan (het getal boven de boxplot en de streep in het vak), het vak van het 25e tot 75e percentiel en de lijnen van het 10e tot 90e percentiel.`;
 }
 
 // Spreiding over alle simulaties in drie tabellen: belasting, eindvermogen en slagingskans, elk per stelsel.
@@ -135,8 +135,8 @@ function toonSpreiding() {
   zetSpreidingKop();
   const st = stelselsVan(invoer);
   const vast = heeftVastRendement(invoer); // bij een vast rendement is er geen spreiding: geen boxplots en alleen streepjes in de tabellen
-  document.querySelector('[data-staafgroep="mcgrafieken"]').closest("p").hidden = vast;
-  if (vast) element("mcgrafieken").innerHTML = '<p class="zacht">Dit scenario rekent met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
+  ["mcgrafieken", "eindgrafiek"].forEach(id => { document.querySelector(`[data-staafgroep="${id}"]`).closest("p").hidden = vast; });
+  if (vast) element("mcgrafieken").innerHTML = element("eindgrafiek").innerHTML = '<p class="zacht">Dit scenario rekent met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
   else if (spreiding) tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st);
   const leeg = vast ? "–" : spreiding ? null : "…"; // geen getallen: vast rendement, of nog aan het rekenen
   const opt = (id, regel) => (st.has(id) ? [regel] : []); // rij alleen als het stelsel getoond wordt
@@ -383,6 +383,7 @@ const REKENSTUK = 40; // milliseconden rekenen per stukje
 
 // Vlak over de boxplots met de voortgang; zonder aantal wordt het verborgen.
 function toonVoortgang(id, gedaan = null, totaal = 1) {
+  if (id === "mcbezig") toonVoortgang("eindbezig", gedaan, totaal); // de boxplot naast de grafiek hoort bij dezelfde simulaties
   const vlak = element(id), bezig = gedaan !== null;
   vlak.hidden = !bezig;
   vlak.parentNode.classList.toggle("bezig", bezig);
@@ -429,6 +430,18 @@ async function rekenSimulaties(lijst, vlak, klaar) {
   klaar();
 }
 
+function toonWaardeontwikkeling() {
+  tekenGrafiek([{ index: actief, naam: tabbladen[actief]?.naam || "Scenario", V0: invoer.V0 + invoer.S0, u: uitkomst }],
+    { grafiek: "grafiek2", legenda: "legenda2" }, stelselsVan(invoer));
+}
+
+// De grafiek en de boxplots opnieuw tekenen op de huidige breedte, zonder opnieuw te rekenen.
+function hertekenScenario() {
+  if (typeof uitkomst === "undefined" || !uitkomst || !kanRekenen() || !element("sim").offsetParent) return;
+  toonSpreiding();
+  toonWaardeontwikkeling();
+}
+
 function herbereken() {
   invoer = leesInvoer();
   toonVastRendement();
@@ -438,7 +451,7 @@ function herbereken() {
   element("maxStatus").textContent = "";
   if (!kanRekenen()) {
     stopSimulaties();
-    ["tot", "mcBelasting", "mcVermogen", "mcKans", "jaren", "mcgrafieken", "grafiek2", "legenda2"].forEach(id => (element(id).innerHTML = ""));
+    ["tot", "mcBelasting", "mcVermogen", "mcKans", "jaren", "mcgrafieken", "eindgrafiek", "grafiek2", "legenda2"].forEach(id => (element(id).innerHTML = ""));
     return;
   }
   element("reeelmelding").textContent = invoer.reeel >= 1 ? `Alle bedragen in de tabellen en grafieken zijn reële waarden: gecorrigeerd voor ${invoer.inf}% inflatie per jaar, in prijzen van ${invoer.startjaar}.` : "";
@@ -446,8 +459,7 @@ function herbereken() {
   gekozenRij = Math.min(gekozenRij, invoer.n - 1);
   toonTotalen();
   toonSpreiding();
-  tekenGrafiek([{ index: actief, naam: tabbladen[actief]?.naam || "Scenario", V0: invoer.V0 + invoer.S0, u: uitkomst }],
-    { grafiek: "grafiek2", legenda: "legenda2" }, stelselsVan(invoer));
+  toonWaardeontwikkeling();
   toonJaren();
   if (!element("sim").hidden) rekenSimulaties([invoer], "mcbezig", toonSpreidingOfReken); // op een ander tabblad pas zodra je terugkomt
 }

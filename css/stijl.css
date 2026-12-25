@@ -1493,28 +1493,48 @@ body.eenvoudig #in > fieldset.groep:not(#eenvoudig) {
   display: none;
 }
 
-/* Simpele weergave: de grafiek links en het staafdiagram met het eindvermogen rechts, elk met een eigen kop. */
-body.eenvoudig #sim {
+/* Scenario's: de grafiek links en de boxplot met het eindvermogen rechts, elk met een eigen kop. */
+#sim:not([hidden]) {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(375px, 1fr); /* 375px: titel en knop passen naast elkaar */
   gap: 0 20px;
   align-items: start;
 }
-body.eenvoudig #sim > * {
+#sim > * {
+  min-width: 0;
   grid-column: 1 / -1;
 }
-body.eenvoudig #sim > #waardevak {
+#sim > #waardevak {
   grid-column: 1;
 }
+#sim > #eindvak,
 body.eenvoudig #sim > #spreidingvak {
   grid-column: 2;
+}
+/* Lege meldingen nemen in het raster geen ruimte in. */
+body:not(.eenvoudig) #sim > p:empty {
+  display: none;
+}
+/* Is de waardeontwikkeling dichtgeklapt, dan klapt de boxplot ernaast mee dicht. */
+body:not(.eenvoudig) #sim > #waardevak:not([open]) {
+  grid-column: 1 / -1;
+}
+#waardevak:not([open]) + #eindvak {
+  display: none;
+}
+#eindgrafiek h3 {
+  display: none;
 }
 body.eenvoudig #mcgrafieken > .w:first-child,
 body.eenvoudig #mcgrafieken h3 {
   display: none;
 }
 @media (max-width: 900px) {
-  body.eenvoudig #sim > #waardevak,
+  #sim:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #sim > #waardevak,
+  #sim > #eindvak,
   body.eenvoudig #sim > #spreidingvak {
     grid-column: 1 / -1;
   }
@@ -1528,7 +1548,8 @@ body.eenvoudig #waardevak > summary > .rand::before {
   content: none;
 }
 
-body.eenvoudig #sim > #waardevak,
+#sim > #waardevak,
+#sim > #eindvak,
 body.eenvoudig #sim > #spreidingvak {
   align-self: stretch; /* beide blokken even hoog */
 }
@@ -1552,7 +1573,8 @@ body.eenvoudig .alleen-eenvoudig {
 }
 
 /* Simpele weergave: de cijfers bij de grafiek en het staafdiagram zijn iets groter. */
-body.eenvoudig #sim .w svg text {
+body.eenvoudig #sim .w svg text,
+#eindgrafiek .w svg text {
   font-size: 13px;
 }
 

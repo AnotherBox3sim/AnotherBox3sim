@@ -298,6 +298,38 @@
         <div id="legenda2"></div>
         <p><button type="button" id="exportpng2">Exporteer als PNG</button></p>
       </details>
+      <!-- Uitgebreide weergave: boxplot van het eindvermogen naast de grafiek, net als in de simpele weergave -->
+      <div class="vouw" id="eindvak" data-uitgebreid>
+        <div class="kaartrij">
+          <h3 class="kaartkop rand">Eindvermogen</h3>
+          <button
+            type="button"
+            class="trek"
+            data-trek="nieuwesims"
+            title="Trek een nieuwe set simulaties voor alle scenario's"
+          >
+            Voer nieuwe simulaties uit
+          </button>
+        </div>
+        <p id="eindtoelichting" class="zacht"></p>
+        <div class="simvak">
+          <div id="eindgrafiek" class="grafieken"></div>
+          <div id="eindbezig" class="simbezig" hidden>
+            <b role="status">Simulaties worden doorgerekend…</b>
+            <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
+            <span class="aantal"></span>
+          </div>
+        </div>
+        <p class="exportrij">
+          <button
+            type="button"
+            data-staafgroep="eindgrafiek"
+            data-bestand="staafdiagram-eindvermogen.png"
+          >
+            Exporteer als PNG
+          </button>
+        </p>
+      </div>
       <details class="vouw" data-uitgebreid>
         <summary>
           <span class="rand">Totalen van de getoonde reeks</span>
