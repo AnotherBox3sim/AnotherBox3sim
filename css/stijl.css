@@ -1406,6 +1406,11 @@ fieldset.groep > .uitleg {
   min-width: 0;
   margin-top: 24px;
 }
+#staatTab .tabelkop + p {
+  margin-top: 0;
+  color: var(--zacht);
+  font-size: 14px;
+}
 #tarief fieldset.groep.naast {
   --veldbreedte: 6.5rem;
 }

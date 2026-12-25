@@ -65,6 +65,32 @@ function pasStaatToe() {
   location.reload(); // alles wordt opnieuw opgebouwd uit de opgeslagen gegevens
 }
 
+// Alles wat deze tool in localStorage bewaart, begint met "box3-"; gegevens van andere pagina's (bij file:// soms gedeeld) blijven staan.
+const eigenSleutels = () => Object.keys(localStorage).filter(sleutel => sleutel.startsWith("box3-"));
+
+// Verwijderen gaat in twee stappen: de eerste klik vraagt om bevestiging, de tweede verwijdert en start de tool opnieuw.
+let staatWissenBevestigen = false;
+function vraagStaatWissen(vragen) {
+  staatWissenBevestigen = vragen;
+  element("staatWissen").textContent = vragen ? "Ja, alles verwijderen" : "Gegevens verwijderen";
+  element("staatWissenAnnuleren").hidden = !vragen;
+  element("staatWisStatus").textContent = vragen ? "Weet je het zeker? Dit is niet terug te draaien." : "";
+}
+
+function wisStaat() {
+  if (!staatWissenBevestigen) return vraagStaatWissen(true);
+  try {
+    eigenSleutels().forEach(sleutel => localStorage.removeItem(sleutel));
+  } catch (e) {
+    vraagStaatWissen(false);
+    element("staatWisStatus").textContent = "De gegevens konden niet worden verwijderd.";
+    return;
+  }
+  location.reload(); // de tool start opnieuw met de standaardwaarden
+}
+
+element("staatWissen").onclick = wisStaat;
+element("staatWissenAnnuleren").onclick = () => vraagStaatWissen(false);
 element("staatDownload").onclick = downloadStaat;
 element("staatBestand").onchange = gebeurtenis => leesStaatBestand(gebeurtenis.target.files[0]);
 element("staatToepassen").onclick = pasStaatToe;
