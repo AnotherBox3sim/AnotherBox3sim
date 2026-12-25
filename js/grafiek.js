@@ -85,7 +85,8 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const tabNaam = naam => kortAf(naam, bedragPx, 11 * bedragPx);
   const bedragKolom = metNaam ? Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16 : 0;
   const tabKolom = metNaam ? Math.max(...[KOPTAB, ...lijnen.map(l => tabNaam(l.tab))].map(t => tekstBreedte(t, bedragPx))) + 6 : 0;
-  const links = 74, rechts = metNaam ? 14 + bedragKolom + tabKolom : (eenvoudig ? 228 : 200) * bedragSchaal + 12, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
+  const TUSSEN = 44; // ruimte tussen het laatste jaar en de eindbedragen
+  const links = 74, rechts = metNaam ? TUSSEN + bedragKolom + tabKolom : (eenvoudig ? 228 : 200) * bedragSchaal + TUSSEN, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
   const stapLabel = (eenvoudig ? 18 : 14) * bedragSchaal;
   // Vergelijken is lager, maar groeit mee als er zoveel eindbedragen zijn dat ze anders niet onder elkaar passen.
   const hoogteVergelijken = Math.max(290, boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
@@ -100,13 +101,14 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const eerstejaar = resultaten[0]?.u.jaren[0]?.jaar ?? STARTJAAR;
   const jaarTekst = i => (i === 0 ? "start" : eerstejaar + i - 1);
 
+  const asPx = bedragPx * 0.92; // bedragen en jaartallen langs de assen: iets kleiner dan de eindbedragen
   let svg = `<svg viewBox="0 0 ${B} ${H}" width="100%" role="img" aria-label="Waardeontwikkeling per scenario" style="display:block">`;
   schaal.ticks.forEach(w => {
     svg += `<line x1="${links}" x2="${B - rechts}" y1="${y(w)}" y2="${y(w)}" style="stroke:var(--lijn)" stroke-width="1"${w === schaal.min ? "" : ' stroke-dasharray="2 4"'}/>` +
-      `<text x="${links - 10}" y="${y(w) + 4}" text-anchor="end">${kortBedrag(w)}</text>`;
+      `<text x="${links - 10}" y="${y(w) + asPx * 0.35}" text-anchor="end" style="font-size:${asPx}px">${kortBedrag(w)}</text>`;
   });
   const stapJaar = Math.max(1, Math.ceil(aantal / (eenvoudig ? Math.max(3, Math.floor((B - links - rechts) / 52)) : 12)));
-  for (let i = 0; i <= aantal; i += stapJaar) svg += `<text x="${x(i)}" y="${H - 16}" text-anchor="middle">${jaarTekst(i)}</text>`;
+  for (let i = 0; i <= aantal; i += stapJaar) svg += `<text x="${x(i)}" y="${H - onder + 20}" text-anchor="middle" style="font-size:${asPx}px">${jaarTekst(i)}</text>`;
   svg += `<line id="gids" y1="${boven}" y2="${H - onder}" style="stroke:var(--zacht)" stroke-width="1" visibility="hidden"/>`;
   nettoLijnen.forEach(n => {
     svg += `<line${sl(n)} x1="${x(n.i - 1)}" y1="${y(n.van)}" x2="${x(n.i)}" y2="${y(n.naar)}" stroke="${n.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 4 2 4"/>` +
@@ -122,7 +124,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   });
   // Eindbedragen rechts naast de grafiek, op de hoogte van het eindpunt; labels die elkaar raken schuiven uit elkaar.
   // Ze staan altijd in één kolom, ook als een tabblad een kortere looptijd heeft; een dunne stippellijn wijst dan naar het eindpunt.
-  const xTekst = x(aantal) + 14;
+  const xTekst = x(aantal) + TUSSEN;
   const eindpunten = [
     ...lijnen.map(l => ({ s: l.tab, kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: labelTekst(l, l.punten[l.punten.length - 1]), xEind: x(l.punten.length - 1) })),
     ...nettoLijnen.map(n => ({ s: n.tab, kleur: n.kleur, y: y(n.naar), tekst: labelTekst(n, n.naar), xEind: x(n.i) })),
