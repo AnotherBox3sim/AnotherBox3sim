@@ -1,6 +1,6 @@
 # AnotherBox3sim - Simuleer de ontwikkeling van je vermogen
 
-**Versie 0.92**
+**Versie 0.93**
 
 Een rekentool in de browser die laat zien hoe je vermogen zich ontwikkelt onder de Nederlandse box 3-belasting, en die de verschillende stelsels naast elkaar zet:
 
