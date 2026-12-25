@@ -265,10 +265,11 @@ const SIMPELE_GROEPEN = [
   ["Inleg en onttrekking", ["Km", "ks", "Wm", "wms", "iinf"]],
   ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
 ];
-// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de twee langste zijn gesplitst,
+// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de drie langste zijn gesplitst,
 // zodat elk tabblad onder de grafiek op het scherm past. Per groep: het kopje waar het tweede deel begint en de twee namen.
 const VERGELIJKSPLITSING = {
   "Vermogen en inleg": ["#Inleg per maand (onbelast)", "Vermogen", "Inleg"],
+  "Onttrekking": ["#Dividend en spaargeld", "Onttrekking", "Dividend en spaargeld"],
   "Kosten en belasting": ["#Belasting", "Kosten", "Belasting"],
 };
 const VERGELIJKGROEPEN = GROEPEN.flatMap(([titel, ids]) => {
