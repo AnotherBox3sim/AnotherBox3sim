@@ -190,12 +190,12 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   }
 }
 
-// Hoogte van de grafiek bij Scenario's. In de simpele weergave volgt die de hoogte van het venster, zodat de hele pagina,
-// met de disclaimer, op een full hd-scherm past (755 pixels: alles boven en onder de grafiek; een langere legenda komt daar nog bij). Staan de blokken onder elkaar, dan heeft dat geen zin.
+// Hoogte van de grafiek bij Scenario's. In de simpele weergave volgt die de hoogte van het venster, zodat de hele pagina
+// op een full hd-scherm past (693 pixels: alles boven en onder de grafiek; een langere legenda komt daar nog bij). Staan de blokken onder elkaar, dan heeft dat geen zin.
 function scenarioHoogte() {
   if (!document.body.classList.contains("eenvoudig") || window.innerWidth <= 900) return 380;
   const extraLegenda = Math.max(0, element("legenda2").offsetHeight - 26);
-  return Math.max(200, Math.min(366, window.innerHeight - 755 - extraLegenda));
+  return Math.max(200, Math.min(366, window.innerHeight - 693 - extraLegenda));
 }
 
 // Boxplot per stelsel: de streep in het vak is de mediaan (het getal erboven), het vak loopt van het 25e tot 75e percentiel, de lijnen van het 10e tot 90e.

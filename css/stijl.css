@@ -1415,16 +1415,19 @@ fieldset.groep > .uitleg {
   column-gap: 10px;
 }
 
-footer.disclaimer {
-  margin: 16px 0 0;
-  padding: 12px 16px;
-  border: 1px solid var(--lijn);
-  border-radius: 10px;
-  background: var(--paneel, #fff);
-  color: var(--tekst-zacht, #5b6b73);
-  font-size: 13px;
-  text-align: center;
+/* Versienummer rechtsboven, op de regel van de titel. */
+.vastekop .kop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
 }
+.vastekop .kop .versie {
+  flex: none;
+  color: var(--zacht);
+  font-size: 12px;
+}
+
 details.disclaimerblok {
   border-left: 4px solid #b3261e;
   padding-left: 14px;
