@@ -187,7 +187,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
 }
 
 // Vergelijken: hoogte van de tekening (die is 1000 eenheden breed), zo dat het langste tabblad met invoer eronder nog op het scherm past.
-const RUIMTE_INVOER = 412; // pixels: het invoerblok met 12 regels en de randen en marges tussen de grafiek en de onderkant van het scherm
+const RUIMTE_INVOER = 382; // pixels: het invoerblok met 12 regels en de randen en marges tussen de grafiek en de onderkant van het scherm
 function vergelijkHoogte() {
   const vak = element("grafiek"), breedte = vak.clientWidth - 20; // zonder de witruimte links en rechts
   if (breedte <= 0 || window.innerWidth < 1200) return 290;

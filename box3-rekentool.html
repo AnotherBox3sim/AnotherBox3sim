@@ -2435,7 +2435,7 @@ body.eenvoudig label[data-uitgebreid] {
 }
 /* Weinig witruimte rond de grafiek en lage regels in de invoer, zodat de invoer op een full hd-scherm helemaal onder de grafiek past. */
 body #verg > .vouw:first-child {
-  margin-top: 30px; /* de knop in de rand blijft vrij van de vaste kop */
+  margin-top: 27px; /* de knop in de rand blijft vrij van de vaste kop */
   padding-top: 8px;
   padding-bottom: 6px;
 }
@@ -2454,7 +2454,13 @@ body #verg > .vouw:first-child {
   padding: 4px 18px 10px;
 }
 #verg #vi td {
+  padding-top: 2px;
+  padding-bottom: 2px;
   line-height: 1.3;
+}
+/* Weinig ruimte tussen de keuze van stelsels en scenario's en het eerste blok. */
+.vastekop:has(#scenariorij.alleenweergave) {
+  padding-bottom: 3px;
 }
 </style>
   </head>
@@ -5801,7 +5807,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
 }
 
 // Vergelijken: hoogte van de tekening (die is 1000 eenheden breed), zo dat het langste tabblad met invoer eronder nog op het scherm past.
-const RUIMTE_INVOER = 412; // pixels: het invoerblok met 12 regels en de randen en marges tussen de grafiek en de onderkant van het scherm
+const RUIMTE_INVOER = 382; // pixels: het invoerblok met 12 regels en de randen en marges tussen de grafiek en de onderkant van het scherm
 function vergelijkHoogte() {
   const vak = element("grafiek"), breedte = vak.clientWidth - 20; // zonder de witruimte links en rechts
   if (breedte <= 0 || window.innerWidth < 1200) return 290;
