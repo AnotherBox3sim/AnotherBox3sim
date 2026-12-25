@@ -380,7 +380,7 @@ window.addEventListener("resize", controleerTotalen);
   knop.onclick = () => exporteerTabelPng(element("tot"), "totalen-getoonde-reeks.png");
   if (rij && rij.classList.contains("exportrij")) rij.prepend(knop, " ");
 }
-element("exporttabel").onclick = () => exporteerTabelPng(element("jaren"), "resultaten-per-jaar.png");
+element("exporttabel").onclick = () => metAlleJaren(element("jaren"), () => exporteerTabelPng(element("jaren"), "resultaten-per-jaar.png"));
 
 element("eenmaligToevoegen").onclick = () => {
   eenmaligen.push({ jaar: STARTJAAR, bedrag: "", herbeleg: 0 });

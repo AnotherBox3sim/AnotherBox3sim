@@ -270,7 +270,7 @@ h3.rand::before {
   font-weight: 600;
   text-align: right;
   vertical-align: bottom;
-  padding: 8px 6px;
+  padding: 4px 9px;
   border-top: 2px solid var(--lijn);
   background: var(--nieuw-zacht);
   color: var(--tekst-zacht, inherit);
@@ -851,7 +851,37 @@ tbody tr:nth-child(even) {
 }
 #jaren th,
 #jaren td {
-  padding: 7px 9px;
+  padding: 3px 9px;
+}
+/* De jaren tussen de eerste en laatste drie klappen uit met de regel ertussen. */
+#jaren.ingeklapt tr.tussen,
+#jaren.export tr.tussenrij {
+  display: none;
+}
+#jaren tr.tussenrij td {
+  text-align: left;
+  background: var(--nieuw-zacht);
+}
+#jaren tr.tussenrij button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nieuw);
+  font: inherit;
+  font-weight: 600;
+}
+#jarenvak {
+  padding-bottom: 10px;
+}
+#jarenvak > p {
+  margin-bottom: 4px;
+}
+#jarenvak .exportrij {
+  margin: 8px 0 0;
+}
+#jarenvak .exportrij button {
+  padding: 5px 10px;
+  font-size: 13px;
 }
 #jaren th {
   min-width: 5.5em;
@@ -2611,7 +2641,7 @@ body:not(.eenvoudig) #vi thead th {
           </button>
         </p>
       </div>
-      <details class="vouw" data-uitgebreid>
+      <details class="vouw" id="jarenvak" data-uitgebreid open>
         <summary>
           <span class="rand">Resultaten per jaar</span>
           <button
@@ -4561,6 +4591,36 @@ function tekenKolomkeuze() {
     `<label><input type="checkbox" data-kolom="${k.id}" ${zichtbareKolommen.has(k.id) ? "checked" : ""} ${k.vast ? "disabled" : ""}> ${k.kop}</label>`).join("");
 }
 
+// De tabel per jaar toont standaard alleen de eerste en laatste jaren; de regel ertussen klapt de rest uit.
+const JAREN_ZICHTBAAR = 3;
+let jarenOpen = false;
+
+function voegTussenrijToe(kolommen) {
+  const tabel = element("jaren"), rijen = [...tabel.tBodies[0].querySelectorAll("tr[data-rij]")];
+  const tussen = rijen.slice(JAREN_ZICHTBAAR, -JAREN_ZICHTBAAR);
+  const inklapbaar = tussen.length > 1; // voor één jaar is een extra regel zinloos
+  tabel.classList.toggle("ingeklapt", inklapbaar && !jarenOpen);
+  if (!inklapbaar) return;
+  tussen.forEach(tr => tr.classList.add("tussen"));
+  const rij = document.createElement("tr"), knop = document.createElement("button");
+  rij.className = "tussenrij";
+  const cel = rij.insertCell();
+  cel.colSpan = kolommen;
+  knop.type = "button";
+  const zetTekst = () => {
+    knop.textContent = `${jarenOpen ? "▾ Verberg" : "▸ Toon"} ${uitkomst.jaren[JAREN_ZICHTBAAR].jaar} t/m ${uitkomst.jaren[rijen.length - JAREN_ZICHTBAAR - 1].jaar} (${tussen.length} jaren)`;
+    knop.setAttribute("aria-expanded", jarenOpen);
+  };
+  zetTekst();
+  rij.onclick = () => {
+    jarenOpen = !jarenOpen;
+    tabel.classList.toggle("ingeklapt", !jarenOpen);
+    zetTekst();
+  };
+  cel.append(knop);
+  tussen[0].before(rij);
+}
+
 function toonJaren() {
   const st = stelselsVan(invoer);
   // Kolommen van een stelsel dat niet getoond wordt verdwijnen uit de tabel.
@@ -4573,6 +4633,7 @@ function toonJaren() {
     tr.dataset.rij = i;
     tr.onclick = () => { gekozenRij = gekozenRij === i ? -1 : i; toonBerekening(); }; // nog een keer klikken sluit de berekening
   });
+  voegTussenrijToe(kolommen.length);
   // Beginregel: de beginwaarden. Wat daar geen betekenis heeft, krijgt een streepje.
   const begin = element("jaren").tBodies[0].insertRow(0);
   begin.className = "beginrij";
@@ -4635,6 +4696,7 @@ function toonBerekening() {
   rij.classList.add("sel");
   const nieuweRij = document.createElement("tr");
   nieuweRij.className = "berekeningsrij";
+  if (rij.classList.contains("tussen")) nieuweRij.classList.add("tussen"); // verdwijnt samen met het jaar bij het inklappen
   const cel = nieuweRij.insertCell();
   cel.colSpan = tabel.rows[0].cells.length;
   const pre = document.createElement("pre");
@@ -5739,11 +5801,22 @@ function exporteerTabelPng(tabel, bestandsnaam) {
   tabelCanvas(tabel).toBlob(blob => downloadBlob(blob, bestandsnaam), "image/png");
 }
 
+// De tabel per jaar volledig exporteren, ook als de middelste jaren op het scherm zijn ingeklapt. Zonder de regel om uit te klappen.
+function metAlleJaren(tabel, teken) {
+  const ingeklapt = tabel.classList.contains("ingeklapt");
+  tabel.classList.remove("ingeklapt");
+  tabel.classList.add("export");
+  try { teken(); } finally { // de tabel op het scherm weer zoals hij was
+    tabel.classList.toggle("ingeklapt", ingeklapt);
+    tabel.classList.remove("export");
+  }
+}
+
 // Compacte versie van de tabel met resultaten per jaar: de eerste en laatste vijf jaren plus de slotrij;
 // wat ertussen zit wordt vervangen door een rij met drie verticale puntjes.
 function exporteerJarenCompact(tabel, bestandsnaam) {
   if (!tabel || !tabel.rows.length) return;
-  const rijen = [...tabel.tBodies[0].rows], jaren = rijen.filter(r => !r.classList.contains("slotkop") && !r.classList.contains("slot") && !r.classList.contains("beginrij"));
+  const jaren = [...tabel.tBodies[0].querySelectorAll("tr[data-rij]")];
   const weg = jaren.length > 10 ? jaren.slice(5, -5) : [];
   let puntjes = null;
   if (weg.length) {
@@ -5754,7 +5827,7 @@ function exporteerJarenCompact(tabel, bestandsnaam) {
     weg.forEach(r => { r.style.display = "none"; });
   }
   try {
-    tabelCanvas(tabel).toBlob(blob => downloadBlob(blob, bestandsnaam), "image/png");
+    metAlleJaren(tabel, () => exporteerTabelPng(tabel, bestandsnaam));
   } finally { // de tabel op het scherm weer zoals hij was
     weg.forEach(r => { r.style.display = ""; });
     if (puntjes) puntjes.remove();
@@ -6658,7 +6731,7 @@ window.addEventListener("resize", controleerTotalen);
   knop.onclick = () => exporteerTabelPng(element("tot"), "totalen-getoonde-reeks.png");
   if (rij && rij.classList.contains("exportrij")) rij.prepend(knop, " ");
 }
-element("exporttabel").onclick = () => exporteerTabelPng(element("jaren"), "resultaten-per-jaar.png");
+element("exporttabel").onclick = () => metAlleJaren(element("jaren"), () => exporteerTabelPng(element("jaren"), "resultaten-per-jaar.png"));
 
 element("eenmaligToevoegen").onclick = () => {
   eenmaligen.push({ jaar: STARTJAAR, bedrag: "", herbeleg: 0 });

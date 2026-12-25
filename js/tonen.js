@@ -245,6 +245,36 @@ function tekenKolomkeuze() {
     `<label><input type="checkbox" data-kolom="${k.id}" ${zichtbareKolommen.has(k.id) ? "checked" : ""} ${k.vast ? "disabled" : ""}> ${k.kop}</label>`).join("");
 }
 
+// De tabel per jaar toont standaard alleen de eerste en laatste jaren; de regel ertussen klapt de rest uit.
+const JAREN_ZICHTBAAR = 3;
+let jarenOpen = false;
+
+function voegTussenrijToe(kolommen) {
+  const tabel = element("jaren"), rijen = [...tabel.tBodies[0].querySelectorAll("tr[data-rij]")];
+  const tussen = rijen.slice(JAREN_ZICHTBAAR, -JAREN_ZICHTBAAR);
+  const inklapbaar = tussen.length > 1; // voor één jaar is een extra regel zinloos
+  tabel.classList.toggle("ingeklapt", inklapbaar && !jarenOpen);
+  if (!inklapbaar) return;
+  tussen.forEach(tr => tr.classList.add("tussen"));
+  const rij = document.createElement("tr"), knop = document.createElement("button");
+  rij.className = "tussenrij";
+  const cel = rij.insertCell();
+  cel.colSpan = kolommen;
+  knop.type = "button";
+  const zetTekst = () => {
+    knop.textContent = `${jarenOpen ? "▾ Verberg" : "▸ Toon"} ${uitkomst.jaren[JAREN_ZICHTBAAR].jaar} t/m ${uitkomst.jaren[rijen.length - JAREN_ZICHTBAAR - 1].jaar} (${tussen.length} jaren)`;
+    knop.setAttribute("aria-expanded", jarenOpen);
+  };
+  zetTekst();
+  rij.onclick = () => {
+    jarenOpen = !jarenOpen;
+    tabel.classList.toggle("ingeklapt", !jarenOpen);
+    zetTekst();
+  };
+  cel.append(knop);
+  tussen[0].before(rij);
+}
+
 function toonJaren() {
   const st = stelselsVan(invoer);
   // Kolommen van een stelsel dat niet getoond wordt verdwijnen uit de tabel.
@@ -257,6 +287,7 @@ function toonJaren() {
     tr.dataset.rij = i;
     tr.onclick = () => { gekozenRij = gekozenRij === i ? -1 : i; toonBerekening(); }; // nog een keer klikken sluit de berekening
   });
+  voegTussenrijToe(kolommen.length);
   // Beginregel: de beginwaarden. Wat daar geen betekenis heeft, krijgt een streepje.
   const begin = element("jaren").tBodies[0].insertRow(0);
   begin.className = "beginrij";
@@ -319,6 +350,7 @@ function toonBerekening() {
   rij.classList.add("sel");
   const nieuweRij = document.createElement("tr");
   nieuweRij.className = "berekeningsrij";
+  if (rij.classList.contains("tussen")) nieuweRij.classList.add("tussen"); // verdwijnt samen met het jaar bij het inklappen
   const cel = nieuweRij.insertCell();
   cel.colSpan = tabel.rows[0].cells.length;
   const pre = document.createElement("pre");

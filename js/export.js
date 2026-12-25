@@ -69,11 +69,22 @@ function exporteerTabelPng(tabel, bestandsnaam) {
   tabelCanvas(tabel).toBlob(blob => downloadBlob(blob, bestandsnaam), "image/png");
 }
 
+// De tabel per jaar volledig exporteren, ook als de middelste jaren op het scherm zijn ingeklapt. Zonder de regel om uit te klappen.
+function metAlleJaren(tabel, teken) {
+  const ingeklapt = tabel.classList.contains("ingeklapt");
+  tabel.classList.remove("ingeklapt");
+  tabel.classList.add("export");
+  try { teken(); } finally { // de tabel op het scherm weer zoals hij was
+    tabel.classList.toggle("ingeklapt", ingeklapt);
+    tabel.classList.remove("export");
+  }
+}
+
 // Compacte versie van de tabel met resultaten per jaar: de eerste en laatste vijf jaren plus de slotrij;
 // wat ertussen zit wordt vervangen door een rij met drie verticale puntjes.
 function exporteerJarenCompact(tabel, bestandsnaam) {
   if (!tabel || !tabel.rows.length) return;
-  const rijen = [...tabel.tBodies[0].rows], jaren = rijen.filter(r => !r.classList.contains("slotkop") && !r.classList.contains("slot") && !r.classList.contains("beginrij"));
+  const jaren = [...tabel.tBodies[0].querySelectorAll("tr[data-rij]")];
   const weg = jaren.length > 10 ? jaren.slice(5, -5) : [];
   let puntjes = null;
   if (weg.length) {
@@ -84,7 +95,7 @@ function exporteerJarenCompact(tabel, bestandsnaam) {
     weg.forEach(r => { r.style.display = "none"; });
   }
   try {
-    tabelCanvas(tabel).toBlob(blob => downloadBlob(blob, bestandsnaam), "image/png");
+    metAlleJaren(tabel, () => exporteerTabelPng(tabel, bestandsnaam));
   } finally { // de tabel op het scherm weer zoals hij was
     weg.forEach(r => { r.style.display = ""; });
     if (puntjes) puntjes.remove();

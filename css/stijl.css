@@ -263,7 +263,7 @@ h3.rand::before {
   font-weight: 600;
   text-align: right;
   vertical-align: bottom;
-  padding: 8px 6px;
+  padding: 4px 9px;
   border-top: 2px solid var(--lijn);
   background: var(--nieuw-zacht);
   color: var(--tekst-zacht, inherit);
@@ -844,7 +844,37 @@ tbody tr:nth-child(even) {
 }
 #jaren th,
 #jaren td {
-  padding: 7px 9px;
+  padding: 3px 9px;
+}
+/* De jaren tussen de eerste en laatste drie klappen uit met de regel ertussen. */
+#jaren.ingeklapt tr.tussen,
+#jaren.export tr.tussenrij {
+  display: none;
+}
+#jaren tr.tussenrij td {
+  text-align: left;
+  background: var(--nieuw-zacht);
+}
+#jaren tr.tussenrij button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nieuw);
+  font: inherit;
+  font-weight: 600;
+}
+#jarenvak {
+  padding-bottom: 10px;
+}
+#jarenvak > p {
+  margin-bottom: 4px;
+}
+#jarenvak .exportrij {
+  margin: 8px 0 0;
+}
+#jarenvak .exportrij button {
+  padding: 5px 10px;
+  font-size: 13px;
 }
 #jaren th {
   min-width: 5.5em;
