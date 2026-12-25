@@ -63,8 +63,11 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     if (winnaars.length < eind.length) winnaars.forEach(e => hoogsteStelsels.add(e.l)); // alles gelijk: niets te melden
   });
   const naamTekst = l => (metNaam ? ` ${l.stelsel}${hoogsteStelsels.has(l) ? " (hoogste)" : ""}` : "");
-  const naamRuimte = metNaam ? Math.max(0, ...[...lijnen, ...nettoLijnen].map(l => naamTekst(l).length)) * 7 + 10 : 0;
-  const B = eenvoudig ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = eenvoudig ? 380 : 400, links = 74, rechts = (eenvoudig ? 228 : 200) + naamRuimte, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
+  // Bedragen naast de grafiek: ongeveer 13 pixels op het scherm (12 in de simpele weergave), ook als de tekening wordt uitgerekt.
+  const getekend = element(ids.grafiek).clientWidth;
+  const bedragPx = eenvoudig ? 12 : Math.max(9, Math.min(12, getekend ? 13000 / getekend : 12)), bedragSchaal = bedragPx / (eenvoudig ? 13 : 12);
+  const naamRuimte = metNaam ? Math.max(0, ...[...lijnen, ...nettoLijnen].map(l => naamTekst(l).length)) * 7 * bedragSchaal + 10 : 0;
+  const B = eenvoudig ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = eenvoudig ? 380 : 400, links = 74, rechts = (eenvoudig ? 228 : 200) * bedragSchaal + 12 + naamRuimte, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
   const aantal = Math.max(...lijnen.map(l => l.punten.length - 1));
   const alle = [...lijnen.flatMap(l => l.punten), ...nettoLijnen.map(n => n.naar)];
   const laagste = Math.min(...alle), hoogste = Math.max(...alle);
@@ -102,18 +105,18 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     ...lijnen.map(l => ({ s: l.tab, kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: `${euro(l.punten[l.punten.length - 1])} (${euro(l.belasting)})${naamTekst(l)}`, xEind: x(l.punten.length - 1) })),
     ...nettoLijnen.map(n => ({ s: n.tab, kleur: n.kleur, y: y(n.naar), tekst: `${euro(n.naar)} (${euro(n.belasting)})${naamTekst(n)}`, xEind: x(n.i) })),
   ].sort((a, b) => a.y - b.y);
-  const stapLabel = eenvoudig ? 18 : 14, onderkant = H - onder + 4;
+  const stapLabel = (eenvoudig ? 18 : 14) * bedragSchaal, onderkant = H - onder + 4;
   eindpunten.forEach((e, i) => { e.ly = i && e.y < eindpunten[i - 1].ly + stapLabel ? eindpunten[i - 1].ly + stapLabel : e.y; });
   for (let i = eindpunten.length - 1; i >= 0; i--) { // tegen de onderkant: terugschuiven
     const grens = i === eindpunten.length - 1 ? onderkant : eindpunten[i + 1].ly - stapLabel;
     if (eindpunten[i].ly > grens) eindpunten[i].ly = grens;
   }
-  svg += `<text x="${xTekst}" y="${boven - 12}" font-size="11.5" font-weight="600">Vermogen (betaalde belasting)</text>`;
+  svg += `<text x="${xTekst}" y="${boven - 12}" style="font-size:${bedragPx}px" font-weight="600">Vermogen (betaalde belasting)</text>`;
   eindpunten.forEach(e => {
     const es = metNaam ? ` data-s="${veilig(e.s)}"` : "";
     const korter = e.xEind < x(aantal) - 1;
     svg += (korter || Math.abs(e.ly - e.y) > 1 ? `<line${es} x1="${e.xEind + 6}" y1="${e.y}" x2="${xTekst - 2}" y2="${e.ly}" stroke="${e.kleur}" stroke-width="1"${korter ? ' stroke-dasharray="1 4" stroke-opacity=".7"' : ""}/>` : "") +
-      `<text${es} x="${xTekst}" y="${e.ly + 4}" style="fill:${e.kleur};font-weight:600${metNaam ? ";cursor:pointer" : ""}" font-size="11.5">${e.tekst}</text>`;
+      `<text${es} x="${xTekst}" y="${e.ly + 4}" style="fill:${e.kleur};font-size:${bedragPx}px;font-weight:600${metNaam ? ";cursor:pointer" : ""}">${e.tekst}</text>`;
   });
   element(ids.grafiek).innerHTML = svg + `</svg><div class="tip" hidden></div>`;
 
