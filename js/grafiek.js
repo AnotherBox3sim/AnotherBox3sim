@@ -65,17 +65,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   // Bij Vergelijken staat het belastingstelsel achter de eindbedragen en de legenda onder de grafiek toont de tabbladnamen.
   const metNaam = ids.grafiek === "grafiek";
   const sl = o => (metNaam ? ` data-s="${veilig(o.tab)}"` : "");
-  // Vergelijken: per tabblad krijgt het stelsel met het hoogste eindvermogen "(hoogste)" achter de naam, bij twee of meer stelsels.
-  // Het 2029-stelsel telt mee met het nettobedrag (na uitgestelde belasting), zodat de stelsels eerlijk vergeleken worden.
-  const hoogsteStelsels = new Set();
-  if (metNaam) resultaten.forEach(res => {
-    const netto = nettoLijnen.find(n => n.tab === res.naam);
-    const eind = lijnen.filter(l => l.tab === res.naam).map(l => (l.stelsel === "2029-stelsel" && netto ? { l: netto, w: netto.naar } : { l, w: l.punten[l.punten.length - 1] }));
-    const top = Math.round(Math.max(...eind.map(e => e.w)));
-    const winnaars = eind.filter(e => Math.round(e.w) === top);
-    if (winnaars.length < eind.length) winnaars.forEach(e => hoogsteStelsels.add(e.l)); // alles gelijk: niets te melden
-  });
-  const naamTekst = l => (metNaam ? ` ${l.stelsel}${hoogsteStelsels.has(l) ? " (hoogste)" : ""}` : "");
+  const naamTekst = l => (metNaam ? ` ${l.stelsel}` : "");
   // Bedragen naast de grafiek: ongeveer 13 pixels op het scherm (12 in de simpele weergave), ook als de tekening wordt uitgerekt.
   const getekend = element(ids.grafiek).clientWidth;
   const bedragPx = eenvoudig ? 12 : Math.max(9, Math.min(12, getekend ? 13000 / getekend : 12)), bedragSchaal = bedragPx / (eenvoudig ? 13 : 12);
