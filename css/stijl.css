@@ -1057,7 +1057,6 @@ tr.anders td:first-child {
 #grafiek2 {
   padding: 10px 10px 4px;
 }
-#legenda,
 #legenda2 {
   display: flex;
   flex-wrap: wrap;
@@ -1065,15 +1064,10 @@ tr.anders td:first-child {
   margin-top: 10px;
   font-size: 14px;
 }
-#legenda span,
 #legenda2 span {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-}
-#legenda i {
-  width: 26px;
-  border-top: 3px solid;
 }
 svg text {
   fill: var(--zacht);
@@ -2379,21 +2373,14 @@ body.eenvoudig label[data-uitgebreid] {
   font-size: 12.5px;
 }
 
-/* Vergelijken: de grafiek niet breder dan nodig, met de legenda onder elkaar ernaast. */
-@media (min-width: 1340px) {
-  .grafiekrij {
-    display: grid;
-    grid-template-columns: minmax(0, 1040px) minmax(0, 1fr);
-    gap: 0 24px;
-    align-items: start;
-  }
-  .grafiekrij #legenda {
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 24px;
-    font-size: 13px;
-  }
-  .grafiekrij #legenda svg {
-    flex: none;
+/* Vergelijken: de grafiek niet breder dan nodig, in het midden van het blok. */
+#grafiek {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+/* Smal scherm: twee knoppen passen niet in de kop. Nieuwe rendementen trekken kan ook bij Resultaten. */
+@media (max-width: 640px) {
+  #exportpng + .trek {
+    display: none;
   }
 }

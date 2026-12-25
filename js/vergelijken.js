@@ -52,7 +52,6 @@ function toonVergelijking() {
     element("vitabs").innerHTML = "";
     element("vt").innerHTML = `<tbody><tr><td>${GEEN_DATA}</td></tr></tbody>`;
     element("grafiek").innerHTML = "";
-    element("legenda").innerHTML = "";
     element("vgrafieken").innerHTML = "";
     return;
   }
@@ -65,7 +64,6 @@ function toonVergelijking() {
     element("vt").innerHTML = "<tbody><tr><td>Vink minstens één scenario aan om te vergelijken.</td></tr></tbody>";
     element("vgrafieken").innerHTML = "";
     element("grafiek").innerHTML = "";
-    element("legenda").innerHTML = "";
     return;
   }
   const resultaten = zichtbaar.map(({ tab, index }) => {

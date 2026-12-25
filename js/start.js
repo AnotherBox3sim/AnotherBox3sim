@@ -371,7 +371,10 @@ element("inlegToevoegen").onclick = () => {
   wijzig();
 };
 
-element("exportpng").onclick = () => exporteerPng("grafiek", "waardeontwikkeling.png");
+element("exportpng").onclick = gebeurtenis => {
+  gebeurtenis.preventDefault(); // de knop staat in de kop: het blok niet in- of uitklappen
+  exporteerPng("grafiek", "waardeontwikkeling.png");
+};
 
 element("exportpng2").onclick = () => exporteerPng("grafiek2", "waardeontwikkeling-scenario.png");
 

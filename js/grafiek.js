@@ -41,7 +41,7 @@ function kortAf(tekst, px, maximum) {
 }
 
 let markeerTab = null; // Vergelijken: het aangeklikte tabblad (naam); alle lijnen van dat tabblad worden gemarkeerd
-function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek", legenda: "legenda" }, stelsels = gekozenStelsels) {
+function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek" }, stelsels = gekozenStelsels) {
   // Eén lijn per tabblad en stelsel: begint met het startvermogen, daarna de waarde na elk jaar.
   const lijnen = [];
   // Extra lijn bij het 2029-stelsel: van het één-na-laatste naar het laatste jaar, maar dan met het nettobedrag
@@ -62,19 +62,13 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
 
   // Bij Scenario's wordt de grafiek op de echte breedte getekend, zodat de cijfers groter blijven dan bij een verkleinde tekening.
   const opBreedte = ids.grafiek === "grafiek2";
-  // Bij Vergelijken staat het belastingstelsel achter de eindbedragen en de legenda onder de grafiek toont de tabbladnamen.
+  // Bij Vergelijken staan het belastingstelsel en de naam van het scenario naast de eindbedragen; er is geen legenda.
   const metNaam = ids.grafiek === "grafiek";
   const sl = o => (metNaam ? ` data-s="${veilig(o.tab)}"` : "");
   // De legenda komt eerst: de hoogte van de grafiek houdt rekening met het aantal regels ervan.
   legendaPerGrafiek[ids.grafiek] = [...lijnen, ...nettoLijnen].map(l => ({ naam: l.naam, kleur: l.kleur, streep: l.streep === undefined ? "9 4 2 4" : l.streep }));
   const lijnStijl = l => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${l.streep === undefined ? "9 4 2 4" : l.streep}"/></svg>${veilig(l.naam)}</span>`;
-  if (metNaam) { // legenda: één regel per tabblad, in de kleur van het tabblad; het stelsel staat achter de eindbedragen
-    const perTab = new Map();
-    lijnen.forEach(l => { if (!perTab.has(l.tab)) perTab.set(l.tab, l); });
-    element(ids.legenda).innerHTML = [...perTab.values()].map(l => lijnStijl({ ...l, naam: l.tab, streep: "" })).join("");
-  } else {
-    element(ids.legenda).innerHTML = [...lijnen, ...nettoLijnen].map(lijnStijl).join("");
-  }
+  if (ids.legenda) element(ids.legenda).innerHTML = [...lijnen, ...nettoLijnen].map(lijnStijl).join(""); // bij Vergelijken staan de namen naast de eindbedragen
 
   const naamTekst = l => (metNaam ? ` ${l.stelsel}` : "");
   // Bedragen naast de grafiek: ongeveer 13 pixels op het scherm (12 bij Scenario's), ook als de tekening wordt uitgerekt.
@@ -87,13 +81,13 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const KOPBEDRAG = opBreedte ? "Vermogen" : "Vermogen (betaalde belasting)", KOPTAB = opBreedte ? "Stelsel" : "Scenario";
   // Rechts van de bedragen staat nog een kolom. Vergelijken: de naam van het scenario (lange namen worden ingekort); Scenario's: het stelsel, afgekort.
   const KORT_STELSEL = { "2029-stelsel": "2029", "2029-stelsel netto": "2029 netto", "Huidig stelsel": "huidig", "VAB": "VAB", "Zonder belasting": "geen" };
-  const tabNaam = naam => kortAf(naam, bedragPx, 11 * bedragPx);
+  const tabNaam = naam => kortAf(naam, bedragPx, 17 * bedragPx);
   const kolomTekst = l => opBreedte ? KORT_STELSEL[l.stelsel] : tabNaam(l.tab);
   const bedragKolom = Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16;
   const tabKolom = Math.max(...[KOPTAB, ...[...lijnen, ...nettoLijnen].map(kolomTekst)].map(t => tekstBreedte(t, bedragPx))) + 6;
   const TUSSEN = krap ? 24 : 44; // ruimte tussen het laatste jaar en de eindbedragen
   const links = krap ? 60 : 74, rechts = TUSSEN + bedragKolom + tabKolom, boven = 30, onder = opBreedte && document.body.classList.contains("eenvoudig") ? 30 : 44; // rechts: ruimte voor de eindbedragen
-  const stapLabel = (opBreedte ? 18 : 14) * bedragSchaal;
+  const stapLabel = 18 * bedragSchaal; // ruimte tussen de bedragen onder elkaar
   // Vergelijken is lager, maar groeit mee als er zoveel eindbedragen zijn dat ze anders niet onder elkaar passen.
   const hoogteVergelijken = Math.max(290, boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
   const B = opBreedte ? Math.max(krap ? 340 : 480, element(ids.grafiek).clientWidth || 780) : 1000, H = opBreedte ? vulHoogte("grafiek2") || scenarioHoogte() : metNaam ? hoogteVergelijken : 400;
