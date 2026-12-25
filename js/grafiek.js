@@ -27,11 +27,10 @@ function verandering(nu, eerder) {
   return `<b class="${procentueel >= 0 ? "pos" : "neg"}">${tekst}</b>`;
 }
 
-let markeerSleutel = null; // Vergelijken: de aangeklikte lijn (tabblad|stelsel)
+let markeerTab = null; // Vergelijken: het aangeklikte tabblad (naam); alle lijnen van dat tabblad worden gemarkeerd
 function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek", legenda: "legenda" }, stelsels = gekozenStelsels) {
   // Eén lijn per tabblad en stelsel: begint met het startvermogen, daarna de waarde na elk jaar.
   const lijnen = [];
-  const sleutelVan = (tab, stelsel) => tab + "|" + (stelsel.startsWith("2029") ? "2029" : stelsel); // het nettostuk hoort bij de 2029-lijn
   // Extra lijn bij het 2029-stelsel: van het één-na-laatste naar het laatste jaar, maar dan met het nettobedrag
   // (na aftrek van de uitgestelde belasting over de nog niet gerealiseerde winst).
   const nettoLijnen = [];
@@ -52,7 +51,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const eenvoudig = ids.grafiek === "grafiek2" && document.body.classList.contains("eenvoudig");
   // Bij Vergelijken staat het belastingstelsel achter de eindbedragen en de legenda onder de grafiek toont de tabbladnamen.
   const metNaam = ids.grafiek === "grafiek";
-  const sl = o => (metNaam ? ` data-s="${veilig(sleutelVan(o.tab, o.stelsel))}"` : "");
+  const sl = o => (metNaam ? ` data-s="${veilig(o.tab)}"` : "");
   // Vergelijken: per tabblad krijgt het stelsel met het hoogste eindvermogen "(hoogste)" achter de naam, bij twee of meer stelsels.
   // Het 2029-stelsel telt mee met het nettobedrag (na uitgestelde belasting), zodat de stelsels eerlijk vergeleken worden.
   const hoogsteStelsels = new Set();
@@ -100,8 +99,8 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   // Ze staan altijd in één kolom, ook als een tabblad een kortere looptijd heeft; een dunne stippellijn wijst dan naar het eindpunt.
   const xTekst = x(aantal) + 14;
   const eindpunten = [
-    ...lijnen.map(l => ({ s: sleutelVan(l.tab, l.stelsel), kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: `${euro(l.punten[l.punten.length - 1])} (${euro(l.belasting)})${naamTekst(l)}`, xEind: x(l.punten.length - 1) })),
-    ...nettoLijnen.map(n => ({ s: sleutelVan(n.tab, n.stelsel), kleur: n.kleur, y: y(n.naar), tekst: `${euro(n.naar)} (${euro(n.belasting)})${naamTekst(n)}`, xEind: x(n.i) })),
+    ...lijnen.map(l => ({ s: l.tab, kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: `${euro(l.punten[l.punten.length - 1])} (${euro(l.belasting)})${naamTekst(l)}`, xEind: x(l.punten.length - 1) })),
+    ...nettoLijnen.map(n => ({ s: n.tab, kleur: n.kleur, y: y(n.naar), tekst: `${euro(n.naar)} (${euro(n.belasting)})${naamTekst(n)}`, xEind: x(n.i) })),
   ].sort((a, b) => a.y - b.y);
   const stapLabel = eenvoudig ? 18 : 14, onderkant = H - onder + 4;
   eindpunten.forEach((e, i) => { e.ly = i && e.y < eindpunten[i - 1].ly + stapLabel ? eindpunten[i - 1].ly + stapLabel : e.y; });
@@ -127,8 +126,8 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     gids.setAttribute("x1", x(i)); gids.setAttribute("x2", x(i)); gids.setAttribute("visibility", "visible");
     tip.innerHTML = `<b>${jaarTekst(i) === "start" ? "Start" : "Eind " + jaarTekst(i)}</b>` + lijnen.filter(l => i < l.punten.length)
       .sort((a, b) => b.punten[i] - a.punten[i])
-      .map(l => `<span${metNaam && markeerSleutel && sleutelVan(l.tab, l.stelsel) !== markeerSleutel ? ' style="opacity:.35"' : ""}><i style="background:${l.kleur}"></i>${veilig(l.naam)}: ${euro(l.punten[i])}</span>`).join("") +
-      nettoLijnen.filter(n => n.i === i).map(n => `<span><i style="background:${n.kleur}"></i>${veilig(n.naam)}: ${euro(n.naar)}</span>`).join("");
+      .map(l => `<span${metNaam && markeerTab && l.tab !== markeerTab ? ' style="opacity:.35"' : ""}><i style="background:${l.kleur}"></i>${veilig(l.naam)}: ${euro(l.punten[i])}</span>`).join("") +
+      nettoLijnen.filter(n => n.i === i).map(n => `<span${metNaam && markeerTab && n.tab !== markeerTab ? ' style="opacity:.35"' : ""}><i style="background:${n.kleur}"></i>${veilig(n.naam)}: ${euro(n.naar)}</span>`).join("");
     tip.hidden = false;
     const links0 = x(i) / B * vak.width + (vak.left - kaderVak.left);
     tip.style.left = (links0 + tip.offsetWidth + 20 > kaderVak.width ? links0 - tip.offsetWidth - 12 : links0 + 12) + "px";
@@ -136,16 +135,16 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   };
   figuur.onmouseleave = () => { tip.hidden = true; gids.setAttribute("visibility", "hidden"); };
 
-  // Vergelijken: klik op een lijn of op de tekst ernaast om die te markeren; de rest wordt veel lichter getekend.
+  // Vergelijken: klik op een lijn of op de tekst ernaast om alle stelsels van dat tabblad te markeren; de rest wordt veel lichter getekend.
   if (metNaam) {
-    const bestaat = [...figuur.querySelectorAll("[data-s]")].some(el => el.dataset.s === markeerSleutel);
-    if (!bestaat) markeerSleutel = null;
+    const bestaat = [...figuur.querySelectorAll("[data-s]")].some(el => el.dataset.s === markeerTab);
+    if (!bestaat) markeerTab = null;
     const pas = () => figuur.querySelectorAll("[data-s]").forEach(el => {
-      el.style.opacity = markeerSleutel && el.dataset.s !== markeerSleutel ? "0.28" : "";
+      el.style.opacity = markeerTab && el.dataset.s !== markeerTab ? "0.28" : "";
     });
     figuur.onclick = e => {
       const doel = e.target.closest("[data-s]");
-      markeerSleutel = !doel || doel.dataset.s === markeerSleutel ? null : doel.dataset.s; // opnieuw klikken of naast de lijnen klikken: weer alles tonen
+      markeerTab = !doel || doel.dataset.s === markeerTab ? null : doel.dataset.s; // opnieuw klikken of naast de lijnen klikken: weer alles tonen
       pas();
     };
     pas();
