@@ -277,9 +277,9 @@
       <div id="in"></div>
       <p id="modelmelding"></p>
       <p id="reeelmelding" class="zacht"></p>
-      <details class="vouw" id="waardevak" open>
-        <summary>
-          <span class="rand">Waardeontwikkeling</span>
+      <div class="vouw" id="waardevak">
+        <div class="kaartrij">
+          <h3 class="kaartkop rand">Waardeontwikkeling</h3>
           <button
             type="button"
             class="trek"
@@ -288,7 +288,7 @@
           >
             Trek nieuwe rendementen
           </button>
-        </summary>
+        </div>
         <p>
           Waarde op 31 december voor de getoonde reeks. Doorgetrokken lijn is
           het 2029-stelsel, gestreept het huidige stelsel, gestippeld de VAB en
@@ -297,7 +297,14 @@
         <div id="grafiek2" class="w"></div>
         <div id="legenda2"></div>
         <p><button type="button" id="exportpng2">Exporteer als PNG</button></p>
-      </details>
+      </div>
+      <!-- Uitgebreide weergave: de totalen staan tussen de grafiek en de boxplot -->
+      <div class="vouw" id="totalenvak" data-uitgebreid>
+        <div class="kaartrij">
+          <h3 class="kaartkop rand">Totalen van de getoonde reeks</h3>
+        </div>
+        <div class="w"><table id="tot"></table></div>
+      </div>
       <!-- Uitgebreide weergave: boxplot van het eindvermogen naast de grafiek, net als in de simpele weergave -->
       <div class="vouw" id="eindvak" data-uitgebreid>
         <div class="kaartrij">
@@ -308,7 +315,7 @@
             data-trek="nieuwesims"
             title="Trek een nieuwe set simulaties voor alle scenario's"
           >
-            Voer nieuwe simulaties uit
+            Nieuwe simulaties
           </button>
         </div>
         <p id="eindtoelichting" class="zacht"></p>
@@ -330,20 +337,6 @@
           </button>
         </p>
       </div>
-      <details class="vouw" data-uitgebreid>
-        <summary>
-          <span class="rand">Totalen van de getoonde reeks</span>
-          <button
-            type="button"
-            class="trek"
-            data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle scenario's"
-          >
-            Trek nieuwe rendementen
-          </button>
-        </summary>
-        <div class="w"><table id="tot"></table></div>
-      </details>
       <details class="vouw" data-uitgebreid>
         <summary>
           <span class="rand">Resultaten per jaar</span>

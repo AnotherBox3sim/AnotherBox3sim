@@ -70,13 +70,15 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const getekend = element(ids.grafiek).clientWidth;
   const bedragPx = opBreedte ? 12 : Math.max(9, Math.min(12, getekend ? 13000 / getekend : 12)), bedragSchaal = bedragPx / (opBreedte ? 13 : 12);
   const labelTekst = (l, bedrag) => `${euro(bedrag)} (${euro(l.belasting)})${naamTekst(l)}`;
-  const KOPBEDRAG = "Vermogen (betaalde belasting)", KOPTAB = "Scenario";
+  // Uitgebreide weergave bij Scenario's: de grafiek deelt de rij met de totalen en de boxplot, dus de bedragen ernaast krijgen niet meer ruimte dan nodig.
+  const krap = opBreedte && getekend > 0 && getekend < 700 && !document.body.classList.contains("eenvoudig");
+  const KOPBEDRAG = krap ? "Vermogen (belasting)" : "Vermogen (betaalde belasting)", KOPTAB = "Scenario";
   // Vergelijken: rechts van de bedragen staat een kolom met de tabbladnaam; lange namen worden ingekort.
   const tabNaam = naam => kortAf(naam, bedragPx, 11 * bedragPx);
-  const bedragKolom = metNaam ? Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16 : 0;
+  const bedragKolom = metNaam || krap ? Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16 : 0;
   const tabKolom = metNaam ? Math.max(...[KOPTAB, ...lijnen.map(l => tabNaam(l.tab))].map(t => tekstBreedte(t, bedragPx))) + 6 : 0;
-  const TUSSEN = 44; // ruimte tussen het laatste jaar en de eindbedragen
-  const links = 74, rechts = metNaam ? TUSSEN + bedragKolom + tabKolom : (opBreedte ? 228 : 200) * bedragSchaal + TUSSEN, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
+  const TUSSEN = krap ? 28 : 44; // ruimte tussen het laatste jaar en de eindbedragen
+  const links = 74, rechts = metNaam || krap ? TUSSEN + bedragKolom + tabKolom : (opBreedte ? 228 : 200) * bedragSchaal + TUSSEN, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
   const stapLabel = (opBreedte ? 18 : 14) * bedragSchaal;
   // Vergelijken is lager, maar groeit mee als er zoveel eindbedragen zijn dat ze anders niet onder elkaar passen.
   const hoogteVergelijken = Math.max(290, boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);

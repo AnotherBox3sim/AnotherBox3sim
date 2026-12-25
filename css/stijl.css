@@ -81,7 +81,8 @@ h2::before {
   border-radius: 2px;
 }
 h2 + p,
-details.vouw > summary + p {
+details.vouw > summary + p,
+#waardevak > .kaartrij + p {
   color: var(--zacht);
   font-size: 14px;
   margin-top: -4px;
@@ -1515,12 +1516,21 @@ body.eenvoudig #sim > #spreidingvak {
 body:not(.eenvoudig) #sim > p:empty {
   display: none;
 }
-/* Is de waardeontwikkeling dichtgeklapt, dan klapt de boxplot ernaast mee dicht. */
-body:not(.eenvoudig) #sim > #waardevak:not([open]) {
-  grid-column: 1 / -1;
+/* Uitgebreid: grafiek, totalen en boxplot naast elkaar. Is daar geen plaats voor, dan komen de totalen onder de andere twee. */
+body:not(.eenvoudig) #sim:not([hidden]) {
+  grid-auto-flow: row dense;
 }
-#waardevak:not([open]) + #eindvak {
-  display: none;
+@media (min-width: 1340px) {
+  body:not(.eenvoudig) #sim:not([hidden]) {
+    grid-template-columns: minmax(440px, 1fr) fit-content(560px) 320px;
+  }
+  body:not(.eenvoudig) #sim > #totalenvak {
+    grid-column: 2;
+    align-self: stretch;
+  }
+  body:not(.eenvoudig) #sim > #eindvak {
+    grid-column: 3;
+  }
 }
 #eindgrafiek h3 {
   display: none;
@@ -1538,14 +1548,6 @@ body.eenvoudig #mcgrafieken h3 {
   body.eenvoudig #sim > #spreidingvak {
     grid-column: 1 / -1;
   }
-}
-
-/* Simpele weergave: de waardeontwikkeling blijft altijd open (geen pijltje, niet in te klappen). */
-body.eenvoudig #waardevak > summary {
-  cursor: default;
-}
-body.eenvoudig #waardevak > summary > .rand::before {
-  content: none;
 }
 
 #sim > #waardevak,
@@ -1791,18 +1793,29 @@ body.eenvoudig label[data-uitgebreid] {
   padding-right: 6px;
 }
 
-/* Totalen van de getoonde reeks: het blok blijft even breed, de tabel erin is smaller zodat tekst en getallen dicht bij elkaar staan. */
+/* Totalen van de getoonde reeks: lage regels en kleine letters, zodat de tabel naast de grafiek past. */
 #tot {
   width: auto;
   min-width: 0;
+  margin-left: auto;
+  margin-right: auto;
+  font-size: 12.5px;
 }
 #tot th,
 #tot td {
-  padding-right: 18px;
+  padding: 3px 9px;
 }
-#tot {
-  margin-left: auto;
-  margin-right: auto;
+#tot th {
+  font-size: 12px;
+}
+#tot.veelstelsels .erbij {
+  display: block;
+  font-size: 11px;
+  line-height: 1.2;
+}
+#totalenvak .exportrij button {
+  padding: 5px 10px;
+  font-size: 13px;
 }
 
 /* Bedragvelden in de inlegtabel even breed als de velden in de blokken ernaast (112px). */

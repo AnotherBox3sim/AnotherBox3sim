@@ -88,7 +88,8 @@ h2::before {
   border-radius: 2px;
 }
 h2 + p,
-details.vouw > summary + p {
+details.vouw > summary + p,
+#waardevak > .kaartrij + p {
   color: var(--zacht);
   font-size: 14px;
   margin-top: -4px;
@@ -1522,12 +1523,21 @@ body.eenvoudig #sim > #spreidingvak {
 body:not(.eenvoudig) #sim > p:empty {
   display: none;
 }
-/* Is de waardeontwikkeling dichtgeklapt, dan klapt de boxplot ernaast mee dicht. */
-body:not(.eenvoudig) #sim > #waardevak:not([open]) {
-  grid-column: 1 / -1;
+/* Uitgebreid: grafiek, totalen en boxplot naast elkaar. Is daar geen plaats voor, dan komen de totalen onder de andere twee. */
+body:not(.eenvoudig) #sim:not([hidden]) {
+  grid-auto-flow: row dense;
 }
-#waardevak:not([open]) + #eindvak {
-  display: none;
+@media (min-width: 1340px) {
+  body:not(.eenvoudig) #sim:not([hidden]) {
+    grid-template-columns: minmax(440px, 1fr) fit-content(560px) 320px;
+  }
+  body:not(.eenvoudig) #sim > #totalenvak {
+    grid-column: 2;
+    align-self: stretch;
+  }
+  body:not(.eenvoudig) #sim > #eindvak {
+    grid-column: 3;
+  }
 }
 #eindgrafiek h3 {
   display: none;
@@ -1545,14 +1555,6 @@ body.eenvoudig #mcgrafieken h3 {
   body.eenvoudig #sim > #spreidingvak {
     grid-column: 1 / -1;
   }
-}
-
-/* Simpele weergave: de waardeontwikkeling blijft altijd open (geen pijltje, niet in te klappen). */
-body.eenvoudig #waardevak > summary {
-  cursor: default;
-}
-body.eenvoudig #waardevak > summary > .rand::before {
-  content: none;
 }
 
 #sim > #waardevak,
@@ -1798,18 +1800,29 @@ body.eenvoudig label[data-uitgebreid] {
   padding-right: 6px;
 }
 
-/* Totalen van de getoonde reeks: het blok blijft even breed, de tabel erin is smaller zodat tekst en getallen dicht bij elkaar staan. */
+/* Totalen van de getoonde reeks: lage regels en kleine letters, zodat de tabel naast de grafiek past. */
 #tot {
   width: auto;
   min-width: 0;
+  margin-left: auto;
+  margin-right: auto;
+  font-size: 12.5px;
 }
 #tot th,
 #tot td {
-  padding-right: 18px;
+  padding: 3px 9px;
 }
-#tot {
-  margin-left: auto;
-  margin-right: auto;
+#tot th {
+  font-size: 12px;
+}
+#tot.veelstelsels .erbij {
+  display: block;
+  font-size: 11px;
+  line-height: 1.2;
+}
+#totalenvak .exportrij button {
+  padding: 5px 10px;
+  font-size: 13px;
 }
 
 /* Bedragvelden in de inlegtabel even breed als de velden in de blokken ernaast (112px). */
@@ -2296,9 +2309,9 @@ body:not(.eenvoudig) #vi thead th {
       <div id="in"></div>
       <p id="modelmelding"></p>
       <p id="reeelmelding" class="zacht"></p>
-      <details class="vouw" id="waardevak" open>
-        <summary>
-          <span class="rand">Waardeontwikkeling</span>
+      <div class="vouw" id="waardevak">
+        <div class="kaartrij">
+          <h3 class="kaartkop rand">Waardeontwikkeling</h3>
           <button
             type="button"
             class="trek"
@@ -2307,7 +2320,7 @@ body:not(.eenvoudig) #vi thead th {
           >
             Trek nieuwe rendementen
           </button>
-        </summary>
+        </div>
         <p>
           Waarde op 31 december voor de getoonde reeks. Doorgetrokken lijn is
           het 2029-stelsel, gestreept het huidige stelsel, gestippeld de VAB en
@@ -2316,7 +2329,14 @@ body:not(.eenvoudig) #vi thead th {
         <div id="grafiek2" class="w"></div>
         <div id="legenda2"></div>
         <p><button type="button" id="exportpng2">Exporteer als PNG</button></p>
-      </details>
+      </div>
+      <!-- Uitgebreide weergave: de totalen staan tussen de grafiek en de boxplot -->
+      <div class="vouw" id="totalenvak" data-uitgebreid>
+        <div class="kaartrij">
+          <h3 class="kaartkop rand">Totalen van de getoonde reeks</h3>
+        </div>
+        <div class="w"><table id="tot"></table></div>
+      </div>
       <!-- Uitgebreide weergave: boxplot van het eindvermogen naast de grafiek, net als in de simpele weergave -->
       <div class="vouw" id="eindvak" data-uitgebreid>
         <div class="kaartrij">
@@ -2327,7 +2347,7 @@ body:not(.eenvoudig) #vi thead th {
             data-trek="nieuwesims"
             title="Trek een nieuwe set simulaties voor alle scenario's"
           >
-            Voer nieuwe simulaties uit
+            Nieuwe simulaties
           </button>
         </div>
         <p id="eindtoelichting" class="zacht"></p>
@@ -2349,20 +2369,6 @@ body:not(.eenvoudig) #vi thead th {
           </button>
         </p>
       </div>
-      <details class="vouw" data-uitgebreid>
-        <summary>
-          <span class="rand">Totalen van de getoonde reeks</span>
-          <button
-            type="button"
-            class="trek"
-            data-trek="nieuw"
-            title="Trek een nieuwe reeks rendementen voor alle scenario's"
-          >
-            Trek nieuwe rendementen
-          </button>
-        </summary>
-        <div class="w"><table id="tot"></table></div>
-      </details>
       <details class="vouw" data-uitgebreid>
         <summary>
           <span class="rand">Resultaten per jaar</span>
@@ -4081,31 +4087,35 @@ function toonTotalen() {
   const u = uitkomst;
   const geen = "–";
   const st = stelselsVan(invoer), metH = st.has("huidig");
-  const mv = (bedrag, nieuw, huidig, laagIsGoed) => (metH ? metVerschil(bedrag, nieuw, huidig, laagIsGoed) : bedrag);
+  // Het verschil met het huidige stelsel staat achter het bedrag, of eronder als er meer dan twee stelsels zijn (zie css/stijl.css).
+  const mv = (bedrag, nieuw, huidig, laagIsGoed) => (metH ? `${bedrag} <span class="erbij">(${verschilSpan(nieuw, huidig, laagIsGoed)})</span>` : bedrag);
+  element("tot").classList.toggle("veelstelsels", st.size > 2);
+  // De tabel staat tussen de grafiek en de boxplot: korte namen, met de volledige omschrijving als je de muis erop houdt.
+  const naam = (kort, lang) => `<span title="${lang}">${kort}</span>`;
   const kies = rij => (rij.blok ? rij : [rij[0], ...[1, 2, 3, 4].filter(i => st.has(["2029", "huidig", "vab", "geen"][i - 1])).map(i => rij[i])]);
   // Bij belasting is een lager bedrag gunstig; de percentages zijn ten opzichte van het huidige stelsel.
   tabelBlokken("tot", ["", "2029-stelsel", "Huidig stelsel", "VAB", "Zonder belasting"].filter((_, i) => i === 0 || st.has(["2029", "huidig", "vab", "geen"][i - 1])), [
     { blok: "Inkomsten en opbrengsten" },
     ["Inleg (onbelast)", euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd)],
     ["Dividend", euro(u.dividend2029), euro(u.dividendHuidig), euro(u.dividendVab), euro(u.dividendGeen)],
-    ["Rente op spaargeld (belast)", euro(u.renteTotaal2029), euro(u.renteTotaalHuidig), euro(u.renteTotaalVab), euro(u.renteTotaalGeen)],
-    ["Gerealiseerde winst door verkopen (belast)", euro(u.winst2029), geen, geen, geen],
-    ["Winst geoogst en herbelegd (tax gain harvesting)", euro(u.geoogst), geen, geen, geen],
+    [naam("Rente spaargeld", "Rente op spaargeld (belast)"), euro(u.renteTotaal2029), euro(u.renteTotaalHuidig), euro(u.renteTotaalVab), euro(u.renteTotaalGeen)],
+    [naam("Gerealiseerde winst", "Gerealiseerde winst door verkopen (belast)"), euro(u.winst2029), geen, geen, geen],
+    [naam("Geoogste winst", "Winst geoogst en herbelegd (tax gain harvesting)"), euro(u.geoogst), geen, geen, geen],
     { blok: "Uitgaven en onttrekkingen" },
     ["Totaal onttrokken", euro(u.onttrokken2029), euro(u.onttrokkenHuidig), euro(u.onttrokkenVab), euro(u.onttrokkenGeen)],
-    ["↳ waarvan extra onttrokken (boven dividend)", euro(u.extraOnttrokken), euro(u.extraOnttrokkenHuidig), euro(u.extraOnttrokkenVab), euro(u.extraOnttrokkenGeen)],
-    ["↳ waarvan direct herbelegd", euro(u.opnieuwBelegd2029), euro(u.opnieuwBeleggdHuidig), euro(u.opnieuwBeleggdVab), euro(u.opnieuwBeleggdGeen)],
-    ["Dividend uitgekeerd, niet herbelegd", euro(u.uitgekeerd2029), euro(u.uitgekeerdHuidig), euro(u.uitgekeerdVab), euro(u.uitgekeerdGeen)],
-    ["Fondskosten (uit het rendement, bij benadering)", euro(u.fondskosten2029), euro(u.fondskostenHuidig), euro(u.fondskostenVab), euro(u.fondskostenGeen)],
-    ["Rente op schulden (uit de portefeuille)", euro(u.schuldRente), euro(u.schuldRente), euro(u.schuldRente), euro(u.schuldRente)],
-    ["Brokerkosten (uit de portefeuille)", euro(u.kosten2029), euro(u.kostenHuidig), euro(u.kostenVab), euro(u.kostenGeen)],
-    ["Transactiekosten (uit de portefeuille)", euro(u.transactie2029), euro(u.transactieHuidig), euro(u.transactieVab), euro(u.transactieGeen)],
+    [naam("↳ boven dividend", "Waarvan extra onttrokken (boven dividend)"), euro(u.extraOnttrokken), euro(u.extraOnttrokkenHuidig), euro(u.extraOnttrokkenVab), euro(u.extraOnttrokkenGeen)],
+    [naam("↳ direct herbelegd", "Waarvan direct herbelegd"), euro(u.opnieuwBelegd2029), euro(u.opnieuwBeleggdHuidig), euro(u.opnieuwBeleggdVab), euro(u.opnieuwBeleggdGeen)],
+    [naam("Dividend uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), euro(u.uitgekeerd2029), euro(u.uitgekeerdHuidig), euro(u.uitgekeerdVab), euro(u.uitgekeerdGeen)],
+    [naam("Fondskosten", "Fondskosten (uit het rendement, bij benadering)"), euro(u.fondskosten2029), euro(u.fondskostenHuidig), euro(u.fondskostenVab), euro(u.fondskostenGeen)],
+    [naam("Rente schulden", "Rente op schulden (uit de portefeuille)"), euro(u.schuldRente), euro(u.schuldRente), euro(u.schuldRente), euro(u.schuldRente)],
+    [naam("Brokerkosten", "Brokerkosten (uit de portefeuille)"), euro(u.kosten2029), euro(u.kostenHuidig), euro(u.kostenVab), euro(u.kostenGeen)],
+    [naam("Transactiekosten", "Transactiekosten (uit de portefeuille)"), euro(u.transactie2029), euro(u.transactieHuidig), euro(u.transactieVab), euro(u.transactieGeen)],
     { blok: "Belasting" },
-    ["Totaal belasting (na heffingskorting)", mv(nadruk(euro(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euro(u.belastingHuidig), mv(euro(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euro(u.belastingGeen)],
-    ["↳ waarvan heffingskorting verrekend met box 3", euro(u.kortingen2029), euro(u.kortingenHuidig), euro(u.kortingenVab), euro(u.kortingenGeen)],
+    [naam("Totaal belasting", "Totaal belasting (na heffingskorting)"), mv(nadruk(euro(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euro(u.belastingHuidig), mv(euro(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euro(u.belastingGeen)],
+    [naam("↳ heffingskorting", "Heffingskorting verrekend met box 3"), euro(u.kortingen2029), euro(u.kortingenHuidig), euro(u.kortingenVab), euro(u.kortingenGeen)],
     { blok: "Eindvermogen" },
     ["Bruto eindvermogen", mv(euro(u.eind2029), u.eind2029, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
-    ["Nog te betalen belasting bij alles verkopen", euro(u.latent), "€ 0", "€ 0", "€ 0"],
+    [naam("Uitgestelde belasting", "Nog te betalen belasting bij alles verkopen"), euro(u.latent), "€ 0", "€ 0", "€ 0"],
     ["Netto eindvermogen", mv(euro(u.eind2029 - u.latent), u.eind2029 - u.latent, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
   ].map(kies));
 }
@@ -5137,13 +5147,15 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const getekend = element(ids.grafiek).clientWidth;
   const bedragPx = opBreedte ? 12 : Math.max(9, Math.min(12, getekend ? 13000 / getekend : 12)), bedragSchaal = bedragPx / (opBreedte ? 13 : 12);
   const labelTekst = (l, bedrag) => `${euro(bedrag)} (${euro(l.belasting)})${naamTekst(l)}`;
-  const KOPBEDRAG = "Vermogen (betaalde belasting)", KOPTAB = "Scenario";
+  // Uitgebreide weergave bij Scenario's: de grafiek deelt de rij met de totalen en de boxplot, dus de bedragen ernaast krijgen niet meer ruimte dan nodig.
+  const krap = opBreedte && getekend > 0 && getekend < 700 && !document.body.classList.contains("eenvoudig");
+  const KOPBEDRAG = krap ? "Vermogen (belasting)" : "Vermogen (betaalde belasting)", KOPTAB = "Scenario";
   // Vergelijken: rechts van de bedragen staat een kolom met de tabbladnaam; lange namen worden ingekort.
   const tabNaam = naam => kortAf(naam, bedragPx, 11 * bedragPx);
-  const bedragKolom = metNaam ? Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16 : 0;
+  const bedragKolom = metNaam || krap ? Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16 : 0;
   const tabKolom = metNaam ? Math.max(...[KOPTAB, ...lijnen.map(l => tabNaam(l.tab))].map(t => tekstBreedte(t, bedragPx))) + 6 : 0;
-  const TUSSEN = 44; // ruimte tussen het laatste jaar en de eindbedragen
-  const links = 74, rechts = metNaam ? TUSSEN + bedragKolom + tabKolom : (opBreedte ? 228 : 200) * bedragSchaal + TUSSEN, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
+  const TUSSEN = krap ? 28 : 44; // ruimte tussen het laatste jaar en de eindbedragen
+  const links = 74, rechts = metNaam || krap ? TUSSEN + bedragKolom + tabKolom : (opBreedte ? 228 : 200) * bedragSchaal + TUSSEN, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
   const stapLabel = (opBreedte ? 18 : 14) * bedragSchaal;
   // Vergelijken is lager, maar groeit mee als er zoveel eindbedragen zijn dat ze anders niet onder elkaar passen.
   const hoogteVergelijken = Math.max(290, boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
@@ -6125,7 +6137,6 @@ function zetWeergave(weergave, bewaren = true) {
   verplaatsVastRendement(eenvoudig);
   voegInlegEnOnttrekkingSamen(eenvoudig);
   element("eenvoudig").hidden = !eenvoudig;
-  if (eenvoudig) element("waardevak").open = true;
   document.body.classList.toggle("eenvoudig", eenvoudig);
   if (typeof zetSpreidingKop === "function") zetSpreidingKop();
   if (!element("verg").hidden && typeof toonVergelijking === "function") toonVergelijking(); // de invoertabel bij Vergelijken volgt de weergave
@@ -6133,23 +6144,11 @@ function zetWeergave(weergave, bewaren = true) {
   document.querySelectorAll("#weergaverij button").forEach(knop => knop.classList.toggle("aan", knop.dataset.weergave === weergave));
   if (bewaren) { try { localStorage.setItem(WEERGAVEOPSLAG, weergave); } catch (e) { /* alleen in geheugen */ } }
 }
-// In de simpele weergave blijft de waardeontwikkeling altijd open; de knop in de kop blijft gewoon werken.
-element("waardevak").querySelector("summary").addEventListener("click", e => {
-  if (document.body.classList.contains("eenvoudig") && !e.target.closest("button")) e.preventDefault();
-});
 let hertekenen = 0;
 window.addEventListener("resize", () => {
   clearTimeout(hertekenen);
   hertekenen = setTimeout(hertekenScenario, 200);
 });
-// Uitgebreide weergave: de boxplot naast de grafiek klapt mee dicht; na het openklappen is de breedte weer bekend.
-{
-  let wasDicht = false;
-  element("waardevak").addEventListener("toggle", () => {
-    if (element("waardevak").open && wasDicht) hertekenScenario();
-    wasDicht = !element("waardevak").open;
-  });
-}
 document.querySelectorAll("#weergaverij button").forEach(knop => { knop.onclick = () => zetWeergave(knop.dataset.weergave); });
 {
   let bewaard = "eenvoudig";

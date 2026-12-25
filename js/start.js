@@ -225,7 +225,6 @@ function zetWeergave(weergave, bewaren = true) {
   verplaatsVastRendement(eenvoudig);
   voegInlegEnOnttrekkingSamen(eenvoudig);
   element("eenvoudig").hidden = !eenvoudig;
-  if (eenvoudig) element("waardevak").open = true;
   document.body.classList.toggle("eenvoudig", eenvoudig);
   if (typeof zetSpreidingKop === "function") zetSpreidingKop();
   if (!element("verg").hidden && typeof toonVergelijking === "function") toonVergelijking(); // de invoertabel bij Vergelijken volgt de weergave
@@ -233,23 +232,11 @@ function zetWeergave(weergave, bewaren = true) {
   document.querySelectorAll("#weergaverij button").forEach(knop => knop.classList.toggle("aan", knop.dataset.weergave === weergave));
   if (bewaren) { try { localStorage.setItem(WEERGAVEOPSLAG, weergave); } catch (e) { /* alleen in geheugen */ } }
 }
-// In de simpele weergave blijft de waardeontwikkeling altijd open; de knop in de kop blijft gewoon werken.
-element("waardevak").querySelector("summary").addEventListener("click", e => {
-  if (document.body.classList.contains("eenvoudig") && !e.target.closest("button")) e.preventDefault();
-});
 let hertekenen = 0;
 window.addEventListener("resize", () => {
   clearTimeout(hertekenen);
   hertekenen = setTimeout(hertekenScenario, 200);
 });
-// Uitgebreide weergave: de boxplot naast de grafiek klapt mee dicht; na het openklappen is de breedte weer bekend.
-{
-  let wasDicht = false;
-  element("waardevak").addEventListener("toggle", () => {
-    if (element("waardevak").open && wasDicht) hertekenScenario();
-    wasDicht = !element("waardevak").open;
-  });
-}
 document.querySelectorAll("#weergaverij button").forEach(knop => { knop.onclick = () => zetWeergave(knop.dataset.weergave); });
 {
   let bewaard = "eenvoudig";
