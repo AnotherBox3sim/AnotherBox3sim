@@ -53,7 +53,18 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   // Bij Vergelijken staat het belastingstelsel achter de eindbedragen en de legenda onder de grafiek toont de tabbladnamen.
   const metNaam = ids.grafiek === "grafiek";
   const sl = o => (metNaam ? ` data-s="${veilig(sleutelVan(o.tab, o.stelsel))}"` : "");
-  const naamRuimte = metNaam ? Math.max(0, ...[...lijnen, ...nettoLijnen].map(l => l.stelsel.length)) * 7 + 10 : 0;
+  // Vergelijken: per tabblad krijgt het stelsel met het hoogste eindvermogen "(hoogste)" achter de naam, bij twee of meer stelsels.
+  // Het 2029-stelsel telt mee met het nettobedrag (na uitgestelde belasting), zodat de stelsels eerlijk vergeleken worden.
+  const hoogsteStelsels = new Set();
+  if (metNaam) resultaten.forEach(res => {
+    const netto = nettoLijnen.find(n => n.tab === res.naam);
+    const eind = lijnen.filter(l => l.tab === res.naam).map(l => (l.stelsel === "2029-stelsel" && netto ? { l: netto, w: netto.naar } : { l, w: l.punten[l.punten.length - 1] }));
+    const top = Math.round(Math.max(...eind.map(e => e.w)));
+    const winnaars = eind.filter(e => Math.round(e.w) === top);
+    if (winnaars.length < eind.length) winnaars.forEach(e => hoogsteStelsels.add(e.l)); // alles gelijk: niets te melden
+  });
+  const naamTekst = l => (metNaam ? ` ${l.stelsel}${hoogsteStelsels.has(l) ? " (hoogste)" : ""}` : "");
+  const naamRuimte = metNaam ? Math.max(0, ...[...lijnen, ...nettoLijnen].map(l => naamTekst(l).length)) * 7 + 10 : 0;
   const B = eenvoudig ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = eenvoudig ? 380 : 400, links = 74, rechts = (eenvoudig ? 228 : 200) + naamRuimte, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
   const aantal = Math.max(...lijnen.map(l => l.punten.length - 1));
   const alle = [...lijnen.flatMap(l => l.punten), ...nettoLijnen.map(n => n.naar)];
@@ -86,9 +97,11 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
       `<circle${sl(l)} cx="${x(laatste)}" cy="${y(l.punten[laatste])}" r="4.5" fill="${l.kleur}" style="stroke:var(--vlak)" stroke-width="2"/>`;
   });
   // Eindbedragen rechts naast de grafiek, op de hoogte van het eindpunt; labels die elkaar raken schuiven uit elkaar.
+  // Ze staan altijd in één kolom, ook als een tabblad een kortere looptijd heeft; een dunne stippellijn wijst dan naar het eindpunt.
+  const xTekst = x(aantal) + 14;
   const eindpunten = [
-    ...lijnen.map(l => ({ s: sleutelVan(l.tab, l.stelsel), kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: `${euro(l.punten[l.punten.length - 1])} (${euro(l.belasting)})${metNaam ? " " + l.stelsel : ""}`, xEind: x(l.punten.length - 1) })),
-    ...nettoLijnen.map(n => ({ s: sleutelVan(n.tab, n.stelsel), kleur: n.kleur, y: y(n.naar), tekst: `${euro(n.naar)} (${euro(n.belasting)})${metNaam ? " " + n.stelsel : ""}`, xEind: x(n.i) })),
+    ...lijnen.map(l => ({ s: sleutelVan(l.tab, l.stelsel), kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: `${euro(l.punten[l.punten.length - 1])} (${euro(l.belasting)})${naamTekst(l)}`, xEind: x(l.punten.length - 1) })),
+    ...nettoLijnen.map(n => ({ s: sleutelVan(n.tab, n.stelsel), kleur: n.kleur, y: y(n.naar), tekst: `${euro(n.naar)} (${euro(n.belasting)})${naamTekst(n)}`, xEind: x(n.i) })),
   ].sort((a, b) => a.y - b.y);
   const stapLabel = eenvoudig ? 18 : 14, onderkant = H - onder + 4;
   eindpunten.forEach((e, i) => { e.ly = i && e.y < eindpunten[i - 1].ly + stapLabel ? eindpunten[i - 1].ly + stapLabel : e.y; });
@@ -96,11 +109,12 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     const grens = i === eindpunten.length - 1 ? onderkant : eindpunten[i + 1].ly - stapLabel;
     if (eindpunten[i].ly > grens) eindpunten[i].ly = grens;
   }
-  svg += `<text x="${x(aantal) + 14}" y="${boven - 12}" font-size="11.5" font-weight="600">Vermogen (betaalde belasting)</text>`;
+  svg += `<text x="${xTekst}" y="${boven - 12}" font-size="11.5" font-weight="600">Vermogen (betaalde belasting)</text>`;
   eindpunten.forEach(e => {
     const es = metNaam ? ` data-s="${veilig(e.s)}"` : "";
-    svg += (Math.abs(e.ly - e.y) > 1 ? `<line${es} x1="${e.xEind + 6}" y1="${e.y}" x2="${e.xEind + 12}" y2="${e.ly}" stroke="${e.kleur}" stroke-width="1"/>` : "") +
-      `<text${es} x="${e.xEind + 14}" y="${e.ly + 4}" style="fill:${e.kleur};font-weight:600${metNaam ? ";cursor:pointer" : ""}" font-size="11.5">${e.tekst}</text>`;
+    const korter = e.xEind < x(aantal) - 1;
+    svg += (korter || Math.abs(e.ly - e.y) > 1 ? `<line${es} x1="${e.xEind + 6}" y1="${e.y}" x2="${xTekst - 2}" y2="${e.ly}" stroke="${e.kleur}" stroke-width="1"${korter ? ' stroke-dasharray="1 4" stroke-opacity=".7"' : ""}/>` : "") +
+      `<text${es} x="${xTekst}" y="${e.ly + 4}" style="fill:${e.kleur};font-weight:600${metNaam ? ";cursor:pointer" : ""}" font-size="11.5">${e.tekst}</text>`;
   });
   element(ids.grafiek).innerHTML = svg + `</svg><div class="tip" hidden></div>`;
 
