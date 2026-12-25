@@ -37,7 +37,6 @@ function vulVelden(tab) {
   if (tab.waarden.Km === undefined && tab.waarden.K0 !== undefined) tab.waarden.Km = Math.round((+tab.waarden.K0 || 0) / 12);
   SIMVELDEN.forEach(([id, , standaard]) => zetVeld(id, tab.waarden[id] ?? standaard));
   toonEigenTarief();
-  if (typeof synchroniseerInlegModus === "function") synchroniseerInlegModus();
 }
 
 function toonTabs() {

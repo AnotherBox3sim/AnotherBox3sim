@@ -94,10 +94,11 @@ const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
 
 // Indeling van de invoervelden in groepen. Velden die hier niet in staan komen onder Instellingen.
 const GROEPEN = [
-  ["Vermogen en inkomen", ["#Vermogen", "V0", "S0", "D0", "##Dividend en rente", "dy", "rs", "rd", "#Inleg (onbelast)", "I0", "is", "ie", "Km", "ks", "ke", "iinf",
-    "#Box 1 inkomen", "b1", "b1stop", "pens", "pstart", "pensA", "b1inf", "b1index", "ahkaan"]],
+  ["Vermogen en box 3 inkomen", ["#Vermogen", "V0", "S0", "D0", "##Dividend en rente", "dy", "rs", "rd", "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
+  ["Box 1 inkomen", ["#Inkomen", "b1", "b1stop", "#Pensioen", "pens", "pstart", "pensA", "#Indexering en heffingskorting", "b1inf", "b1index", "ahkaan"]],
   ["Eenmalige inleg", ["@inleg"]],
-  ["Onttrekkingen (jaarlijks en eenmalig)", ["#Onttrekking", "W0", "ws", "we", "Wm", "wms", "wme", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin", "#Eenmalige onttrekkingen", "@eenmalig"]],
+  ["Onttrekkingen", ["#Onttrekking per maand", "Wm", "wms", "wme", "#Onttrekking per jaar", "W0", "ws", "we", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin"]],
+  ["Eenmalige onttrekkingen", ["@eenmalig"]],
   ["Kosten en instellingen", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
 ];
 {
@@ -133,7 +134,7 @@ const VELDUITLEG = {
   dy: { label: "Dividend (% van de waarde)", tip: "Het dividend is een onderdeel van het totaalrendement en komt dus niet bovenop het rendement." },
   I0: { label: "Inleg per jaar (€)", tip: "Bedrag in prijzen van het startjaar. Het komt aan het einde van het jaar in je vermogen. De inleg stopt vanaf het jaar waarin de onttrekking begint." },
   Km: { label: "Inleg per maand (€)", tip: "Onbelast bedrag per maand in prijzen van het startjaar, bijvoorbeeld een uitkering of maandelijkse storting. Per jaar is het twaalf keer dit bedrag. De tool rekent de maandbedragen als twaalf stortingen, aan het einde van elke maand: elk bedrag krijgt dus nog rendement over de rest van dat jaar. De inleg stopt vanaf het jaar waarin de onttrekking begint." },
-  iinf: { label: "Inflatie meerekenen", tip: "De inleg per jaar en de inleg per maand stijgen elk jaar mee met de inflatie. Eenmalige inleg blijft een vast bedrag." },
+  iinf: { label: "Inflatie meerekenen (maand en jaar)", tip: "De inleg per jaar en de inleg per maand stijgen elk jaar mee met de inflatie. Eenmalige inleg blijft een vast bedrag." },
   pens: { label: "Pensioen voor AOW per jaar (€)", tip: "Bruto pensioen zonder de AOW-uitkering, in prijzen van het startjaar. Dit loopt tot de AOW-leeftijd; daarna geldt het pensioen vanaf de AOW-leeftijd. Het telt mee in box 1 en stijgt mee met de inflatie als \"Box 1 inkomen indexeren\" aanstaat." },
   pstart: { label: "Startjaar pensioen voor AOW", tip: "Vanaf dat jaar komt het pensioen voor de AOW-leeftijd bij het box 1 inkomen, tot de AOW-leeftijd. Het stopt niet bij het stopjaar van het andere box 1 inkomen." },
   pensA: { label: "Pensioen na AOW per jaar (€)", tip: "Bruto bedrag per jaar in prijzen van het startjaar, inclusief de AOW-uitkering als je die wilt meerekenen. Vanaf het jaar waarin je de AOW-leeftijd bereikt vervangt dit het pensioen hierboven. Met 0 stopt het pensioen. Het nettopensioen (na box 1 belasting en heffingskortingen) telt vanaf de AOW-leeftijd mee in de gewenste onttrekking: de beleggingen leveren alleen het verschil. Een overschot wordt niet belegd. Ander box 1 inkomen telt niet mee, alleen voor de belasting en heffingskortingen." },
@@ -184,9 +185,9 @@ const EENMALIG_TIPS = {
   herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
 };
 
-const KOLOMBREEDTES = { "Onttrekkingen (jaarlijks en eenmalig)": "1fr 1fr 1fr", "Kosten en instellingen": "1fr 1fr 1fr" };
+const KOLOMBREEDTES = { "Vermogen en box 3 inkomen": "1fr 1fr 1fr", "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekkingen": "1fr 1fr 1fr", "Kosten en instellingen": "1fr 1fr 1fr" };
 
-const NAAST_GROEPEN = ["Vermogen en inkomen", "Onttrekkingen (jaarlijks en eenmalig)", "Kosten en instellingen"];
+const NAAST_GROEPEN = ["Vermogen en box 3 inkomen", "Box 1 inkomen", "Onttrekkingen", "Kosten en instellingen"];
 
 const VERLIESDREMPEL = 500;
 
@@ -246,8 +247,10 @@ const WEERGAVEOPSLAG = "box3-weergave";
 // Invoervelden die in de simpele weergave zichtbaar zijn; de invoertabel op het tabblad Vergelijken toont in die weergave alleen deze velden.
 const SIMPELE_VELDEN = ["V0", "S0", "D0", "dy", "rs", "rd", "Km", "ks", "Wm", "wms", "iinf", "st2029", "sthuidig", "stvab", "stgeen",
   "startjaar", "n", "inf", "reeel", "partner", "uit", "gemrend", "gemmu"];
-const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
+const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
+const SIMPELE_GROEPSNAMEN = { "Vermogen en box 3 inkomen": "Vermogen en inkomen" }; // Vergelijken: in de simpele weergave heet deze groep anders, want box 1 ontbreekt daar
 const STELSELOPSLAG = "box3-stelsels";
+const INVOERTABOPSLAG = "box3-invoertab", VERGELIJKTABOPSLAG = "box3-vergelijktab"; // de gekozen groep in de blokken met invoer
 
 const KLEUREN = ["#1f77b4", "#e8730c", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17a2b8"];
 

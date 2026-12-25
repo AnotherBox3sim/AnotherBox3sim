@@ -88,13 +88,31 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
 ${veldenMetSubkoppen(sub.ids.filter(id => id !== "@eenmalig" && id !== "@inleg"))}${sub.ids.includes("@eenmalig") ? EENMALIG_UITLEG : ""}${sub.ids.includes("@inleg") ? INLEG_UITLEG : ""}</div>`).join("")}</div></fieldset>`;
 }).join("");
 
+// Uitgebreide weergave: de groepen staan als tabbladen in één blok. De titels in de rand zijn de knoppen; de gekozen groep wordt bewaard.
+{
+  const panelen = [...document.querySelectorAll("#in > fieldset.groep")];
+  const namen = panelen.map(paneel => paneel.querySelector("legend").textContent);
+  const blok = document.createElement("fieldset");
+  blok.className = "groep";
+  blok.id = "uitgebreideinvoer";
+  blok.innerHTML = '<legend class="bloktabs" role="tablist" aria-label="Invoer"></legend>';
+  element("in").append(blok);
+  blok.append(...panelen);
+  const kiesPaneel = naam => {
+    const open = namen.includes(naam) ? naam : namen[0];
+    panelen.forEach((paneel, i) => { paneel.hidden = namen[i] !== open; });
+    tekenBlokTabs(blok.querySelector(".bloktabs"), namen, open, gekozen => { bewaarBlokTab(INVOERTABOPSLAG, gekozen); kiesPaneel(gekozen); });
+  };
+  kiesPaneel(leesBlokTab(INVOERTABOPSLAG));
+}
+
 // Eenvoudige weergave: de gekozen subblokken verhuizen naar één blok; bij de uitgebreide weergave gaan ze terug op hun plek.
 element("in").insertAdjacentHTML("afterbegin", `<fieldset class="groep naast" id="eenvoudig" hidden><legend>Invoer</legend><div class="subgroepen" style="--kolommen:1fr 1fr 1fr"></div></fieldset>`);
-// Elk invoerblok kan worden ingeklapt door op de titel te klikken; de keuze wordt bewaard.
+// Het invoerblok van de simpele weergave kan worden ingeklapt door op de titel te klikken; de keuze wordt bewaard.
 const DICHTOPSLAG = "box3-invoerblokken-dicht";
 let dichteBlokken = [];
 try { dichteBlokken = JSON.parse(localStorage.getItem(DICHTOPSLAG)) || []; } catch (e) { /* alles open */ }
-document.querySelectorAll("#in > fieldset.groep").forEach(blok => {
+document.querySelectorAll("#eenvoudig").forEach(blok => {
   const kop = blok.querySelector("legend");
   kop.tabIndex = 0;
   kop.setAttribute("role", "button");
@@ -150,7 +168,7 @@ const SIMPELE_TIPS = {
 };
 // In de simpele weergave staan inleg en onttrekking per maand in één kleine tabel: de invoervakken zelf verhuizen naar de tabel.
 function voegInlegEnOnttrekkingSamen(eenvoudig) {
-  const inleg = document.querySelector('.sub[data-sub="Inleg (onbelast)"]');
+  const inleg = document.querySelector('.sub[data-sub="Inleg per maand (onbelast)"]');
   if (!inleg) return;
   const kop = inleg.querySelector("h4");
   const rijen = [["Inleg per maand (€)", "Km", "ks"], ["Onttrekking per maand (€)", "Wm", "wms"], ["Inflatiecorrectie", "iinf", null]];
@@ -201,7 +219,7 @@ function voegInlegEnOnttrekkingSamen(eenvoudig) {
     });
     inlegTabel.tabel.remove();
     inlegTabel = null;
-    if (kop) kop.textContent = "Inleg (onbelast)";
+    if (kop) kop.textContent = "Inleg per maand (onbelast)";
   }
 }
 let vastRendementPlek = null;
@@ -245,7 +263,6 @@ function zetWeergave(weergave, bewaren = true) {
   }
   verplaatsVastRendement(eenvoudig);
   voegInlegEnOnttrekkingSamen(eenvoudig);
-  if (typeof synchroniseerInlegModus === "function") synchroniseerInlegModus(); // de velden staan weer in hun label
   element("eenvoudig").hidden = !eenvoudig;
   if (eenvoudig) element("waardevak").open = true;
   document.body.classList.toggle("eenvoudig", eenvoudig);
@@ -266,35 +283,6 @@ window.addEventListener("resize", () => {
   hertekenen = setTimeout(() => { if (typeof uitkomst !== "undefined" && uitkomst) herbereken(); }, 200);
 });
 document.querySelectorAll("#weergaverij button").forEach(knop => { knop.onclick = () => zetWeergave(knop.dataset.weergave); });
-// Uitgebreide weergave, blokken Inleg en Onttrekking: twee knoppen wisselen tussen per maand en per jaar; alleen de velden van de gekozen vorm staan in beeld.
-// Het eerste veld van elke vorm is het bedrag; het bedrag van de andere vorm wordt bij het wisselen leeggemaakt, zodat er maar één vorm meetelt.
-const WISSELS = [
-  { sub: "Inleg (onbelast)", maand: ["Km", "ks", "ke"], jaar: ["I0", "is", "ie"], isJaar: () => +leesVeld("I0") > 0 && !(+leesVeld("Km") > 0) },
-  { sub: "Onttrekking", maand: ["Wm", "wms", "wme"], jaar: ["W0", "ws", "we"], isJaar: () => element("W0").value.trim() !== "" && !(+leesVeld("Wm") > 0) },
-];
-WISSELS.forEach(w => {
-  const wissel = document.createElement("div");
-  wissel.className = "weergaverij inlegwissel";
-  wissel.dataset.uitgebreid = "";
-  wissel.innerHTML = '<button type="button" data-modus="maand">Per maand</button><button type="button" data-modus="jaar">Per jaar</button>';
-  document.querySelector(`.sub[data-sub="${w.sub}"] h4`).after(wissel);
-  w.knoppen = wissel;
-  wissel.onclick = gebeurtenis => { const knop = gebeurtenis.target.closest("button[data-modus]"); if (knop) kiesWisselModus(w, knop.dataset.modus); };
-});
-function toonWisselModus(w, modus) {
-  ["maand", "jaar"].forEach(naam => w[naam].forEach(id => element(id).closest("label")?.classList.toggle("inlegverborgen", naam !== modus))); // in de simpele weergave staan sommige velden in de tabel, niet in een label
-  w.knoppen.querySelectorAll("button").forEach(knop => knop.classList.toggle("aan", knop.dataset.modus === modus));
-}
-function kiesWisselModus(w, modus) {
-  const bedrag = element(w[modus === "maand" ? "jaar" : "maand"][0]);
-  if (bedrag.value.trim() !== "" && +bedrag.value !== 0 || (bedrag.type === "text" && bedrag.value.trim() !== "")) { zetVeld(bedrag.id, 0); bedrag.dispatchEvent(new Event("change", { bubbles: true })); }
-  toonWisselModus(w, modus);
-}
-// Bij het openen van een tabblad: per jaar als alleen daar een bedrag staat, anders per maand (standaard).
-function synchroniseerInlegModus() {
-  WISSELS.forEach(w => toonWisselModus(w, w.isJaar() ? "jaar" : "maand"));
-}
-
 {
   let bewaard = "eenvoudig";
   try { bewaard = localStorage.getItem(WEERGAVEOPSLAG) === "uitgebreid" ? "uitgebreid" : "eenvoudig"; } catch (e) { /* standaard */ }

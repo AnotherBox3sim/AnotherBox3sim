@@ -49,6 +49,7 @@ function toonVergelijking() {
   if (!kanRekenen()) {
     stopSimulaties();
     element("vi").innerHTML = "";
+    element("vitabs").innerHTML = "";
     element("vt").innerHTML = `<tbody><tr><td>${GEEN_DATA}</td></tr></tbody>`;
     element("grafiek").innerHTML = "";
     element("legenda").innerHTML = "";
@@ -60,6 +61,7 @@ function toonVergelijking() {
   if (!zichtbaar.length) {
     stopSimulaties();
     element("vi").innerHTML = "";
+    element("vitabs").innerHTML = "";
     element("vt").innerHTML = "<tbody><tr><td>Vink minstens één scenario aan om te vergelijken.</td></tr></tbody>";
     element("vgrafieken").innerHTML = "";
     element("grafiek").innerHTML = "";
@@ -73,11 +75,10 @@ function toonVergelijking() {
   });
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   const rijen = [
-    blok("Invoer", false, true),
     ...GROEPEN.flatMap(([titel, alleIds]) => {
       // In de simpele weergave staan alleen de velden die ook in het invoerformulier zichtbaar zijn.
       const ids = alleIds.filter(id => !id.startsWith("#") && (!document.body.classList.contains("eenvoudig") || SIMPELE_VELDEN.includes(id)) && vastRendementRelevant(id));
-      return ids.length ? [blok(titel, false, true, true), ...ids.map(id => {
+      return ids.length ? [blok((document.body.classList.contains("eenvoudig") && SIMPELE_GROEPSNAMEN[titel]) || titel, false, true, true), ...ids.map(id => {
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>
             veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")));
@@ -95,10 +96,23 @@ function toonVergelijking() {
     }),
   ];
   const kopInvoer = `<thead><tr><th></th>${zichtbaar.map(({ tab, index }) => `<th colspan="${systemen.length}" class="scheid wijzigbaar" data-naamtab="${index}" title="Dubbelklik om de naam te wijzigen">${veilig(tab.naam)}</th>`).join("")}</tr></thead>`;
-  element("vi").innerHTML = `${kopInvoer}<tbody>${vergelijkRijen(rijen.filter(rij => rij.titel !== "Invoer"), zichtbaar, systemen)}</tbody>`;
+  toonInvoertabel(kopInvoer, rijen, zichtbaar, systemen);
   laatsteResultaten = resultaten;
   tekenGrafiek(); // de getoonde reeks is snel berekend; de simulaties volgen daarna
   toonVergelijkSpreiding(resultaten, zichtbaar);
+}
+
+// Invoertabel: de groepen staan als tabbladen boven de tabel; alleen de regels van de gekozen groep zijn te zien.
+let vergelijkTab = leesBlokTab(VERGELIJKTABOPSLAG);
+function toonInvoertabel(kop, rijen, zichtbaar, systemen) {
+  const groepen = [];
+  rijen.forEach(rij => { if (rij.titel) groepen.push({ titel: rij.titel, rijen: [] }); else groepen[groepen.length - 1].rijen.push(rij); });
+  const teken = () => {
+    const open = groepen.find(g => g.titel === vergelijkTab) || groepen[0]; // in de simpele weergave ontbreken groepen zonder velden
+    tekenBlokTabs(element("vitabs"), groepen.map(g => g.titel), open.titel, titel => { vergelijkTab = titel; bewaarBlokTab(VERGELIJKTABOPSLAG, titel); teken(); });
+    element("vi").innerHTML = `${kop}<tbody>${vergelijkRijen(open.rijen, zichtbaar, systemen)}</tbody>`;
+  };
+  teken();
 }
 
 // Vult de resultatentabel en de boxplots. Ontbreken er nog simulaties, dan worden die eerst op de achtergrond doorgerekend;

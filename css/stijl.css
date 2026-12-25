@@ -1153,8 +1153,9 @@ fieldset.groep.naast .velden.stapel label input[type="checkbox"] {
 
 /* Belastingtarieven: ook hier staat de waarde naast de tekst. */
 
-/* Eenmalige inleg: de ingevoerde bedragen staan naast elkaar (maximaal drie), daarna begint een nieuwe rij. */
-#inleggen {
+/* Eenmalige inleg en onttrekkingen: de ingevoerde bedragen staan naast elkaar (maximaal drie), daarna begint een nieuwe rij. */
+#inleggen,
+#eenmalige {
   display: grid;
   grid-template-columns: repeat(
     auto-fill,
@@ -1163,7 +1164,8 @@ fieldset.groep.naast .velden.stapel label input[type="checkbox"] {
   gap: 16px;
   margin-top: 10px;
 }
-#inleggen .eenrij {
+#inleggen .eenrij,
+#eenmalige .eenrij {
   margin-top: 0;
 }
 .velden.stapel:empty {
@@ -1224,16 +1226,6 @@ fieldset.groep.naast .subgroepen > .sub:only-child {
   }
 }
 
-/* Eenmalige onttrekkingen: de kaartjes staan onder elkaar in de rechterkolom. */
-#eenmalige {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 10px;
-}
-#eenmalige .eenrij {
-  margin-top: 0;
-}
 #eenmaligToevoegen {
   margin-top: 14px;
 }
@@ -1598,20 +1590,20 @@ body.eenvoudig #sim .w svg text {
   margin-bottom: 16px;
 }
 /* Invoerblokken kunnen worden ingeklapt door op de titel te klikken. */
-#in > fieldset.groep legend {
+#in > #eenvoudig legend {
   cursor: pointer;
   user-select: none;
 }
-#in > fieldset.groep legend::before {
+#in > #eenvoudig legend::before {
   content: "▾ ";
 }
-#in > fieldset.groep.dicht legend::before {
+#in > #eenvoudig.dicht legend::before {
   content: "▸ ";
 }
-#in > fieldset.groep.dicht > :not(legend) {
+#in > #eenvoudig.dicht > :not(legend) {
   display: none;
 }
-#in > fieldset.groep.dicht {
+#in > #eenvoudig.dicht {
   padding-bottom: 4px;
 }
 .sub h5.subkop {
@@ -1868,14 +1860,14 @@ body:not(.eenvoudig) #vi thead th {
   margin-bottom: 12px;
   padding-bottom: 12px;
 }
-#in > fieldset.groep.naast {
+#in fieldset.groep.naast {
   --veldhoogte: 31px;
   --veldbreedte: 6.5rem;
 }
-#in > fieldset.groep.naast .velden.stapel {
+#in fieldset.groep.naast .velden.stapel {
   gap: 4px;
 }
-#in > fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]) {
+#in fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]) {
   padding: 4px 9px;
 }
 #in .subgroepen {
@@ -1911,39 +1903,65 @@ body:not(.eenvoudig) #vi thead th {
   padding-top: 4px;
   padding-bottom: 4px;
 }
+/* Blok met tabbladen: de titels van de groepen staan naast elkaar; de gekozen titel is gekleurd. */
+.bloktabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+}
+.bloktabs button {
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--zacht);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.bloktabs button:hover {
+  background: none;
+  color: var(--nieuw);
+}
+.bloktabs button[aria-selected="true"] {
+  color: var(--nieuw);
+  border-bottom-color: var(--nieuw);
+}
+#vitabs {
+  margin: 6px 0 12px;
+}
+/* De groepen zelf hebben binnen het blok geen eigen rand of titel. */
+#uitgebreideinvoer > fieldset.groep {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  min-width: 0;
+}
+#uitgebreideinvoer > fieldset.groep > legend {
+  display: none;
+}
+/* Weinig ruimte: de titels passen niet op één regel en staan dan binnen het blok in plaats van in de rand. */
+#in {
+  container-type: inline-size;
+}
+@container (max-width: 1130px) {
+  #uitgebreideinvoer > .bloktabs {
+    float: left;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 0 8px;
+  }
+  #uitgebreideinvoer > fieldset.groep {
+    clear: both;
+  }
+}
 /* Invoertabel bij Vergelijken: lagere regels. */
 #vi td {
   padding-top: 5px;
   padding-bottom: 5px;
-}
-
-/* Wisselknoppen bij Inleg (uitgebreide weergave): zelfde stijl als Simpel/Uitgebreid. */
-.weergaverij.inlegwissel {
-  margin: 0 0 14px;
-}
-.inlegverborgen {
-  display: none !important;
-}
-
-/* Wisselknoppen Inleg: lager, breder en gecentreerd; de eerste invoerregel staat op de hoogte van "Spaargeld bij de start". */
-.weergaverij.inlegwissel {
-  width: fit-content;
-  margin: 0 auto 11px;
-  align-self: center;
-}
-.inlegwissel button {
-  height: 34px;
-  min-width: 130px;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-/* Wisselknoppen Inleg over de hele breedte van het blok. */
-.weergaverij.inlegwissel {
-  width: 100%;
-  margin: 0 0 11px;
-}
-.inlegwissel button {
-  flex: 1;
-  min-width: 0;
 }

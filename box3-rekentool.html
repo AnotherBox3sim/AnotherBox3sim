@@ -1160,8 +1160,9 @@ fieldset.groep.naast .velden.stapel label input[type="checkbox"] {
 
 /* Belastingtarieven: ook hier staat de waarde naast de tekst. */
 
-/* Eenmalige inleg: de ingevoerde bedragen staan naast elkaar (maximaal drie), daarna begint een nieuwe rij. */
-#inleggen {
+/* Eenmalige inleg en onttrekkingen: de ingevoerde bedragen staan naast elkaar (maximaal drie), daarna begint een nieuwe rij. */
+#inleggen,
+#eenmalige {
   display: grid;
   grid-template-columns: repeat(
     auto-fill,
@@ -1170,7 +1171,8 @@ fieldset.groep.naast .velden.stapel label input[type="checkbox"] {
   gap: 16px;
   margin-top: 10px;
 }
-#inleggen .eenrij {
+#inleggen .eenrij,
+#eenmalige .eenrij {
   margin-top: 0;
 }
 .velden.stapel:empty {
@@ -1231,16 +1233,6 @@ fieldset.groep.naast .subgroepen > .sub:only-child {
   }
 }
 
-/* Eenmalige onttrekkingen: de kaartjes staan onder elkaar in de rechterkolom. */
-#eenmalige {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 10px;
-}
-#eenmalige .eenrij {
-  margin-top: 0;
-}
 #eenmaligToevoegen {
   margin-top: 14px;
 }
@@ -1605,20 +1597,20 @@ body.eenvoudig #sim .w svg text {
   margin-bottom: 16px;
 }
 /* Invoerblokken kunnen worden ingeklapt door op de titel te klikken. */
-#in > fieldset.groep legend {
+#in > #eenvoudig legend {
   cursor: pointer;
   user-select: none;
 }
-#in > fieldset.groep legend::before {
+#in > #eenvoudig legend::before {
   content: "▾ ";
 }
-#in > fieldset.groep.dicht legend::before {
+#in > #eenvoudig.dicht legend::before {
   content: "▸ ";
 }
-#in > fieldset.groep.dicht > :not(legend) {
+#in > #eenvoudig.dicht > :not(legend) {
   display: none;
 }
-#in > fieldset.groep.dicht {
+#in > #eenvoudig.dicht {
   padding-bottom: 4px;
 }
 .sub h5.subkop {
@@ -1875,14 +1867,14 @@ body:not(.eenvoudig) #vi thead th {
   margin-bottom: 12px;
   padding-bottom: 12px;
 }
-#in > fieldset.groep.naast {
+#in fieldset.groep.naast {
   --veldhoogte: 31px;
   --veldbreedte: 6.5rem;
 }
-#in > fieldset.groep.naast .velden.stapel {
+#in fieldset.groep.naast .velden.stapel {
   gap: 4px;
 }
-#in > fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]) {
+#in fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]) {
   padding: 4px 9px;
 }
 #in .subgroepen {
@@ -1918,41 +1910,67 @@ body:not(.eenvoudig) #vi thead th {
   padding-top: 4px;
   padding-bottom: 4px;
 }
+/* Blok met tabbladen: de titels van de groepen staan naast elkaar; de gekozen titel is gekleurd. */
+.bloktabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+}
+.bloktabs button {
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--zacht);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.bloktabs button:hover {
+  background: none;
+  color: var(--nieuw);
+}
+.bloktabs button[aria-selected="true"] {
+  color: var(--nieuw);
+  border-bottom-color: var(--nieuw);
+}
+#vitabs {
+  margin: 6px 0 12px;
+}
+/* De groepen zelf hebben binnen het blok geen eigen rand of titel. */
+#uitgebreideinvoer > fieldset.groep {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  min-width: 0;
+}
+#uitgebreideinvoer > fieldset.groep > legend {
+  display: none;
+}
+/* Weinig ruimte: de titels passen niet op één regel en staan dan binnen het blok in plaats van in de rand. */
+#in {
+  container-type: inline-size;
+}
+@container (max-width: 1130px) {
+  #uitgebreideinvoer > .bloktabs {
+    float: left;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 0 8px;
+  }
+  #uitgebreideinvoer > fieldset.groep {
+    clear: both;
+  }
+}
 /* Invoertabel bij Vergelijken: lagere regels. */
 #vi td {
   padding-top: 5px;
   padding-bottom: 5px;
-}
-
-/* Wisselknoppen bij Inleg (uitgebreide weergave): zelfde stijl als Simpel/Uitgebreid. */
-.weergaverij.inlegwissel {
-  margin: 0 0 14px;
-}
-.inlegverborgen {
-  display: none !important;
-}
-
-/* Wisselknoppen Inleg: lager, breder en gecentreerd; de eerste invoerregel staat op de hoogte van "Spaargeld bij de start". */
-.weergaverij.inlegwissel {
-  width: fit-content;
-  margin: 0 auto 11px;
-  align-self: center;
-}
-.inlegwissel button {
-  height: 34px;
-  min-width: 130px;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-/* Wisselknoppen Inleg over de hele breedte van het blok. */
-.weergaverij.inlegwissel {
-  width: 100%;
-  margin: 0 0 11px;
-}
-.inlegwissel button {
-  flex: 1;
-  min-width: 0;
 }
 </style>
   </head>
@@ -2383,6 +2401,7 @@ body:not(.eenvoudig) #vi thead th {
     <div id="verg" hidden>
       <details class="vouw">
         <summary><span class="rand">Invoer per scenario</span></summary>
+        <div id="vitabs" class="bloktabs" role="tablist" aria-label="Invoer per scenario"></div>
         <div class="w"><table id="vi"></table></div>
       </details>
       <details class="vouw" open>
@@ -3006,10 +3025,11 @@ const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
 
 // Indeling van de invoervelden in groepen. Velden die hier niet in staan komen onder Instellingen.
 const GROEPEN = [
-  ["Vermogen en inkomen", ["#Vermogen", "V0", "S0", "D0", "##Dividend en rente", "dy", "rs", "rd", "#Inleg (onbelast)", "I0", "is", "ie", "Km", "ks", "ke", "iinf",
-    "#Box 1 inkomen", "b1", "b1stop", "pens", "pstart", "pensA", "b1inf", "b1index", "ahkaan"]],
+  ["Vermogen en box 3 inkomen", ["#Vermogen", "V0", "S0", "D0", "##Dividend en rente", "dy", "rs", "rd", "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
+  ["Box 1 inkomen", ["#Inkomen", "b1", "b1stop", "#Pensioen", "pens", "pstart", "pensA", "#Indexering en heffingskorting", "b1inf", "b1index", "ahkaan"]],
   ["Eenmalige inleg", ["@inleg"]],
-  ["Onttrekkingen (jaarlijks en eenmalig)", ["#Onttrekking", "W0", "ws", "we", "Wm", "wms", "wme", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin", "#Eenmalige onttrekkingen", "@eenmalig"]],
+  ["Onttrekkingen", ["#Onttrekking per maand", "Wm", "wms", "wme", "#Onttrekking per jaar", "W0", "ws", "we", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin"]],
+  ["Eenmalige onttrekkingen", ["@eenmalig"]],
   ["Kosten en instellingen", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
 ];
 {
@@ -3045,7 +3065,7 @@ const VELDUITLEG = {
   dy: { label: "Dividend (% van de waarde)", tip: "Het dividend is een onderdeel van het totaalrendement en komt dus niet bovenop het rendement." },
   I0: { label: "Inleg per jaar (€)", tip: "Bedrag in prijzen van het startjaar. Het komt aan het einde van het jaar in je vermogen. De inleg stopt vanaf het jaar waarin de onttrekking begint." },
   Km: { label: "Inleg per maand (€)", tip: "Onbelast bedrag per maand in prijzen van het startjaar, bijvoorbeeld een uitkering of maandelijkse storting. Per jaar is het twaalf keer dit bedrag. De tool rekent de maandbedragen als twaalf stortingen, aan het einde van elke maand: elk bedrag krijgt dus nog rendement over de rest van dat jaar. De inleg stopt vanaf het jaar waarin de onttrekking begint." },
-  iinf: { label: "Inflatie meerekenen", tip: "De inleg per jaar en de inleg per maand stijgen elk jaar mee met de inflatie. Eenmalige inleg blijft een vast bedrag." },
+  iinf: { label: "Inflatie meerekenen (maand en jaar)", tip: "De inleg per jaar en de inleg per maand stijgen elk jaar mee met de inflatie. Eenmalige inleg blijft een vast bedrag." },
   pens: { label: "Pensioen voor AOW per jaar (€)", tip: "Bruto pensioen zonder de AOW-uitkering, in prijzen van het startjaar. Dit loopt tot de AOW-leeftijd; daarna geldt het pensioen vanaf de AOW-leeftijd. Het telt mee in box 1 en stijgt mee met de inflatie als \"Box 1 inkomen indexeren\" aanstaat." },
   pstart: { label: "Startjaar pensioen voor AOW", tip: "Vanaf dat jaar komt het pensioen voor de AOW-leeftijd bij het box 1 inkomen, tot de AOW-leeftijd. Het stopt niet bij het stopjaar van het andere box 1 inkomen." },
   pensA: { label: "Pensioen na AOW per jaar (€)", tip: "Bruto bedrag per jaar in prijzen van het startjaar, inclusief de AOW-uitkering als je die wilt meerekenen. Vanaf het jaar waarin je de AOW-leeftijd bereikt vervangt dit het pensioen hierboven. Met 0 stopt het pensioen. Het nettopensioen (na box 1 belasting en heffingskortingen) telt vanaf de AOW-leeftijd mee in de gewenste onttrekking: de beleggingen leveren alleen het verschil. Een overschot wordt niet belegd. Ander box 1 inkomen telt niet mee, alleen voor de belasting en heffingskortingen." },
@@ -3096,9 +3116,9 @@ const EENMALIG_TIPS = {
   herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
 };
 
-const KOLOMBREEDTES = { "Onttrekkingen (jaarlijks en eenmalig)": "1fr 1fr 1fr", "Kosten en instellingen": "1fr 1fr 1fr" };
+const KOLOMBREEDTES = { "Vermogen en box 3 inkomen": "1fr 1fr 1fr", "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekkingen": "1fr 1fr 1fr", "Kosten en instellingen": "1fr 1fr 1fr" };
 
-const NAAST_GROEPEN = ["Vermogen en inkomen", "Onttrekkingen (jaarlijks en eenmalig)", "Kosten en instellingen"];
+const NAAST_GROEPEN = ["Vermogen en box 3 inkomen", "Box 1 inkomen", "Onttrekkingen", "Kosten en instellingen"];
 
 const VERLIESDREMPEL = 500;
 
@@ -3158,8 +3178,10 @@ const WEERGAVEOPSLAG = "box3-weergave";
 // Invoervelden die in de simpele weergave zichtbaar zijn; de invoertabel op het tabblad Vergelijken toont in die weergave alleen deze velden.
 const SIMPELE_VELDEN = ["V0", "S0", "D0", "dy", "rs", "rd", "Km", "ks", "Wm", "wms", "iinf", "st2029", "sthuidig", "stvab", "stgeen",
   "startjaar", "n", "inf", "reeel", "partner", "uit", "gemrend", "gemmu"];
-const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
+const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
+const SIMPELE_GROEPSNAMEN = { "Vermogen en box 3 inkomen": "Vermogen en inkomen" }; // Vergelijken: in de simpele weergave heet deze groep anders, want box 1 ontbreekt daar
 const STELSELOPSLAG = "box3-stelsels";
+const INVOERTABOPSLAG = "box3-invoertab", VERGELIJKTABOPSLAG = "box3-vergelijktab"; // de gekozen groep in de blokken met invoer
 
 const KLEUREN = ["#1f77b4", "#e8730c", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17a2b8"];
 
@@ -3357,6 +3379,26 @@ function toonVastRendement() {
   labelRend.hidden = !(bron === "historisch" && heeftData());
   labelMu.hidden = !verdeling;
   if (!document.body.classList.contains("eenvoudig")) sub.hidden = !zin && labelRend.hidden && labelMu.hidden;
+}
+
+// Blok met tabbladen: de titels zijn knoppen, de gekozen titel is gekleurd. Met de pijltjestoetsen ga je naar de titel ernaast.
+function tekenBlokTabs(houder, namen, open, kies) {
+  const metFocus = houder.contains(document.activeElement);
+  houder.innerHTML = namen.map(naam => `<button type="button" role="tab" aria-selected="${naam === open}" tabindex="${naam === open ? 0 : -1}">${veilig(naam)}</button>`).join("");
+  [...houder.children].forEach((knop, i) => {
+    knop.onclick = () => { knop.focus(); kies(namen[i]); };
+    knop.onkeydown = e => {
+      const stap = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (stap) { e.preventDefault(); kies(namen[(i + stap + namen.length) % namen.length]); }
+    };
+  });
+  if (metFocus) houder.querySelector('[aria-selected="true"]')?.focus();
+}
+function leesBlokTab(sleutel) {
+  try { return localStorage.getItem(sleutel); } catch (e) { return null; }
+}
+function bewaarBlokTab(sleutel, naam) {
+  try { localStorage.setItem(sleutel, naam); } catch (e) { /* alleen in geheugen */ }
 }
 </script>
     <script>// Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
@@ -4531,7 +4573,6 @@ function vulVelden(tab) {
   if (tab.waarden.Km === undefined && tab.waarden.K0 !== undefined) tab.waarden.Km = Math.round((+tab.waarden.K0 || 0) / 12);
   SIMVELDEN.forEach(([id, , standaard]) => zetVeld(id, tab.waarden[id] ?? standaard));
   toonEigenTarief();
-  if (typeof synchroniseerInlegModus === "function") synchroniseerInlegModus();
 }
 
 function toonTabs() {
@@ -4672,6 +4713,7 @@ function toonVergelijking() {
   if (!kanRekenen()) {
     stopSimulaties();
     element("vi").innerHTML = "";
+    element("vitabs").innerHTML = "";
     element("vt").innerHTML = `<tbody><tr><td>${GEEN_DATA}</td></tr></tbody>`;
     element("grafiek").innerHTML = "";
     element("legenda").innerHTML = "";
@@ -4683,6 +4725,7 @@ function toonVergelijking() {
   if (!zichtbaar.length) {
     stopSimulaties();
     element("vi").innerHTML = "";
+    element("vitabs").innerHTML = "";
     element("vt").innerHTML = "<tbody><tr><td>Vink minstens één scenario aan om te vergelijken.</td></tr></tbody>";
     element("vgrafieken").innerHTML = "";
     element("grafiek").innerHTML = "";
@@ -4696,11 +4739,10 @@ function toonVergelijking() {
   });
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   const rijen = [
-    blok("Invoer", false, true),
     ...GROEPEN.flatMap(([titel, alleIds]) => {
       // In de simpele weergave staan alleen de velden die ook in het invoerformulier zichtbaar zijn.
       const ids = alleIds.filter(id => !id.startsWith("#") && (!document.body.classList.contains("eenvoudig") || SIMPELE_VELDEN.includes(id)) && vastRendementRelevant(id));
-      return ids.length ? [blok(titel, false, true, true), ...ids.map(id => {
+      return ids.length ? [blok((document.body.classList.contains("eenvoudig") && SIMPELE_GROEPSNAMEN[titel]) || titel, false, true, true), ...ids.map(id => {
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>
             veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")));
@@ -4718,10 +4760,23 @@ function toonVergelijking() {
     }),
   ];
   const kopInvoer = `<thead><tr><th></th>${zichtbaar.map(({ tab, index }) => `<th colspan="${systemen.length}" class="scheid wijzigbaar" data-naamtab="${index}" title="Dubbelklik om de naam te wijzigen">${veilig(tab.naam)}</th>`).join("")}</tr></thead>`;
-  element("vi").innerHTML = `${kopInvoer}<tbody>${vergelijkRijen(rijen.filter(rij => rij.titel !== "Invoer"), zichtbaar, systemen)}</tbody>`;
+  toonInvoertabel(kopInvoer, rijen, zichtbaar, systemen);
   laatsteResultaten = resultaten;
   tekenGrafiek(); // de getoonde reeks is snel berekend; de simulaties volgen daarna
   toonVergelijkSpreiding(resultaten, zichtbaar);
+}
+
+// Invoertabel: de groepen staan als tabbladen boven de tabel; alleen de regels van de gekozen groep zijn te zien.
+let vergelijkTab = leesBlokTab(VERGELIJKTABOPSLAG);
+function toonInvoertabel(kop, rijen, zichtbaar, systemen) {
+  const groepen = [];
+  rijen.forEach(rij => { if (rij.titel) groepen.push({ titel: rij.titel, rijen: [] }); else groepen[groepen.length - 1].rijen.push(rij); });
+  const teken = () => {
+    const open = groepen.find(g => g.titel === vergelijkTab) || groepen[0]; // in de simpele weergave ontbreken groepen zonder velden
+    tekenBlokTabs(element("vitabs"), groepen.map(g => g.titel), open.titel, titel => { vergelijkTab = titel; bewaarBlokTab(VERGELIJKTABOPSLAG, titel); teken(); });
+    element("vi").innerHTML = `${kop}<tbody>${vergelijkRijen(open.rijen, zichtbaar, systemen)}</tbody>`;
+  };
+  teken();
 }
 
 // Vult de resultatentabel en de boxplots. Ontbreken er nog simulaties, dan worden die eerst op de achtergrond doorgerekend;
@@ -5797,13 +5852,31 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
 ${veldenMetSubkoppen(sub.ids.filter(id => id !== "@eenmalig" && id !== "@inleg"))}${sub.ids.includes("@eenmalig") ? EENMALIG_UITLEG : ""}${sub.ids.includes("@inleg") ? INLEG_UITLEG : ""}</div>`).join("")}</div></fieldset>`;
 }).join("");
 
+// Uitgebreide weergave: de groepen staan als tabbladen in één blok. De titels in de rand zijn de knoppen; de gekozen groep wordt bewaard.
+{
+  const panelen = [...document.querySelectorAll("#in > fieldset.groep")];
+  const namen = panelen.map(paneel => paneel.querySelector("legend").textContent);
+  const blok = document.createElement("fieldset");
+  blok.className = "groep";
+  blok.id = "uitgebreideinvoer";
+  blok.innerHTML = '<legend class="bloktabs" role="tablist" aria-label="Invoer"></legend>';
+  element("in").append(blok);
+  blok.append(...panelen);
+  const kiesPaneel = naam => {
+    const open = namen.includes(naam) ? naam : namen[0];
+    panelen.forEach((paneel, i) => { paneel.hidden = namen[i] !== open; });
+    tekenBlokTabs(blok.querySelector(".bloktabs"), namen, open, gekozen => { bewaarBlokTab(INVOERTABOPSLAG, gekozen); kiesPaneel(gekozen); });
+  };
+  kiesPaneel(leesBlokTab(INVOERTABOPSLAG));
+}
+
 // Eenvoudige weergave: de gekozen subblokken verhuizen naar één blok; bij de uitgebreide weergave gaan ze terug op hun plek.
 element("in").insertAdjacentHTML("afterbegin", `<fieldset class="groep naast" id="eenvoudig" hidden><legend>Invoer</legend><div class="subgroepen" style="--kolommen:1fr 1fr 1fr"></div></fieldset>`);
-// Elk invoerblok kan worden ingeklapt door op de titel te klikken; de keuze wordt bewaard.
+// Het invoerblok van de simpele weergave kan worden ingeklapt door op de titel te klikken; de keuze wordt bewaard.
 const DICHTOPSLAG = "box3-invoerblokken-dicht";
 let dichteBlokken = [];
 try { dichteBlokken = JSON.parse(localStorage.getItem(DICHTOPSLAG)) || []; } catch (e) { /* alles open */ }
-document.querySelectorAll("#in > fieldset.groep").forEach(blok => {
+document.querySelectorAll("#eenvoudig").forEach(blok => {
   const kop = blok.querySelector("legend");
   kop.tabIndex = 0;
   kop.setAttribute("role", "button");
@@ -5859,7 +5932,7 @@ const SIMPELE_TIPS = {
 };
 // In de simpele weergave staan inleg en onttrekking per maand in één kleine tabel: de invoervakken zelf verhuizen naar de tabel.
 function voegInlegEnOnttrekkingSamen(eenvoudig) {
-  const inleg = document.querySelector('.sub[data-sub="Inleg (onbelast)"]');
+  const inleg = document.querySelector('.sub[data-sub="Inleg per maand (onbelast)"]');
   if (!inleg) return;
   const kop = inleg.querySelector("h4");
   const rijen = [["Inleg per maand (€)", "Km", "ks"], ["Onttrekking per maand (€)", "Wm", "wms"], ["Inflatiecorrectie", "iinf", null]];
@@ -5910,7 +5983,7 @@ function voegInlegEnOnttrekkingSamen(eenvoudig) {
     });
     inlegTabel.tabel.remove();
     inlegTabel = null;
-    if (kop) kop.textContent = "Inleg (onbelast)";
+    if (kop) kop.textContent = "Inleg per maand (onbelast)";
   }
 }
 let vastRendementPlek = null;
@@ -5954,7 +6027,6 @@ function zetWeergave(weergave, bewaren = true) {
   }
   verplaatsVastRendement(eenvoudig);
   voegInlegEnOnttrekkingSamen(eenvoudig);
-  if (typeof synchroniseerInlegModus === "function") synchroniseerInlegModus(); // de velden staan weer in hun label
   element("eenvoudig").hidden = !eenvoudig;
   if (eenvoudig) element("waardevak").open = true;
   document.body.classList.toggle("eenvoudig", eenvoudig);
@@ -5975,35 +6047,6 @@ window.addEventListener("resize", () => {
   hertekenen = setTimeout(() => { if (typeof uitkomst !== "undefined" && uitkomst) herbereken(); }, 200);
 });
 document.querySelectorAll("#weergaverij button").forEach(knop => { knop.onclick = () => zetWeergave(knop.dataset.weergave); });
-// Uitgebreide weergave, blokken Inleg en Onttrekking: twee knoppen wisselen tussen per maand en per jaar; alleen de velden van de gekozen vorm staan in beeld.
-// Het eerste veld van elke vorm is het bedrag; het bedrag van de andere vorm wordt bij het wisselen leeggemaakt, zodat er maar één vorm meetelt.
-const WISSELS = [
-  { sub: "Inleg (onbelast)", maand: ["Km", "ks", "ke"], jaar: ["I0", "is", "ie"], isJaar: () => +leesVeld("I0") > 0 && !(+leesVeld("Km") > 0) },
-  { sub: "Onttrekking", maand: ["Wm", "wms", "wme"], jaar: ["W0", "ws", "we"], isJaar: () => element("W0").value.trim() !== "" && !(+leesVeld("Wm") > 0) },
-];
-WISSELS.forEach(w => {
-  const wissel = document.createElement("div");
-  wissel.className = "weergaverij inlegwissel";
-  wissel.dataset.uitgebreid = "";
-  wissel.innerHTML = '<button type="button" data-modus="maand">Per maand</button><button type="button" data-modus="jaar">Per jaar</button>';
-  document.querySelector(`.sub[data-sub="${w.sub}"] h4`).after(wissel);
-  w.knoppen = wissel;
-  wissel.onclick = gebeurtenis => { const knop = gebeurtenis.target.closest("button[data-modus]"); if (knop) kiesWisselModus(w, knop.dataset.modus); };
-});
-function toonWisselModus(w, modus) {
-  ["maand", "jaar"].forEach(naam => w[naam].forEach(id => element(id).closest("label")?.classList.toggle("inlegverborgen", naam !== modus))); // in de simpele weergave staan sommige velden in de tabel, niet in een label
-  w.knoppen.querySelectorAll("button").forEach(knop => knop.classList.toggle("aan", knop.dataset.modus === modus));
-}
-function kiesWisselModus(w, modus) {
-  const bedrag = element(w[modus === "maand" ? "jaar" : "maand"][0]);
-  if (bedrag.value.trim() !== "" && +bedrag.value !== 0 || (bedrag.type === "text" && bedrag.value.trim() !== "")) { zetVeld(bedrag.id, 0); bedrag.dispatchEvent(new Event("change", { bubbles: true })); }
-  toonWisselModus(w, modus);
-}
-// Bij het openen van een tabblad: per jaar als alleen daar een bedrag staat, anders per maand (standaard).
-function synchroniseerInlegModus() {
-  WISSELS.forEach(w => toonWisselModus(w, w.isJaar() ? "jaar" : "maand"));
-}
-
 {
   let bewaard = "eenvoudig";
   try { bewaard = localStorage.getItem(WEERGAVEOPSLAG) === "uitgebreid" ? "uitgebreid" : "eenvoudig"; } catch (e) { /* standaard */ }

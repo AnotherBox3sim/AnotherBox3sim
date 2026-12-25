@@ -121,3 +121,23 @@ function toonVastRendement() {
   labelMu.hidden = !verdeling;
   if (!document.body.classList.contains("eenvoudig")) sub.hidden = !zin && labelRend.hidden && labelMu.hidden;
 }
+
+// Blok met tabbladen: de titels zijn knoppen, de gekozen titel is gekleurd. Met de pijltjestoetsen ga je naar de titel ernaast.
+function tekenBlokTabs(houder, namen, open, kies) {
+  const metFocus = houder.contains(document.activeElement);
+  houder.innerHTML = namen.map(naam => `<button type="button" role="tab" aria-selected="${naam === open}" tabindex="${naam === open ? 0 : -1}">${veilig(naam)}</button>`).join("");
+  [...houder.children].forEach((knop, i) => {
+    knop.onclick = () => { knop.focus(); kies(namen[i]); };
+    knop.onkeydown = e => {
+      const stap = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (stap) { e.preventDefault(); kies(namen[(i + stap + namen.length) % namen.length]); }
+    };
+  });
+  if (metFocus) houder.querySelector('[aria-selected="true"]')?.focus();
+}
+function leesBlokTab(sleutel) {
+  try { return localStorage.getItem(sleutel); } catch (e) { return null; }
+}
+function bewaarBlokTab(sleutel, naam) {
+  try { localStorage.setItem(sleutel, naam); } catch (e) { /* alleen in geheugen */ }
+}
