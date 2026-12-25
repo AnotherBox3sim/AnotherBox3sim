@@ -34,17 +34,51 @@ function tabelBlokken(id, koppen, rijen) {
   element(id).innerHTML = `<thead><tr>${kop}</tr></thead><tbody>${inhoud}</tbody>`;
 }
 
-// Totalen van de getoonde reeks, geordend van inkomsten via uitgaven en belasting naar eindvermogen.
+const totalenOpen = new Set(); // regels die openstaan in de tabel met totalen: "onttrokken", "kosten" en "belasting"
+
+// Past de volledige tabel met totalen samen met de invoer op het scherm (zonder scrollen), dan staan alle regels er gewoon.
+// Past dat niet, dan zijn de onderdelen in te klappen. volleHoogte = hoogte met alle regels, 0 zolang de tabel niet zichtbaar was.
+let totalenInklapbaar = true, volleHoogte = 0;
+
+const totalenPassen = () => volleHoogte > 0 && element("tot").getBoundingClientRect().top + window.scrollY + volleHoogte <= window.innerHeight;
+
 function toonTotalen() {
+  totalenInklapbaar = false;
+  tekenTotalen();
+  volleHoogte = element("tot").getBoundingClientRect().height;
+  if (totalenPassen()) return;
+  totalenInklapbaar = true;
+  tekenTotalen();
+}
+
+// Na een andere schermgrootte, weergave of hoogte van de invoer: alleen opnieuw tekenen als de uitkomst anders wordt.
+function controleerTotalen() {
+  if (typeof uitkomst === "undefined" || !uitkomst || !element("tot").offsetHeight) return;
+  if (!volleHoogte || totalenPassen() === totalenInklapbaar) toonTotalen();
+}
+
+// Totalen van de getoonde reeks, geordend van inkomsten via uitgaven en belasting naar eindvermogen.
+function tekenTotalen() {
   const u = uitkomst;
   const geen = "–";
   const st = stelselsVan(invoer), metH = st.has("huidig");
-  // Het verschil met het huidige stelsel staat achter het bedrag, of eronder als er meer dan twee stelsels zijn (zie css/stijl.css).
+  // Het verschil met het huidige stelsel staat achter het bedrag, of eronder bij vier stelsels op een smaller scherm (zie css/stijl.css).
   const mv = (bedrag, nieuw, huidig, laagIsGoed) => (metH ? `${bedrag} <span class="erbij">(${verschilSpan(nieuw, huidig, laagIsGoed)})</span>` : bedrag);
-  element("tot").classList.toggle("veelstelsels", st.size > 2);
+  element("tot").classList.toggle("vierstelsels", st.size > 3);
   // De tabel staat tussen de grafiek en de boxplot: korte namen, met de volledige omschrijving als je de muis erop houdt.
   const naam = (kort, lang) => `<span title="${lang}">${kort}</span>`;
   const kies = rij => (rij.blok ? rij : [rij[0], ...[1, 2, 3, 4].filter(i => st.has(["2029", "huidig", "vab", "geen"][i - 1])).map(i => rij[i])]);
+  // Een regel met onderdelen heeft een knop als naam; de onderdelen staan er alleen onder als de regel openstaat.
+  const uitklap = (sleutel, kort, lang) => !totalenInklapbaar ? naam(kort, lang) : `<button type="button" class="uitklapknop" data-uitklap="${sleutel}" aria-expanded="${totalenOpen.has(sleutel)}" title="${lang}">${kort}</button>`;
+  const onderdelen = (sleutel, rijen) => (!totalenInklapbaar || totalenOpen.has(sleutel) ? rijen : []);
+  // De kosten staan samen op één regel; uitgeklapt volgen de onderdelen. Bedragen per stelsel: 2029, huidig, VAB, geen.
+  const kosten = [
+    ["fonds", "Fondskosten (uit het rendement, bij benadering)", u.fondskosten2029, u.fondskostenHuidig, u.fondskostenVab, u.fondskostenGeen],
+    ["schuldrente", "Rente op schulden (uit de portefeuille)", u.schuldRente, u.schuldRente, u.schuldRente, u.schuldRente],
+    ["broker", "Brokerkosten (uit de portefeuille)", u.kosten2029, u.kostenHuidig, u.kostenVab, u.kostenGeen],
+    ["transacties", "Transactiekosten (uit de portefeuille)", u.transactie2029, u.transactieHuidig, u.transactieVab, u.transactieGeen],
+  ];
+  const kostenTotaal = [2, 3, 4, 5].map(k => kosten.reduce((som, rij) => som + rij[k], 0));
   // Bij belasting is een lager bedrag gunstig; de percentages zijn ten opzichte van het huidige stelsel.
   tabelBlokken("tot", ["", naam("2029", "2029-stelsel"), naam("Huidig", "Huidig stelsel"), naam("VAB", "Vermogensaanwasbelasting"), naam("Geen", "Zonder belasting")].filter((_, i) => i === 0 || st.has(["2029", "huidig", "vab", "geen"][i - 1])), [
     { blok: "Inkomsten" },
@@ -54,22 +88,32 @@ function toonTotalen() {
     [naam("Winst", "Gerealiseerde winst door verkopen (belast)"), euro(u.winst2029), geen, geen, geen],
     [naam("Geoogst", "Winst geoogst en herbelegd (tax gain harvesting)"), euro(u.geoogst), geen, geen, geen],
     { blok: "Uitgaven" },
-    [naam("Onttrokken", "Totaal onttrokken"), euro(u.onttrokken2029), euro(u.onttrokkenHuidig), euro(u.onttrokkenVab), euro(u.onttrokkenGeen)],
-    [naam("↳ boven dividend", "Waarvan extra onttrokken (boven dividend)"), euro(u.extraOnttrokken), euro(u.extraOnttrokkenHuidig), euro(u.extraOnttrokkenVab), euro(u.extraOnttrokkenGeen)],
-    [naam("↳ herbelegd", "Waarvan direct herbelegd"), euro(u.opnieuwBelegd2029), euro(u.opnieuwBeleggdHuidig), euro(u.opnieuwBeleggdVab), euro(u.opnieuwBeleggdGeen)],
+    [uitklap("onttrokken", "Onttrokken", "Totaal onttrokken"), euro(u.onttrokken2029), euro(u.onttrokkenHuidig), euro(u.onttrokkenVab), euro(u.onttrokkenGeen)],
+    ...onderdelen("onttrokken", [
+      [naam("↳ boven dividend", "Waarvan extra onttrokken (boven dividend)"), euro(u.extraOnttrokken), euro(u.extraOnttrokkenHuidig), euro(u.extraOnttrokkenVab), euro(u.extraOnttrokkenGeen)],
+      [naam("↳ herbelegd", "Waarvan direct herbelegd"), euro(u.opnieuwBelegd2029), euro(u.opnieuwBeleggdHuidig), euro(u.opnieuwBeleggdVab), euro(u.opnieuwBeleggdGeen)],
+    ]),
     [naam("Uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), euro(u.uitgekeerd2029), euro(u.uitgekeerdHuidig), euro(u.uitgekeerdVab), euro(u.uitgekeerdGeen)],
-    [naam("Fondskosten", "Fondskosten (uit het rendement, bij benadering)"), euro(u.fondskosten2029), euro(u.fondskostenHuidig), euro(u.fondskostenVab), euro(u.fondskostenGeen)],
-    [naam("Schuldrente", "Rente op schulden (uit de portefeuille)"), euro(u.schuldRente), euro(u.schuldRente), euro(u.schuldRente), euro(u.schuldRente)],
-    [naam("Brokerkosten", "Brokerkosten (uit de portefeuille)"), euro(u.kosten2029), euro(u.kostenHuidig), euro(u.kostenVab), euro(u.kostenGeen)],
-    [naam("Transacties", "Transactiekosten (uit de portefeuille)"), euro(u.transactie2029), euro(u.transactieHuidig), euro(u.transactieVab), euro(u.transactieGeen)],
+    [uitklap("kosten", "Kosten", "Fondskosten, rente op schulden, brokerkosten en transactiekosten samen"), ...kostenTotaal.map(euro)],
+    ...onderdelen("kosten", kosten.map(([kort, lang, ...bedragen]) => [naam(`↳ ${kort}`, lang), ...bedragen.map(euro)])),
     { blok: "Belasting" },
-    [naam("Totaal", "Totaal belasting (na heffingskorting)"), mv(nadruk(euro(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euro(u.belastingHuidig), mv(euro(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euro(u.belastingGeen)],
-    [naam("↳ korting", "Heffingskorting verrekend met box 3"), euro(u.kortingen2029), euro(u.kortingenHuidig), euro(u.kortingenVab), euro(u.kortingenGeen)],
+    [uitklap("belasting", "Totaal", "Totaal belasting (na heffingskorting)"), mv(nadruk(euro(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euro(u.belastingHuidig), mv(euro(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euro(u.belastingGeen)],
+    ...onderdelen("belasting", [
+      [naam("↳ heffingskortingen", "Heffingskortingen verrekend met box 3"), euro(u.kortingen2029), euro(u.kortingenHuidig), euro(u.kortingenVab), euro(u.kortingenGeen)],
+    ]),
     { blok: "Eindvermogen" },
     [naam("Bruto", "Bruto eindvermogen"), mv(euro(u.eind2029), u.eind2029, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
     [naam("Uitgesteld", "Nog te betalen belasting bij alles verkopen"), euro(u.latent), "€ 0", "€ 0", "€ 0"],
     [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), mv(euro(u.eind2029 - u.latent), u.eind2029 - u.latent, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
   ].map(kies));
+  element("tot").querySelectorAll(".uitklapknop").forEach(knop => {
+    knop.onclick = () => {
+      const sleutel = knop.dataset.uitklap;
+      if (!totalenOpen.delete(sleutel)) totalenOpen.add(sleutel);
+      tekenTotalen();
+      element("tot").querySelector(`[data-uitklap="${sleutel}"]`).focus({ preventScroll: true });
+    };
+  });
 }
 
 const tekstKans = aandeel => (aandeel * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "%";

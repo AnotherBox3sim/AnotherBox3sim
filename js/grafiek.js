@@ -91,12 +91,12 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const kolomTekst = l => opBreedte ? KORT_STELSEL[l.stelsel] : tabNaam(l.tab);
   const bedragKolom = Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16;
   const tabKolom = Math.max(...[KOPTAB, ...[...lijnen, ...nettoLijnen].map(kolomTekst)].map(t => tekstBreedte(t, bedragPx))) + 6;
-  const TUSSEN = krap ? 28 : 44; // ruimte tussen het laatste jaar en de eindbedragen
-  const links = 74, rechts = TUSSEN + bedragKolom + tabKolom, boven = 30, onder = opBreedte && document.body.classList.contains("eenvoudig") ? 30 : 44; // rechts: ruimte voor de eindbedragen
+  const TUSSEN = krap ? 24 : 44; // ruimte tussen het laatste jaar en de eindbedragen
+  const links = krap ? 60 : 74, rechts = TUSSEN + bedragKolom + tabKolom, boven = 30, onder = opBreedte && document.body.classList.contains("eenvoudig") ? 30 : 44; // rechts: ruimte voor de eindbedragen
   const stapLabel = (opBreedte ? 18 : 14) * bedragSchaal;
   // Vergelijken is lager, maar groeit mee als er zoveel eindbedragen zijn dat ze anders niet onder elkaar passen.
   const hoogteVergelijken = Math.max(290, boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
-  const B = opBreedte ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = opBreedte ? scenarioHoogte() : metNaam ? hoogteVergelijken : 400;
+  const B = opBreedte ? Math.max(krap ? 340 : 480, element(ids.grafiek).clientWidth || 780) : 1000, H = opBreedte ? vulHoogte("grafiek2") || scenarioHoogte() : metNaam ? hoogteVergelijken : 400;
   // Tijdens het doorrekenen van de simulaties is het vak van de boxplot even hoog als straks de boxplot zelf (48 pixels: legenda en rand).
   if (opBreedte) element("mcgrafieken").style.setProperty("--rekenhoogte", `${Math.min(300, H - 26) + 48}px`);
   const aantal = Math.max(...lijnen.map(l => l.punten.length - 1));
@@ -192,6 +192,13 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   }
 }
 
+// Uitgebreid, met de grafiek, de totalen en de boxplot naast elkaar: de tabel bepaalt de hoogte en de tekeningen vullen hun blok.
+// Geeft de vrije hoogte van het vak terug, of 0 als de blokken niet naast elkaar staan (zie css/stijl.css).
+function vulHoogte(id) {
+  const vak = element(id);
+  return getComputedStyle(vak).flexGrow === "1" && getComputedStyle(vak.parentElement).flexDirection === "column" && vak.clientHeight ? Math.max(160, vak.clientHeight) : 0;
+}
+
 // Hoogte van de grafiek bij Scenario's. In de simpele weergave volgt die de hoogte van het venster, zodat de hele pagina
 // op een full hd-scherm past (679 pixels: alles boven en onder de grafiek; een langere legenda komt daar nog bij). Staan de blokken onder elkaar, dan heeft dat geen zin.
 function scenarioHoogte() {
@@ -262,5 +269,12 @@ function tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindV
     staafGrafiek("Belasting over de hele periode", [[belasting2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, belHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, belVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, belGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x), "alle", true, zonderEigenNaam) +
     staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, eenvoudig ? (element("mcgrafieken").clientWidth || 370) - 2 : 0, 0, eenvoudig ? Math.min(300, scenarioHoogte() - 26) : 300);
   // Uitgebreide weergave: dezelfde boxplot staat ook naast de grafiek met de waardeontwikkeling.
-  element("eindgrafiek").innerHTML = eenvoudig ? "" : staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, breedteVan("eindgrafiek"));
+  const eindplot = hoogte => { element("eindgrafiek").innerHTML = staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, breedteVan("eindgrafiek"), 0, hoogte); };
+  if (eenvoudig) { element("eindgrafiek").innerHTML = ""; return; }
+  eindplot(300);
+  const vak = element("eindsimvak");
+  if (!vulHoogte("eindsimvak")) return;
+  // De hoogte van de legenda is pas na het tekenen bekend: daarna nog eens, met precies de hoogte die overblijft.
+  const over = vak.getBoundingClientRect().bottom - element("eindgrafiek").lastElementChild.getBoundingClientRect().bottom;
+  eindplot(Math.max(160, Math.floor(300 + over)));
 }

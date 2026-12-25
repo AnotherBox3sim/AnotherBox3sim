@@ -357,6 +357,21 @@ maakRedditKnoppen(["vt", "tot", "mcBelasting", "mcVermogen"]);
 
 element("exportjarencompact").onclick = () => exporteerJarenCompact(element("jaren"), "resultaten-per-jaar-compact.png");
 
+// De tabel met totalen is alleen in te klappen als hij niet samen met de invoer op het scherm past.
+window.addEventListener("resize", controleerTotalen);
+{
+  const kijker = new ResizeObserver(() => requestAnimationFrame(controleerTotalen));
+  ["uitgebreideinvoer", "totalenvak"].forEach(id => { if (element(id)) kijker.observe(element(id)); });
+  // Verandert de tabel van hoogte of breedte, dan vullen de grafiek en de boxplot hun blok opnieuw.
+  let vorige = "";
+  new ResizeObserver(() => {
+    const maat = `${element("grafiek2").clientWidth}x${vulHoogte("grafiek2")}`;
+    if (maat === vorige) return;
+    vorige = maat;
+    if (vulHoogte("grafiek2")) hertekenScenario();
+  }).observe(element("waardevak"));
+}
+
 // PNG-knop bij de totalen, voor de Reddit-knop (die staat in dezelfde rij onder de tabel).
 {
   const rij = element("tot").parentElement.nextElementSibling;

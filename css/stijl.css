@@ -1535,7 +1535,51 @@ body:not(.eenvoudig) #sim:not([hidden]) {
 }
 @media (min-width: 1340px) {
   body:not(.eenvoudig) #sim:not([hidden]) {
-    grid-template-columns: minmax(440px, 1fr) fit-content(560px) 320px;
+    grid-template-columns: minmax(400px, 1fr) fit-content(720px) 320px;
+  }
+  /* De tabel bepaalt de hoogte: de grafiek en de boxplot vullen precies de ruimte die in hun blok overblijft (zie vulHoogte in js/grafiek.js). */
+  body:not(.eenvoudig) #sim > #waardevak,
+  body:not(.eenvoudig) #sim > #eindvak {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 0;
+    min-height: calc(100% - 34px); /* zonder de marge erboven */
+    margin-top: 34px;
+    margin-bottom: 0;
+    padding-bottom: 14px;
+  }
+  body:not(.eenvoudig) #waardevak > *,
+  body:not(.eenvoudig) #eindvak > * {
+    flex: none;
+  }
+  body:not(.eenvoudig) #grafiek2,
+  body:not(.eenvoudig) #eindvak > .simvak {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  body:not(.eenvoudig) #legenda2 {
+    margin-top: 6px;
+    gap: 2px 18px;
+    font-size: 12.5px;
+  }
+  body:not(.eenvoudig) #waardevak > p:last-child,
+  body:not(.eenvoudig) #eindvak > .exportrij {
+    margin: 8px 0 0;
+  }
+  body:not(.eenvoudig) #waardevak > p:last-child button,
+  body:not(.eenvoudig) #eindvak > .exportrij button {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+  body:not(.eenvoudig) #eindgrafiek {
+    margin-top: 0;
+  }
+  body:not(.eenvoudig) #eindgrafiek .staaflegenda {
+    gap: 2px 16px;
+    padding-bottom: 8px;
+    font-size: 12px;
   }
   body:not(.eenvoudig) #sim > #totalenvak {
     grid-column: 2;
@@ -1873,10 +1917,42 @@ body.eenvoudig label[data-uitgebreid] {
 #tot th {
   font-size: 12px;
 }
-#tot.veelstelsels .erbij {
-  display: block;
-  font-size: 11px;
-  line-height: 1.2;
+#tot .erbij {
+  white-space: nowrap;
+}
+#tot.vierstelsels th,
+#tot.vierstelsels td {
+  padding-left: 7px;
+  padding-right: 7px;
+}
+/* Vier stelsels op een smaller scherm: de percentages passen niet achter de bedragen en staan eronder. */
+@media (max-width: 1499.98px) {
+  #tot.vierstelsels .erbij {
+    display: block;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+}
+/* Breed genoeg voor de langste naam (↳ heffingskortingen), zodat de tabel en de grafiek niet verspringen bij het uitklappen. */
+#tot td:first-child {
+  min-width: 146px;
+  box-sizing: border-box;
+}
+/* Onttrokken, kosten en belasting: één regel die uitklapt naar de onderdelen. */
+#tot .uitklapknop {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#tot .uitklapknop::after {
+  content: " ▸";
+  color: var(--nieuw);
+}
+#tot .uitklapknop[aria-expanded="true"]::after {
+  content: " ▾";
 }
 #totalenvak .exportrij button {
   padding: 5px 10px;
