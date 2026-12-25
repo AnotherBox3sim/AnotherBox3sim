@@ -1382,6 +1382,9 @@ fieldset.groep > .uitleg {
 }
 /* Belastingtarieven: 2029 en VAB onder elkaar naast het huidige stelsel, daaronder de twee box 1-groepen. */
 @media (min-width: 901px) {
+  #tv {
+    grid-template-rows: auto 1fr;
+  }
   #tv > fieldset:nth-child(1) {
     grid-column: 1;
     grid-row: 1;
@@ -1389,10 +1392,12 @@ fieldset.groep > .uitleg {
   #tv > fieldset:nth-child(3) {
     grid-column: 1;
     grid-row: 2;
+    align-self: stretch;
   }
   #tv > fieldset:nth-child(2) {
     grid-column: 2;
     grid-row: 1 / span 2;
+    align-self: stretch; /* even hoog als de twee blokken ernaast */
   }
   #tv > fieldset:nth-child(4) {
     grid-column: 1;
@@ -1854,19 +1859,22 @@ body:not(.eenvoudig) #vi thead th {
   }
 }
 
-/* Compacte invoer bij Scenario's: iets kleinere velden, zodat de regels dichter op elkaar staan. */
+/* Compacte invoer bij Scenario's en Belastingtarieven: iets kleinere velden, zodat de regels dichter op elkaar staan. */
 #in > fieldset.groep {
   margin-bottom: 12px;
   padding-bottom: 12px;
 }
-#in fieldset.groep.naast {
+#in fieldset.groep.naast,
+#tarief fieldset.groep.naast {
   --veldhoogte: 31px;
   --veldbreedte: 6.5rem;
 }
-#in fieldset.groep.naast .velden.stapel {
+#in fieldset.groep.naast .velden.stapel,
+#tarief fieldset.groep.naast .velden.stapel {
   gap: 4px;
 }
-#in fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]) {
+#in fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]),
+#tarief fieldset.groep.naast .velden.stapel label input:not([type="checkbox"]) {
   padding: 4px 9px;
 }
 #in .subgroepen {
