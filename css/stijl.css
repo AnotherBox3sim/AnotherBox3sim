@@ -2306,9 +2306,6 @@ body.eenvoudig label[data-uitgebreid] {
   color: var(--nieuw);
   border-bottom-color: var(--nieuw);
 }
-#vitabs {
-  margin: 6px 0 12px;
-}
 /* De groepen zelf hebben binnen het blok geen eigen rand of titel. */
 #uitgebreideinvoer .blokpanelen > fieldset.groep {
   margin: 0;
@@ -2378,9 +2375,35 @@ body.eenvoudig label[data-uitgebreid] {
   max-width: 1240px;
   margin: 0 auto;
 }
-/* Smal scherm: twee knoppen passen niet in de kop. Nieuwe rendementen trekken kan ook bij Resultaten. */
+/* Invoer bij Vergelijken: tabbladen in de rand, met dezelfde afstand tot de blokken erboven en eronder als de andere blokken. */
+#vginvoer {
+  min-width: 0;
+  margin: 22px 0 0;
+  padding: 8px 18px 14px;
+}
+#vginvoer .w {
+  clear: both;
+  box-shadow: none;
+  border-radius: 10px;
+}
+#vi {
+  border-collapse: separate; /* de randen blijven staan bij de vaste kop en eerste kolom */
+  border-spacing: 0;
+}
+/* Weinig ruimte: de titels passen niet op één regel en staan dan binnen het blok in plaats van in de rand. */
+@media (max-width: 1200px) {
+  body:not(.eenvoudig) #vitabs {
+    float: left;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 0 8px;
+  }
+}
 @media (max-width: 640px) {
-  #exportpng + .trek {
-    display: none;
+  body.eenvoudig #vitabs {
+    float: left;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 0 8px;
   }
 }
