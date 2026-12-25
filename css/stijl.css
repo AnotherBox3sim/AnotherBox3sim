@@ -1606,14 +1606,6 @@ body.eenvoudig #sim .w svg text {
 #in > #eenvoudig.dicht {
   padding-bottom: 4px;
 }
-.sub h5.subkop {
-  margin: 18px 0 10px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--lijn);
-  font-size: 12.5px;
-  font-weight: 650;
-  color: var(--zacht);
-}
 
 /* De rij met scenario-tabbladen staat in de vaste kop en blijft dus ook bij het scrollen zichtbaar. */
 .vastekop .tabrij {
@@ -1876,8 +1868,12 @@ body:not(.eenvoudig) #vi thead th {
 #in .sub h4 {
   margin: 8px 0 6px;
 }
-#in .sub h5.subkop {
-  margin: 12px 0 6px;
+/* Uitgebreid: percentages en vinkjes hebben een smaller vak nodig, zodat de namen op één regel passen. */
+#uitgebreideinvoer .sub[data-sub="Dividend en rente"] {
+  --veldbreedte: 64px;
+}
+#uitgebreideinvoer .sub[data-sub="Inleg per maand (onbelast)"] label:has(input[type="checkbox"]) {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 /* Simpel: de tabel met inleg en onttrekking volgt de regelhoogte en veldbreedte van de blokken ernaast. */
 #in .inlegtabel {
@@ -1949,7 +1945,7 @@ body:not(.eenvoudig) #vi thead th {
 #in {
   container-type: inline-size;
 }
-@container (max-width: 1130px) {
+@container (max-width: 1230px) {
   #uitgebreideinvoer > .bloktabs {
     float: left;
     width: 100%;

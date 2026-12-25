@@ -70,22 +70,15 @@ element("vi").ondblclick = gebeurtenis => {
   veld.select();
 };
 
-// Velden onder elkaar; een id die met ## begint is een subkopje binnen het blok.
-function veldenMetSubkoppen(ids) {
-  const delen = [{ kop: "", ids: [] }];
-  ids.forEach(id => { if (id.startsWith("##")) delen.push({ kop: id.slice(2), ids: [] }); else delen[delen.length - 1].ids.push(id); });
-  return delen.map(d => `${d.kop ? `<h5 class="subkop">${d.kop}</h5>` : ""}<div class="velden stapel">${maakVelden(d.ids.map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>`).join("");
-}
-
 // Elke groep bestaat uit subgroepen (kopjes beginnen met #); die staan naast elkaar als er ruimte is, de velden onder elkaar.
 element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
   const subs = [];
   ids.forEach(id => {
-    if (id.startsWith("#") && !id.startsWith("##")) subs.push({ titel: id.slice(1), ids: [] });
+    if (id.startsWith("#")) subs.push({ titel: id.slice(1), ids: [] });
     else (subs.length ? subs : subs.push({ titel: "", ids: [] }) && subs)[subs.length - 1].ids.push(id);
   });
   return `<fieldset class="groep${NAAST_GROEPEN.includes(titel) ? " naast" : ""}"><legend>${titel}</legend><div class="subgroepen"${KOLOMBREEDTES[titel] ? ` style="--kolommen:${KOLOMBREEDTES[titel]}"` : ""}>${subs.map(sub => `<div class="sub" data-sub="${sub.titel}">${sub.titel ? `<h4>${sub.titel}</h4>` : ""}
-${veldenMetSubkoppen(sub.ids.filter(id => id !== "@eenmalig" && id !== "@inleg"))}${sub.ids.includes("@eenmalig") ? EENMALIG_UITLEG : ""}${sub.ids.includes("@inleg") ? INLEG_UITLEG : ""}</div>`).join("")}</div></fieldset>`;
+<div class="velden stapel">${maakVelden(sub.ids.filter(id => id !== "@eenmalig" && id !== "@inleg").map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.includes("@eenmalig") ? EENMALIG_UITLEG : ""}${sub.ids.includes("@inleg") ? INLEG_UITLEG : ""}</div>`).join("")}</div></fieldset>`;
 }).join("");
 
 // Uitgebreide weergave: de groepen staan als tabbladen in één blok. De titels in de rand zijn de knoppen; de gekozen groep wordt bewaard.
@@ -131,32 +124,6 @@ document.querySelectorAll("#eenvoudig").forEach(blok => {
   kop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wissel(); } };
 });
 const subPlaatsen = new Map();
-// In de simpele weergave is "Dividend en rente" een eigen blok; in de uitgebreide weergave een tussenkopje onder Vermogen.
-let dividendBlok = null;
-function maakDividendBlok() {
-  if (dividendBlok) return dividendBlok.sub;
-  const kop = [...document.querySelectorAll(".sub h5.subkop")].find(h => h.textContent === "Dividend en rente");
-  const velden = kop?.nextElementSibling;
-  if (!velden) return null;
-  const sub = document.createElement("div");
-  sub.className = "sub";
-  sub.dataset.sub = "Dividend en rente";
-  const h4 = document.createElement("h4");
-  h4.textContent = "Dividend en rente";
-  const plek = document.createComment("dividend");
-  velden.replaceWith(plek);
-  sub.append(h4, velden);
-  kop.hidden = true;
-  dividendBlok = { sub, kop, velden, plek };
-  return sub;
-}
-function herstelDividendBlok() {
-  if (!dividendBlok) return;
-  dividendBlok.plek.replaceWith(dividendBlok.velden);
-  dividendBlok.kop.hidden = false;
-  dividendBlok.sub.remove();
-  dividendBlok = null;
-}
 // Deze invoervelden verschijnen niet in de simpele weergave.
 ["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "we", "wme", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
 // In de simpele weergave staat de keuze voor het (gemiddelde) rendement onder "Belasting en rendement".
@@ -245,7 +212,6 @@ function zetWeergave(weergave, bewaren = true) {
   const houder = element("eenvoudig").querySelector(".subgroepen");
   if (eenvoudig) {
     EENVOUDIGE_BLOKKEN.forEach(titel => {
-      if (titel === "Dividend en rente") { const nieuw = maakDividendBlok(); if (nieuw) houder.appendChild(nieuw); return; }
       const blok = element("in").querySelector(`.sub[data-sub="${titel}"]`);
       if (!blok || subPlaatsen.has(titel)) return;
       const plek = document.createComment(titel);
@@ -254,7 +220,6 @@ function zetWeergave(weergave, bewaren = true) {
       houder.appendChild(blok);
     });
   } else {
-    herstelDividendBlok();
     subPlaatsen.forEach((plek, titel) => {
       const blok = houder.querySelector(`.sub[data-sub="${titel}"]`);
       if (blok) plek.replaceWith(blok);

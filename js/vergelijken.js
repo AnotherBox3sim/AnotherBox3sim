@@ -74,11 +74,19 @@ function toonVergelijking() {
     return { naam: tab.naam, vast: heeftVastRendement(p), index: tab.id ?? index, V0: p.V0 + p.S0, p, u: uitkomstVan(p) };
   });
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
+  const eenvoudig = document.body.classList.contains("eenvoudig");
   const rijen = [
-    ...GROEPEN.flatMap(([titel, alleIds]) => {
-      // In de simpele weergave staan alleen de velden die ook in het invoerformulier zichtbaar zijn.
-      const ids = alleIds.filter(id => !id.startsWith("#") && (!document.body.classList.contains("eenvoudig") || SIMPELE_VELDEN.includes(id)) && vastRendementRelevant(id));
-      return ids.length ? [blok((document.body.classList.contains("eenvoudig") && SIMPELE_GROEPSNAMEN[titel]) || titel, false, true, true), ...ids.map(id => {
+    ...(eenvoudig ? SIMPELE_GROEPEN : GROEPEN).flatMap(([titel, alleIds]) => {
+      const ids = alleIds.filter(id => !id.startsWith("#") && vastRendementRelevant(id));
+      // Uitgebreid: bij inleg en onttrekkingen staan dezelfde kopjes en korte namen als in het invoerformulier.
+      const metKopjes = !eenvoudig && ids.some(id => id in KORTE_NAMEN);
+      const inhoud = metKopjes ? alleIds.filter((id, i) => {
+        if (!id.startsWith("#")) return ids.includes(id);
+        const einde = alleIds.findIndex((v, k) => k > i && v.startsWith("#"));
+        return alleIds.slice(i + 1, einde < 0 ? undefined : einde).some(v => ids.includes(v)); // geen kopje zonder velden
+      }) : ids;
+      return ids.length ? [blok(titel, false, true), ...inhoud.map(id => {
+        if (id.startsWith("#")) return blok(id.slice(1), false, true, true);
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>
             veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")));
@@ -88,7 +96,7 @@ function toonVergelijking() {
             veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")));
         }
         const [, label, standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
-        return invoerRij(label, zichtbaar.map(({ tab }) => {
+        return invoerRij((metKopjes && KORTE_NAMEN[id]) || label, zichtbaar.map(({ tab }) => {
           const waarde = tab.waarden[id] ?? standaard;
           return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : soort === "jaar" && !+waarde ? "geen" : veilig(waarde);
         }), id);
@@ -106,7 +114,7 @@ function toonVergelijking() {
 let vergelijkTab = leesBlokTab(VERGELIJKTABOPSLAG);
 function toonInvoertabel(kop, rijen, zichtbaar, systemen) {
   const groepen = [];
-  rijen.forEach(rij => { if (rij.titel) groepen.push({ titel: rij.titel, rijen: [] }); else groepen[groepen.length - 1].rijen.push(rij); });
+  rijen.forEach(rij => { if (rij.titel && !rij.sub) groepen.push({ titel: rij.titel, rijen: [] }); else groepen[groepen.length - 1].rijen.push(rij); });
   const teken = () => {
     const open = groepen.find(g => g.titel === vergelijkTab) || groepen[0]; // in de simpele weergave ontbreken groepen zonder velden
     tekenBlokTabs(element("vitabs"), groepen.map(g => g.titel), open.titel, titel => { vergelijkTab = titel; bewaarBlokTab(VERGELIJKTABOPSLAG, titel); teken(); });

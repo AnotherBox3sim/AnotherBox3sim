@@ -1613,14 +1613,6 @@ body.eenvoudig #sim .w svg text {
 #in > #eenvoudig.dicht {
   padding-bottom: 4px;
 }
-.sub h5.subkop {
-  margin: 18px 0 10px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--lijn);
-  font-size: 12.5px;
-  font-weight: 650;
-  color: var(--zacht);
-}
 
 /* De rij met scenario-tabbladen staat in de vaste kop en blijft dus ook bij het scrollen zichtbaar. */
 .vastekop .tabrij {
@@ -1883,8 +1875,12 @@ body:not(.eenvoudig) #vi thead th {
 #in .sub h4 {
   margin: 8px 0 6px;
 }
-#in .sub h5.subkop {
-  margin: 12px 0 6px;
+/* Uitgebreid: percentages en vinkjes hebben een smaller vak nodig, zodat de namen op één regel passen. */
+#uitgebreideinvoer .sub[data-sub="Dividend en rente"] {
+  --veldbreedte: 64px;
+}
+#uitgebreideinvoer .sub[data-sub="Inleg per maand (onbelast)"] label:has(input[type="checkbox"]) {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 /* Simpel: de tabel met inleg en onttrekking volgt de regelhoogte en veldbreedte van de blokken ernaast. */
 #in .inlegtabel {
@@ -1956,7 +1952,7 @@ body:not(.eenvoudig) #vi thead th {
 #in {
   container-type: inline-size;
 }
-@container (max-width: 1130px) {
+@container (max-width: 1230px) {
   #uitgebreideinvoer > .bloktabs {
     float: left;
     width: 100%;
@@ -2373,7 +2369,7 @@ body:not(.eenvoudig) #vi thead th {
           Berekent per stelsel de hoogste jaarlijkse onttrekking (op € 100
           nauwkeurig, in prijzen van het startjaar) waarbij het eindvermogen in
           minstens het gekozen percentage van de simulaties boven € 0 blijft.
-          Alle andere invoer blijft gelijk; alleen het veld "Bedrag per jaar"
+          Alle andere invoer blijft gelijk; alleen de onttrekking per jaar
           wordt gevarieerd. Het is een nettobedrag: wat je per jaar kunt uitgeven, zonder dat je daar nog belasting over betaalt. De belasting over je beleggingen (dividend, rente en winst bij verkoop) wordt apart berekend.
         </p>
         <div class="maxrij" data-uitgebreid>
@@ -2448,8 +2444,8 @@ body:not(.eenvoudig) #vi thead th {
           Berekent voor alle scenario's die meedoen en per gekozen stelsel de
           hoogste jaarlijkse onttrekking (op € 100 nauwkeurig, in prijzen van
           het startjaar) waarbij het eindvermogen in minstens het gekozen
-          percentage van de simulaties boven € 0 blijft. Alleen het veld
-          "Bedrag per jaar" wordt gevarieerd. Het is een nettobedrag: wat je per jaar kunt uitgeven, zonder dat je daar nog belasting over betaalt. De belasting over je beleggingen (dividend, rente en winst bij verkoop) wordt apart berekend.
+          percentage van de simulaties boven € 0 blijft. Alleen de onttrekking per jaar
+          wordt gevarieerd. Het is een nettobedrag: wat je per jaar kunt uitgeven, zonder dat je daar nog belasting over betaalt. De belasting over je beleggingen (dividend, rente en winst bij verkoop) wordt apart berekend.
         </p>
         <div class="maxrij" data-uitgebreid>
           <label>
@@ -3025,12 +3021,13 @@ const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
 
 // Indeling van de invoervelden in groepen. Velden die hier niet in staan komen onder Instellingen.
 const GROEPEN = [
-  ["Vermogen en box 3 inkomen", ["#Vermogen", "V0", "S0", "D0", "##Dividend en rente", "dy", "rs", "rd", "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
+  ["Vermogen en box 3 inkomen", ["#Vermogen", "V0", "S0", "D0", "#Dividend en rente", "dy", "rs", "rd", "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
   ["Box 1 inkomen", ["#Inkomen", "b1", "b1stop", "#Pensioen", "pens", "pstart", "pensA", "#Indexering en heffingskorting", "b1inf", "b1index", "ahkaan"]],
   ["Eenmalige inleg", ["@inleg"]],
   ["Onttrekkingen", ["#Onttrekking per maand", "Wm", "wms", "wme", "#Onttrekking per jaar", "W0", "ws", "we", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin"]],
   ["Eenmalige onttrekkingen", ["@eenmalig"]],
-  ["Kosten en instellingen", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
+  ["Kosten en belasting", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen"]],
+  ["Instellingen", ["#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
 ];
 {
   const ingedeeld = GROEPEN.flatMap(([, ids]) => ids);
@@ -3105,6 +3102,14 @@ const VELDUITLEG = {
   harvest: { label: "Tax gain harvesting", tip: "Alleen in het 2029-stelsel: in jaren waarin je onttrekking onder de vrijstelling blijft, verkoop je tot aan de vrijstelling en herbeleg je dat direct." },
   b1stop: { label: "Box 1 inkomen stopt in (jaartal)", tip: "Vanaf dat jaar is er geen box 1 inkomen meer. Met 0 loopt het inkomen door." },
 };
+// Korte namen voor velden die onder een eigen kopje staan (Inleg per maand, Onttrekking per jaar enzovoort); het kopje zegt al waar het over gaat.
+const KORTE_NAMEN = {
+  Km: "Bedrag (€)", ks: "Start in (jaartal)", ke: "Tot en met (jaartal)", iinf: "Inflatie meerekenen (maand en jaar)",
+  I0: "Bedrag (€)", is: "Start in (jaartal)", ie: "Tot en met (jaartal)",
+  Wm: "Bedrag (€, ex box 1, inc. pensioen)", wms: "Start in (jaartal)", wme: "Tot en met (jaartal)",
+  W0: "Bedrag (€ of %, ex box 1, inc. pensioen)", ws: "Start in (jaartal)", we: "Tot en met (jaartal)",
+};
+Object.entries(KORTE_NAMEN).forEach(([id, label]) => { VELDUITLEG[id] = { ...VELDUITLEG[id], label }; });
 
 // Groepen waarin het invoerveld naast de tekst staat (label links, veld rechts in een vaste kolom).
 // Alle andere groepen tonen het label boven het veld.
@@ -3116,9 +3121,9 @@ const EENMALIG_TIPS = {
   herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
 };
 
-const KOLOMBREEDTES = { "Vermogen en box 3 inkomen": "1fr 1fr 1fr", "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekkingen": "1fr 1fr 1fr", "Kosten en instellingen": "1fr 1fr 1fr" };
+const KOLOMBREEDTES = { "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekkingen": "1fr 1fr 1fr", "Kosten en belasting": "1fr 1fr 1fr", "Instellingen": "1fr 1fr 1fr" };
 
-const NAAST_GROEPEN = ["Vermogen en box 3 inkomen", "Box 1 inkomen", "Onttrekkingen", "Kosten en instellingen"];
+const NAAST_GROEPEN = ["Vermogen en box 3 inkomen", "Box 1 inkomen", "Onttrekkingen", "Kosten en belasting", "Instellingen"];
 
 const VERLIESDREMPEL = 500;
 
@@ -3176,10 +3181,13 @@ const STELSELS = [["2029", "2029-stelsel"], ["huidig", "Huidig stelsel"], ["vab"
 // Weergave van de scenario-tabbladen (geldt voor alle tabbladen): "eenvoudig" of "uitgebreid".
 const WEERGAVEOPSLAG = "box3-weergave";
 // Invoervelden die in de simpele weergave zichtbaar zijn; de invoertabel op het tabblad Vergelijken toont in die weergave alleen deze velden.
-const SIMPELE_VELDEN = ["V0", "S0", "D0", "dy", "rs", "rd", "Km", "ks", "Wm", "wms", "iinf", "st2029", "sthuidig", "stvab", "stgeen",
-  "startjaar", "n", "inf", "reeel", "partner", "uit", "gemrend", "gemmu"];
-const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"]; // "Dividend en rente" is in de uitgebreide weergave een tussenkopje onder Vermogen
-const SIMPELE_GROEPSNAMEN = { "Vermogen en box 3 inkomen": "Vermogen en inkomen" }; // Vergelijken: in de simpele weergave heet deze groep anders, want box 1 ontbreekt daar
+// Vergelijken: de indeling van de invoertabel in de simpele weergave.
+const SIMPELE_GROEPEN = [
+  ["Vermogen en inkomen", ["V0", "S0", "D0", "dy", "rs", "rd", "Km", "ks", "iinf"]],
+  ["Onttrekkingen", ["Wm", "wms"]],
+  ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
+];
+const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"];
 const STELSELOPSLAG = "box3-stelsels";
 const INVOERTABOPSLAG = "box3-invoertab", VERGELIJKTABOPSLAG = "box3-vergelijktab"; // de gekozen groep in de blokken met invoer
 
@@ -3343,7 +3351,7 @@ const maakVelden = velden => velden
   })
   .join("");
 
-// Welke stelsels een tabblad toont (instelling in "Kosten en instellingen"); minimaal één. Standaard 2029 en huidig.
+// Welke stelsels een tabblad toont (instelling in "Kosten en belasting"); minimaal één. Standaard 2029 en huidig.
 function stelselsVan(p) {
   const aan = (waarde, standaard) => (waarde === undefined ? standaard : waarde >= 1);
   const set = new Set([["2029", aan(p.st2029, true)], ["huidig", aan(p.sthuidig, true)], ["vab", aan(p.stvab, false)], ["geen", aan(p.stgeen, false)]].filter(([, ja]) => ja).map(([id]) => id));
@@ -4738,11 +4746,19 @@ function toonVergelijking() {
     return { naam: tab.naam, vast: heeftVastRendement(p), index: tab.id ?? index, V0: p.V0 + p.S0, p, u: uitkomstVan(p) };
   });
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
+  const eenvoudig = document.body.classList.contains("eenvoudig");
   const rijen = [
-    ...GROEPEN.flatMap(([titel, alleIds]) => {
-      // In de simpele weergave staan alleen de velden die ook in het invoerformulier zichtbaar zijn.
-      const ids = alleIds.filter(id => !id.startsWith("#") && (!document.body.classList.contains("eenvoudig") || SIMPELE_VELDEN.includes(id)) && vastRendementRelevant(id));
-      return ids.length ? [blok((document.body.classList.contains("eenvoudig") && SIMPELE_GROEPSNAMEN[titel]) || titel, false, true, true), ...ids.map(id => {
+    ...(eenvoudig ? SIMPELE_GROEPEN : GROEPEN).flatMap(([titel, alleIds]) => {
+      const ids = alleIds.filter(id => !id.startsWith("#") && vastRendementRelevant(id));
+      // Uitgebreid: bij inleg en onttrekkingen staan dezelfde kopjes en korte namen als in het invoerformulier.
+      const metKopjes = !eenvoudig && ids.some(id => id in KORTE_NAMEN);
+      const inhoud = metKopjes ? alleIds.filter((id, i) => {
+        if (!id.startsWith("#")) return ids.includes(id);
+        const einde = alleIds.findIndex((v, k) => k > i && v.startsWith("#"));
+        return alleIds.slice(i + 1, einde < 0 ? undefined : einde).some(v => ids.includes(v)); // geen kopje zonder velden
+      }) : ids;
+      return ids.length ? [blok(titel, false, true), ...inhoud.map(id => {
+        if (id.startsWith("#")) return blok(id.slice(1), false, true, true);
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>
             veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")));
@@ -4752,7 +4768,7 @@ function toonVergelijking() {
             veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")));
         }
         const [, label, standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
-        return invoerRij(label, zichtbaar.map(({ tab }) => {
+        return invoerRij((metKopjes && KORTE_NAMEN[id]) || label, zichtbaar.map(({ tab }) => {
           const waarde = tab.waarden[id] ?? standaard;
           return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : soort === "jaar" && !+waarde ? "geen" : veilig(waarde);
         }), id);
@@ -4770,7 +4786,7 @@ function toonVergelijking() {
 let vergelijkTab = leesBlokTab(VERGELIJKTABOPSLAG);
 function toonInvoertabel(kop, rijen, zichtbaar, systemen) {
   const groepen = [];
-  rijen.forEach(rij => { if (rij.titel) groepen.push({ titel: rij.titel, rijen: [] }); else groepen[groepen.length - 1].rijen.push(rij); });
+  rijen.forEach(rij => { if (rij.titel && !rij.sub) groepen.push({ titel: rij.titel, rijen: [] }); else groepen[groepen.length - 1].rijen.push(rij); });
   const teken = () => {
     const open = groepen.find(g => g.titel === vergelijkTab) || groepen[0]; // in de simpele weergave ontbreken groepen zonder velden
     tekenBlokTabs(element("vitabs"), groepen.map(g => g.titel), open.titel, titel => { vergelijkTab = titel; bewaarBlokTab(VERGELIJKTABOPSLAG, titel); teken(); });
@@ -5834,22 +5850,15 @@ element("vi").ondblclick = gebeurtenis => {
   veld.select();
 };
 
-// Velden onder elkaar; een id die met ## begint is een subkopje binnen het blok.
-function veldenMetSubkoppen(ids) {
-  const delen = [{ kop: "", ids: [] }];
-  ids.forEach(id => { if (id.startsWith("##")) delen.push({ kop: id.slice(2), ids: [] }); else delen[delen.length - 1].ids.push(id); });
-  return delen.map(d => `${d.kop ? `<h5 class="subkop">${d.kop}</h5>` : ""}<div class="velden stapel">${maakVelden(d.ids.map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>`).join("");
-}
-
 // Elke groep bestaat uit subgroepen (kopjes beginnen met #); die staan naast elkaar als er ruimte is, de velden onder elkaar.
 element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
   const subs = [];
   ids.forEach(id => {
-    if (id.startsWith("#") && !id.startsWith("##")) subs.push({ titel: id.slice(1), ids: [] });
+    if (id.startsWith("#")) subs.push({ titel: id.slice(1), ids: [] });
     else (subs.length ? subs : subs.push({ titel: "", ids: [] }) && subs)[subs.length - 1].ids.push(id);
   });
   return `<fieldset class="groep${NAAST_GROEPEN.includes(titel) ? " naast" : ""}"><legend>${titel}</legend><div class="subgroepen"${KOLOMBREEDTES[titel] ? ` style="--kolommen:${KOLOMBREEDTES[titel]}"` : ""}>${subs.map(sub => `<div class="sub" data-sub="${sub.titel}">${sub.titel ? `<h4>${sub.titel}</h4>` : ""}
-${veldenMetSubkoppen(sub.ids.filter(id => id !== "@eenmalig" && id !== "@inleg"))}${sub.ids.includes("@eenmalig") ? EENMALIG_UITLEG : ""}${sub.ids.includes("@inleg") ? INLEG_UITLEG : ""}</div>`).join("")}</div></fieldset>`;
+<div class="velden stapel">${maakVelden(sub.ids.filter(id => id !== "@eenmalig" && id !== "@inleg").map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.includes("@eenmalig") ? EENMALIG_UITLEG : ""}${sub.ids.includes("@inleg") ? INLEG_UITLEG : ""}</div>`).join("")}</div></fieldset>`;
 }).join("");
 
 // Uitgebreide weergave: de groepen staan als tabbladen in één blok. De titels in de rand zijn de knoppen; de gekozen groep wordt bewaard.
@@ -5895,32 +5904,6 @@ document.querySelectorAll("#eenvoudig").forEach(blok => {
   kop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wissel(); } };
 });
 const subPlaatsen = new Map();
-// In de simpele weergave is "Dividend en rente" een eigen blok; in de uitgebreide weergave een tussenkopje onder Vermogen.
-let dividendBlok = null;
-function maakDividendBlok() {
-  if (dividendBlok) return dividendBlok.sub;
-  const kop = [...document.querySelectorAll(".sub h5.subkop")].find(h => h.textContent === "Dividend en rente");
-  const velden = kop?.nextElementSibling;
-  if (!velden) return null;
-  const sub = document.createElement("div");
-  sub.className = "sub";
-  sub.dataset.sub = "Dividend en rente";
-  const h4 = document.createElement("h4");
-  h4.textContent = "Dividend en rente";
-  const plek = document.createComment("dividend");
-  velden.replaceWith(plek);
-  sub.append(h4, velden);
-  kop.hidden = true;
-  dividendBlok = { sub, kop, velden, plek };
-  return sub;
-}
-function herstelDividendBlok() {
-  if (!dividendBlok) return;
-  dividendBlok.plek.replaceWith(dividendBlok.velden);
-  dividendBlok.kop.hidden = false;
-  dividendBlok.sub.remove();
-  dividendBlok = null;
-}
 // Deze invoervelden verschijnen niet in de simpele weergave.
 ["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "we", "wme", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
 // In de simpele weergave staat de keuze voor het (gemiddelde) rendement onder "Belasting en rendement".
@@ -6009,7 +5992,6 @@ function zetWeergave(weergave, bewaren = true) {
   const houder = element("eenvoudig").querySelector(".subgroepen");
   if (eenvoudig) {
     EENVOUDIGE_BLOKKEN.forEach(titel => {
-      if (titel === "Dividend en rente") { const nieuw = maakDividendBlok(); if (nieuw) houder.appendChild(nieuw); return; }
       const blok = element("in").querySelector(`.sub[data-sub="${titel}"]`);
       if (!blok || subPlaatsen.has(titel)) return;
       const plek = document.createComment(titel);
@@ -6018,7 +6000,6 @@ function zetWeergave(weergave, bewaren = true) {
       houder.appendChild(blok);
     });
   } else {
-    herstelDividendBlok();
     subPlaatsen.forEach((plek, titel) => {
       const blok = houder.querySelector(`.sub[data-sub="${titel}"]`);
       if (blok) plek.replaceWith(blok);

@@ -84,7 +84,7 @@ const maakVelden = velden => velden
   })
   .join("");
 
-// Welke stelsels een tabblad toont (instelling in "Kosten en instellingen"); minimaal één. Standaard 2029 en huidig.
+// Welke stelsels een tabblad toont (instelling in "Kosten en belasting"); minimaal één. Standaard 2029 en huidig.
 function stelselsVan(p) {
   const aan = (waarde, standaard) => (waarde === undefined ? standaard : waarde >= 1);
   const set = new Set([["2029", aan(p.st2029, true)], ["huidig", aan(p.sthuidig, true)], ["vab", aan(p.stvab, false)], ["geen", aan(p.stgeen, false)]].filter(([, ja]) => ja).map(([id]) => id));
