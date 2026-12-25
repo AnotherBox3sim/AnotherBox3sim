@@ -1994,10 +1994,39 @@ body:not(.eenvoudig) #vi thead th {
   height: 17px;
   font-size: 10.5px;
 }
+/* Eenmalige bedragen: smalle kaartjes met een kruisje rechtsboven; de knop en het vinkje staan op één regel erboven. */
+#in .sub:has(.eenrij, #inleggen, #eenmalige) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  max-width: none;
+  padding-top: 8px;
+}
+#in .sub > #inlegToevoegen,
+#in .sub > #eenmaligToevoegen {
+  order: -1;
+  margin: 0;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+#in .sub:has(#inleggen, #eenmalige) .velden.stapel label {
+  grid-template-columns: auto auto;
+}
+#in #inleggen,
+#in #eenmalige {
+  flex: 0 0 100%;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 256px), 256px));
+  gap: 10px;
+  margin: 0;
+}
 #in .eenrij {
   --veldhoogte: 29px;
-  --veldbreedte: 7.75rem;
+  --veldbreedte: 4.9rem;
+  position: relative;
+  white-space: nowrap;
   gap: 4px;
+  padding: 7px 28px 7px 10px;
 }
 #in .eenrij label,
 #in .eenrij label input {
@@ -2006,11 +2035,41 @@ body:not(.eenvoudig) #vi thead th {
 #in .eenrij label input {
   padding: 3px 8px;
 }
-#in .eenrij button:not(.vraag),
-#eenmaligToevoegen,
-#inlegToevoegen {
-  padding: 5px 10px;
-  font-size: 13px;
+#in .eenrij .wegkruis {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--zacht);
+  font-size: 16px;
+  line-height: 1;
+}
+#in .eenrij .wegkruis:hover {
+  color: #b3261e;
+}
+/* Uitgebreid: alle tabbladen van de invoer liggen op dezelfde plek, zodat het blok altijd zo hoog is als het hoogste tabblad. */
+#uitgebreideinvoer .blokpanelen {
+  display: grid;
+}
+.blokpanelen {
+  clear: both;
+}
+#uitgebreideinvoer .blokpanelen > fieldset.groep {
+  grid-area: 1 / 1;
+}
+#uitgebreideinvoer .blokpanelen > fieldset.groep[hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+/* Veel eenmalige bedragen maken het blok niet hoger: die lijst scrolt. */
+#uitgebreideinvoer .blokpanelen > fieldset.groep:has(#inleggen, #eenmalige) {
+  height: 0;
+  min-height: 100%;
+  overflow-y: auto;
 }
 #in .subgroepen {
   row-gap: 4px;
@@ -2079,7 +2138,7 @@ body:not(.eenvoudig) #vi thead th {
   margin: 6px 0 12px;
 }
 /* De groepen zelf hebben binnen het blok geen eigen rand of titel. */
-#uitgebreideinvoer > fieldset.groep {
+#uitgebreideinvoer .blokpanelen > fieldset.groep {
   margin: 0;
   padding: 0;
   border: 0;
@@ -2088,7 +2147,7 @@ body:not(.eenvoudig) #vi thead th {
   background: none;
   min-width: 0;
 }
-#uitgebreideinvoer > fieldset.groep > legend {
+#uitgebreideinvoer .blokpanelen > fieldset.groep > legend {
   display: none;
 }
 /* Weinig ruimte: de titels passen niet op één regel en staan dan binnen het blok in plaats van in de rand. */
@@ -2102,12 +2161,9 @@ body:not(.eenvoudig) #vi thead th {
     box-sizing: border-box;
     padding: 4px 0 8px;
   }
-  #uitgebreideinvoer > fieldset.groep {
-    clear: both;
-  }
 }
 /* Aannames: dezelfde tabbladen in de rand; de onderwerpen hebben binnen het blok geen eigen rand of titel. */
-#aannamesblok > details.aannames {
+#aannamesblok .blokpanelen > details.aannames {
   margin: 0;
   padding: 0;
   border: 0;
@@ -2115,7 +2171,7 @@ body:not(.eenvoudig) #vi thead th {
   box-shadow: none;
   background: none;
 }
-#aannamesblok > details.aannames > summary {
+#aannamesblok .blokpanelen > details.aannames > summary {
   display: none;
 }
 #aannames {
@@ -2127,9 +2183,6 @@ body:not(.eenvoudig) #vi thead th {
     width: 100%;
     box-sizing: border-box;
     padding: 4px 0 8px;
-  }
-  #aannamesblok > details.aannames {
-    clear: both;
   }
 }
 /* Invoertabel bij Vergelijken: lagere regels. */

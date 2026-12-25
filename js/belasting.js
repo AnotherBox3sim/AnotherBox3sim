@@ -291,7 +291,8 @@ function simuleer(p, rendementen) {
     const rest = gewenstPeriodiek > 0 ? (gewenstPeriodiek - pensioenGebruikt) / gewenstPeriodiek : 1;
     const maandOnttrekking = gewensteMaand * rest;
     const periodiek = gewenstPeriodiek - pensioenGebruikt;
-    const vandaag = p.eenmalige.filter(e => e.jaar === jaar);
+    // Vaste bedragen stijgen naar keuze mee met de inflatie; percentages niet, die volgen het vermogen.
+    const vandaag = p.eenmalige.filter(e => e.jaar === jaar).map(e => ({ ...e, bedrag: (e.bedrag || 0) * (p.eoinf >= 1 ? index : 1) }));
     const eenmalig = vandaag.reduce((som, e) => som + (e.bedrag || 0), 0);    // vaste bedragen
     const eenmaligPct = vandaag.reduce((som, e) => som + (e.pct || 0), 0) + (binnen(jaar, p.ws, p.we) ? (p.Wp || 0) / 100 : 0);    // percentages van het totale vermogen (eenmalig plus jaarlijks)
     // Deel dat direct wordt herbelegd: vaste bedragen apart, bij percentages als gewogen gemiddelde.
@@ -303,7 +304,7 @@ function simuleer(p, rendementen) {
     const stopInleg = Math.min(p.W0 > 0 || p.Wp > 0 ? p.ws : Infinity, p.Wm > 0 ? p.wms : Infinity);
     const inlegActief = jaar < stopInleg;
     const inflatieInleg = p.iinf >= 1 ? index : 1; // inleg en inkomsten laten meestijgen met inflatie (naar keuze)
-    const inleg = (inlegActief && binnen(jaar, p.is, p.ie) ? p.I0 * inflatieInleg : 0) + p.eenmaligeInleg.filter(e => e.jaar === jaar).reduce((som, e) => som + e.bedrag, 0); // eenmalige inleg is een vast bedrag, niet geïndexeerd
+    const inleg = (inlegActief && binnen(jaar, p.is, p.ie) ? p.I0 * inflatieInleg : 0) + p.eenmaligeInleg.filter(e => e.jaar === jaar).reduce((som, e) => som + e.bedrag, 0) * (p.eiinf >= 1 ? index : 1); // eenmalige inleg stijgt naar keuze mee met de inflatie
     const inkomsten = inlegActief && binnen(jaar, p.ks, p.ke) ? p.Km * 12 * inflatieInleg : 0; // maandbedrag, per jaar twaalf keer
     // Inleg en inkomsten zijn beide geld dat binnenkomt: ze verlagen wat je moet verkopen, of worden belegd als er overschot is.
     const schuldRente = p.D0 * p.rd / 100; // wordt elk jaar uit de portefeuille betaald, de schuld blijft gelijk

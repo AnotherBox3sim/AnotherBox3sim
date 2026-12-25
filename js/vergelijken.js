@@ -92,7 +92,7 @@ function toonVergelijking() {
             veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")));
         }
         if (id === "@eenmalig") {
-          return invoerRij("Eenmalige onttrekkingen", zichtbaar.map(({ tab }) =>
+          return invoerRij("Eenmalige onttrekking", zichtbaar.map(({ tab }) =>
             veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")));
         }
         const [, label, standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);

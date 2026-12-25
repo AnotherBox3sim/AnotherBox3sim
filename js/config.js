@@ -17,6 +17,8 @@ const VELDEN = [
   ["ks", "Inleg per maand start in (jaartal)", 2030],
   ["ke", "Inleg per maand tot en met (jaartal)", 0, "jaar"],
   ["iinf", "Inleg per jaar en per maand laten meestijgen met inflatie", 0, "checkbox"],
+  ["eiinf", "Eenmalige inleg laten meestijgen met inflatie", 0, "checkbox"],
+  ["eoinf", "Eenmalige onttrekking laten meestijgen met inflatie", 0, "checkbox"],
   ["ws", "Onttrekking per jaar start in (jaartal)", 2030],
   ["we", "Onttrekking per jaar tot en met (jaartal)", 0, "jaar"],
   ["Wm", "Onttrekking per maand (€, ex box 1, inc. pensioen, prijspeil startjaar)", 0],
@@ -94,11 +96,11 @@ const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
 
 // Indeling van de invoervelden in groepen. Velden die hier niet in staan komen onder Instellingen.
 const GROEPEN = [
-  ["Vermogen en box 3 inkomen", ["#Vermogen", "V0", "S0", "D0", "#Dividend en rente", "dy", "rs", "rd", "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
+  ["Vermogen en inleg", ["#Vermogen", "V0", "S0", "D0", "#Dividend en rente", "dy", "rs", "rd", "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
   ["Box 1 inkomen", ["#Inkomen", "b1", "b1stop", "#Pensioen", "pens", "pstart", "pensA", "#Indexering en heffingskorting", "b1inf", "b1index", "ahkaan"]],
-  ["Eenmalige inleg", ["@inleg"]],
-  ["Onttrekkingen", ["#Onttrekking per maand", "Wm", "wms", "wme", "#Onttrekking per jaar", "W0", "ws", "we", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin"]],
-  ["Eenmalige onttrekkingen", ["@eenmalig"]],
+  ["Eenmalige inleg", ["@inleg", "eiinf"]],
+  ["Onttrekking", ["#Onttrekking per maand", "Wm", "wms", "wme", "#Onttrekking per jaar", "W0", "ws", "we", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin"]],
+  ["Eenmalige onttrekking", ["@eenmalig", "eoinf"]],
   ["Kosten en belasting", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen"]],
   ["Instellingen", ["#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
 ];
@@ -135,7 +137,9 @@ const VELDUITLEG = {
   dy: { label: "Dividend (% van de waarde)", tip: "Het dividend is een onderdeel van het totaalrendement en komt dus niet bovenop het rendement." },
   I0: { label: "Inleg per jaar (€)", tip: "Bedrag in prijzen van het startjaar. Het komt aan het einde van het jaar in je vermogen. De inleg stopt vanaf het jaar waarin de onttrekking begint." },
   Km: { label: "Inleg per maand (€)", tip: "Onbelast bedrag per maand in prijzen van het startjaar, bijvoorbeeld een uitkering of maandelijkse storting. Per jaar is het twaalf keer dit bedrag. De tool rekent de maandbedragen als twaalf stortingen, aan het einde van elke maand: elk bedrag krijgt dus nog rendement over de rest van dat jaar. De inleg stopt vanaf het jaar waarin de onttrekking begint." },
-  iinf: { label: "Inflatie meerekenen (maand en jaar)", tip: "De inleg per jaar en de inleg per maand stijgen elk jaar mee met de inflatie. Eenmalige inleg blijft een vast bedrag." },
+  iinf: { label: "Inflatie meerekenen (maand en jaar)", tip: "De inleg per jaar en de inleg per maand stijgen elk jaar mee met de inflatie. Voor eenmalige inleg is er een apart vinkje." },
+  eiinf: { label: "Inflatie meerekenen", tip: "Aan: de bedragen zijn in prijzen van het startjaar en stijgen mee met de inflatie tot het jaar van de inleg. Uit: je legt precies het ingevulde bedrag in." },
+  eoinf: { label: "Inflatie meerekenen", tip: "Aan: de bedragen zijn in prijzen van het startjaar en stijgen mee met de inflatie tot het jaar van de onttrekking. Uit: je onttrekt precies het ingevulde bedrag. Voor percentages van het vermogen maakt dit geen verschil." },
   pens: { label: "Pensioen voor AOW per jaar (€)", tip: "Bruto pensioen zonder de AOW-uitkering, in prijzen van het startjaar. Dit loopt tot de AOW-leeftijd; daarna geldt het pensioen vanaf de AOW-leeftijd. Het telt mee in box 1 en stijgt mee met de inflatie als \"Box 1 inkomen indexeren\" aanstaat." },
   pstart: { label: "Startjaar pensioen voor AOW", tip: "Vanaf dat jaar komt het pensioen voor de AOW-leeftijd bij het box 1 inkomen, tot de AOW-leeftijd. Het stopt niet bij het stopjaar van het andere box 1 inkomen." },
   pensA: { label: "Pensioen na AOW per jaar (€)", tip: "Bruto bedrag per jaar in prijzen van het startjaar, inclusief de AOW-uitkering als je die wilt meerekenen. Vanaf het jaar waarin je de AOW-leeftijd bereikt vervangt dit het pensioen hierboven. Met 0 stopt het pensioen. Het nettopensioen (na box 1 belasting en heffingskortingen) telt vanaf de AOW-leeftijd mee in de gewenste onttrekking: de beleggingen leveren alleen het verschil. Een overschot wordt niet belegd. Ander box 1 inkomen telt niet mee, alleen voor de belasting en heffingskortingen." },
@@ -190,13 +194,14 @@ Object.entries(KORTE_NAMEN).forEach(([id, label]) => { VELDUITLEG[id] = { ...VEL
 // Bij Onttrekkingen staan de eenmalige onttrekkingen onder elkaar in de derde kolom.
 // Uitleg bij de velden van een eenmalige onttrekking (achter het vraagtekenicoon).
 const EENMALIG_TIPS = {
+  inleg: "Een bedrag dat je in het gekozen jaar eenmalig inlegt. Het komt bovenop de jaarlijkse inleg en wordt belegd, of verlaagt wat je dat jaar moet verkopen voor je onttrekking.",
   bedrag: "Vul een bedrag in (bijvoorbeeld 50000) of een percentage van het totale vermogen op het moment van onttrekken (bijvoorbeeld 25%). Bij een percentage komt de belasting er bovenop; is er niet genoeg, dan wordt een kleiner percentage onttrokken.",
   herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
 };
 
-const KOLOMBREEDTES = { "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekkingen": "1fr 1fr 1fr", "Kosten en belasting": "1fr 1fr 1fr", "Instellingen": "1fr 1fr 1fr" };
+const KOLOMBREEDTES = { "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekking": "1fr 1fr 1fr", "Kosten en belasting": "1fr 1fr 1fr", "Instellingen": "1fr 1fr 1fr" };
 
-const NAAST_GROEPEN = ["Vermogen en box 3 inkomen", "Box 1 inkomen", "Onttrekkingen", "Kosten en belasting", "Instellingen"];
+const NAAST_GROEPEN = ["Vermogen en inleg", "Box 1 inkomen", "Eenmalige inleg", "Onttrekking", "Eenmalige onttrekking", "Kosten en belasting", "Instellingen"];
 
 const VERLIESDREMPEL = 500;
 
@@ -276,10 +281,9 @@ const KOERSOPSLAG = "box3-koersdata"; // 1 = de data zijn koersen na dividenduit
 // bij openen van schijf (file://) blokkeren browsers dit meestal.
 const CSV_NAMEN = ["charts.csv", "chart.csv"]; // de tool probeert beide namen
 
-const INLEG_UITLEG = `<p class="uitleg">Een vast bedrag dat je in het gekozen jaar eenmalig inlegt (niet geïndexeerd met inflatie). Het komt bovenop de jaarlijkse inleg en wordt belegd, of verlaagt wat je dat jaar moet verkopen voor je onttrekking.</p>
-<div id="inleggen"></div><button type="button" id="inlegToevoegen">+ Eenmalige inleg toevoegen</button>`;
+const INLEG_UITLEG = `<button type="button" id="inlegToevoegen">+ Eenmalige inleg toevoegen</button><div id="inleggen"></div>`;
 
-const EENMALIG_UITLEG = `<div id="eenmalige"></div><button type="button" id="eenmaligToevoegen">+ Eenmalige onttrekking toevoegen</button>`;
+const EENMALIG_UITLEG = `<button type="button" id="eenmaligToevoegen">+ Eenmalige onttrekking toevoegen</button><div id="eenmalige"></div>`;
 
 const TARIEFOPSLAG = "box3-tarieven";
 

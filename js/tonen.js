@@ -46,29 +46,29 @@ function toonTotalen() {
   const naam = (kort, lang) => `<span title="${lang}">${kort}</span>`;
   const kies = rij => (rij.blok ? rij : [rij[0], ...[1, 2, 3, 4].filter(i => st.has(["2029", "huidig", "vab", "geen"][i - 1])).map(i => rij[i])]);
   // Bij belasting is een lager bedrag gunstig; de percentages zijn ten opzichte van het huidige stelsel.
-  tabelBlokken("tot", ["", "2029-stelsel", "Huidig stelsel", "VAB", "Zonder belasting"].filter((_, i) => i === 0 || st.has(["2029", "huidig", "vab", "geen"][i - 1])), [
-    { blok: "Inkomsten en opbrengsten" },
-    ["Inleg (onbelast)", euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd)],
+  tabelBlokken("tot", ["", naam("2029", "2029-stelsel"), naam("Huidig", "Huidig stelsel"), naam("VAB", "Vermogensaanwasbelasting"), naam("Geen", "Zonder belasting")].filter((_, i) => i === 0 || st.has(["2029", "huidig", "vab", "geen"][i - 1])), [
+    { blok: "Inkomsten" },
+    [naam("Inleg", "Inleg (onbelast)"), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd)],
     ["Dividend", euro(u.dividend2029), euro(u.dividendHuidig), euro(u.dividendVab), euro(u.dividendGeen)],
-    [naam("Rente spaargeld", "Rente op spaargeld (belast)"), euro(u.renteTotaal2029), euro(u.renteTotaalHuidig), euro(u.renteTotaalVab), euro(u.renteTotaalGeen)],
-    [naam("Gerealiseerde winst", "Gerealiseerde winst door verkopen (belast)"), euro(u.winst2029), geen, geen, geen],
-    [naam("Geoogste winst", "Winst geoogst en herbelegd (tax gain harvesting)"), euro(u.geoogst), geen, geen, geen],
-    { blok: "Uitgaven en onttrekkingen" },
-    ["Totaal onttrokken", euro(u.onttrokken2029), euro(u.onttrokkenHuidig), euro(u.onttrokkenVab), euro(u.onttrokkenGeen)],
+    [naam("Rente", "Rente op spaargeld (belast)"), euro(u.renteTotaal2029), euro(u.renteTotaalHuidig), euro(u.renteTotaalVab), euro(u.renteTotaalGeen)],
+    [naam("Winst", "Gerealiseerde winst door verkopen (belast)"), euro(u.winst2029), geen, geen, geen],
+    [naam("Geoogst", "Winst geoogst en herbelegd (tax gain harvesting)"), euro(u.geoogst), geen, geen, geen],
+    { blok: "Uitgaven" },
+    [naam("Onttrokken", "Totaal onttrokken"), euro(u.onttrokken2029), euro(u.onttrokkenHuidig), euro(u.onttrokkenVab), euro(u.onttrokkenGeen)],
     [naam("↳ boven dividend", "Waarvan extra onttrokken (boven dividend)"), euro(u.extraOnttrokken), euro(u.extraOnttrokkenHuidig), euro(u.extraOnttrokkenVab), euro(u.extraOnttrokkenGeen)],
-    [naam("↳ direct herbelegd", "Waarvan direct herbelegd"), euro(u.opnieuwBelegd2029), euro(u.opnieuwBeleggdHuidig), euro(u.opnieuwBeleggdVab), euro(u.opnieuwBeleggdGeen)],
-    [naam("Dividend uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), euro(u.uitgekeerd2029), euro(u.uitgekeerdHuidig), euro(u.uitgekeerdVab), euro(u.uitgekeerdGeen)],
+    [naam("↳ herbelegd", "Waarvan direct herbelegd"), euro(u.opnieuwBelegd2029), euro(u.opnieuwBeleggdHuidig), euro(u.opnieuwBeleggdVab), euro(u.opnieuwBeleggdGeen)],
+    [naam("Uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), euro(u.uitgekeerd2029), euro(u.uitgekeerdHuidig), euro(u.uitgekeerdVab), euro(u.uitgekeerdGeen)],
     [naam("Fondskosten", "Fondskosten (uit het rendement, bij benadering)"), euro(u.fondskosten2029), euro(u.fondskostenHuidig), euro(u.fondskostenVab), euro(u.fondskostenGeen)],
-    [naam("Rente schulden", "Rente op schulden (uit de portefeuille)"), euro(u.schuldRente), euro(u.schuldRente), euro(u.schuldRente), euro(u.schuldRente)],
+    [naam("Schuldrente", "Rente op schulden (uit de portefeuille)"), euro(u.schuldRente), euro(u.schuldRente), euro(u.schuldRente), euro(u.schuldRente)],
     [naam("Brokerkosten", "Brokerkosten (uit de portefeuille)"), euro(u.kosten2029), euro(u.kostenHuidig), euro(u.kostenVab), euro(u.kostenGeen)],
-    [naam("Transactiekosten", "Transactiekosten (uit de portefeuille)"), euro(u.transactie2029), euro(u.transactieHuidig), euro(u.transactieVab), euro(u.transactieGeen)],
+    [naam("Transacties", "Transactiekosten (uit de portefeuille)"), euro(u.transactie2029), euro(u.transactieHuidig), euro(u.transactieVab), euro(u.transactieGeen)],
     { blok: "Belasting" },
-    [naam("Totaal belasting", "Totaal belasting (na heffingskorting)"), mv(nadruk(euro(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euro(u.belastingHuidig), mv(euro(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euro(u.belastingGeen)],
-    [naam("↳ heffingskorting", "Heffingskorting verrekend met box 3"), euro(u.kortingen2029), euro(u.kortingenHuidig), euro(u.kortingenVab), euro(u.kortingenGeen)],
+    [naam("Totaal", "Totaal belasting (na heffingskorting)"), mv(nadruk(euro(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euro(u.belastingHuidig), mv(euro(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euro(u.belastingGeen)],
+    [naam("↳ korting", "Heffingskorting verrekend met box 3"), euro(u.kortingen2029), euro(u.kortingenHuidig), euro(u.kortingenVab), euro(u.kortingenGeen)],
     { blok: "Eindvermogen" },
-    ["Bruto eindvermogen", mv(euro(u.eind2029), u.eind2029, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
-    [naam("Uitgestelde belasting", "Nog te betalen belasting bij alles verkopen"), euro(u.latent), "€ 0", "€ 0", "€ 0"],
-    ["Netto eindvermogen", mv(euro(u.eind2029 - u.latent), u.eind2029 - u.latent, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
+    [naam("Bruto", "Bruto eindvermogen"), mv(euro(u.eind2029), u.eind2029, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
+    [naam("Uitgesteld", "Nog te betalen belasting bij alles verkopen"), euro(u.latent), "€ 0", "€ 0", "€ 0"],
+    [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), mv(euro(u.eind2029 - u.latent), u.eind2029 - u.latent, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
   ].map(kies));
 }
 

@@ -15,16 +15,16 @@ function bewaar() {
 function tekenInleggen() {
   element("inleggen").innerHTML = inleggen.map((e, i) => `<div class="eenrij">
     <label>Jaar<input type="number" step="1" data-i="${i}" data-k="jaar" value="${veilig(e.jaar)}"></label>
-    <label>Bedrag (€)<input type="text" data-i="${i}" data-k="bedrag" value="${veilig(e.bedrag)}" placeholder="50000"></label>
-    <button type="button" data-weg="${i}">Verwijderen</button></div>`).join("");
+    <label><span class="lt">Bedrag (€)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.inleg}" aria-label="Uitleg bij bedrag">?</button></span><input type="text" data-i="${i}" data-k="bedrag" value="${veilig(e.bedrag)}" placeholder="50000"></label>
+    <button type="button" class="wegkruis" data-weg="${i}" title="Verwijderen" aria-label="Verwijderen">×</button></div>`).join("");
 }
 
 function tekenEenmalige() {
   const kaartje = (e, i) => `<div class="eenrij">
     <label>Jaar<input type="number" step="1" data-i="${i}" data-k="jaar" value="${veilig(e.jaar)}"></label>
-    <label><span class="lt">Bedrag (€) of percentage<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.bedrag}" aria-label="Uitleg bij bedrag of percentage">?</button></span><input type="text" data-i="${i}" data-k="bedrag" value="${veilig(e.bedrag)}" placeholder="50000 of 25%"></label>
+    <label><span class="lt">Bedrag (€ of %)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.bedrag}" aria-label="Uitleg bij bedrag of percentage">?</button></span><input type="text" data-i="${i}" data-k="bedrag" value="${veilig(e.bedrag)}" placeholder="50000"></label>
     <label><span class="lt">Herbeleggen (%)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.herbeleg}" aria-label="Uitleg bij herbeleggen">?</button></span><input type="number" min="0" max="100" step="any" data-i="${i}" data-k="herbeleg" value="${veilig(e.herbeleg ?? 0)}"></label>
-    <button type="button" data-weg="${i}">Verwijderen</button></div>`;
+    <button type="button" class="wegkruis" data-weg="${i}" title="Verwijderen" aria-label="Verwijderen">×</button></div>`;
   element("eenmalige").innerHTML = eenmaligen.map(kaartje).join("");
 }
 

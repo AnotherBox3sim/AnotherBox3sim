@@ -141,7 +141,10 @@ function maakTabblok(id, omschrijving, panelen, namen, sleutel) {
   blok.className = "groep";
   blok.id = id;
   blok.innerHTML = `<legend class="bloktabs" role="tablist" aria-label="${omschrijving}"></legend>`;
-  blok.append(...panelen);
+  const houder = document.createElement("div");
+  houder.className = "blokpanelen";
+  houder.append(...panelen);
+  blok.append(houder);
   const kiesPaneel = naam => {
     const open = namen.includes(naam) ? naam : namen[0];
     panelen.forEach((paneel, i) => { paneel.hidden = namen[i] !== open; });
