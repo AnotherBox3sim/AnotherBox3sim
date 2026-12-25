@@ -47,7 +47,7 @@ function toonTabs() {
     knop.onclick = () => kies(k === 0 ? Math.min(laatsteTabblad, tabbladen.length - 1) : tabbladen.length + k - 1);
   });
   // Tweede rij: de scenario's, alleen zichtbaar bij Scenario's.
-  // Bij Vergelijken blijven alleen de weergaveknoppen (simpel/uitgebreid) over; die bepalen ook de invoertabel daar.
+  // Bij Vergelijken staat hier de keuze van stelsels en tabbladen. De weergaveknoppen (simpel/uitgebreid) staan naast het hoofdmenu en gelden voor beide.
   element("scenariorij").hidden = actief > tabbladen.length;
   element("scenariorij").classList.toggle("alleenweergave", actief === tabbladen.length);
   element("weergaverij").hidden = actief > tabbladen.length;

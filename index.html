@@ -39,7 +39,18 @@
       <header class="kop">
         <h1>AnotherBox3sim - Simuleer de ontwikkeling van je vermogen</h1>
       </header>
-      <nav id="hoofdtabs"></nav>
+      <div class="menurij">
+        <nav id="hoofdtabs"></nav>
+        <div
+          class="weergaverij"
+          id="weergaverij"
+          role="group"
+          aria-label="Weergave"
+        >
+          <button type="button" data-weergave="eenvoudig">Simpel</button>
+          <button type="button" data-weergave="uitgebreid">Uitgebreid</button>
+        </div>
+      </div>
       <!-- Rij met scenario-tabbladen (+ nieuw tabblad met standaardwaarden, kopieer-icoon kopieert het huidige tabblad) -->
       <div class="tabrij" id="scenariorij">
         <button
@@ -72,15 +83,6 @@
         <nav id="tabs"></nav>
         <!-- Alleen bij Vergelijken: welke stelsels en tabbladen meedoen -->
         <div id="tabkeuze" role="group" aria-label="Stelsels en tabbladen in de vergelijking"></div>
-        <div
-          class="weergaverij"
-          id="weergaverij"
-          role="group"
-          aria-label="Weergave"
-        >
-          <button type="button" data-weergave="eenvoudig">Simpel</button>
-          <button type="button" data-weergave="uitgebreid">Uitgebreid</button>
-        </div>
       </div>
     </div>
 

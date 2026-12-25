@@ -360,10 +360,16 @@ code {
    Tabbladen
    ============================================================ */
 
-#hoofdtabs {
+/* Hoofdmenu met rechts de knoppen Simpel/Uitgebreid. */
+.menurij {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   border-bottom: 1px solid var(--lijn);
-  margin: 20px 0 12px;
-  flex: none;
+  margin: 20px 0 0;
+}
+#hoofdtabs {
+  min-width: 0;
 }
 #hoofdtabs button {
   font-size: 15px;
@@ -744,7 +750,7 @@ details.aannames li {
    Tabblad Vergelijken: stelselkeuze
    ============================================================ */
 
-/* De keuzes staan in de vaste balk, naast Simpel/Uitgebreid: één rij voor de stelsels, één voor de tabbladen. */
+/* De keuzes staan in de vaste balk onder het menu: één rij voor de stelsels, één voor de tabbladen. */
 #tabkeuze {
   display: none;
 }
@@ -1545,9 +1551,6 @@ body.eenvoudig #sim .w svg text {
   margin: -10px -20px 0;
   padding: 10px 20px 0;
 }
-.vastekop #hoofdtabs {
-  margin-bottom: 0;
-}
 /* Historische data en Rendementen: de blokken naast elkaar zijn even hoog. */
 #data,
 #rendementen {
@@ -1625,10 +1628,9 @@ body.eenvoudig #sim .w svg text {
   font-size: 22px;
 }
 
-/* Weergaveknoppen rechts in de balk met de scenario's. */
-#scenariorij .weergaverij {
-  margin: 0 0 0 auto;
-  align-self: center;
+/* Weergaveknoppen rechts naast het hoofdmenu. */
+.menurij .weergaverij {
+  margin: 0;
   flex: none;
 }
 .vastekop {
@@ -1779,7 +1781,7 @@ body.eenvoudig label[data-uitgebreid] {
   min-width: 58px;
 }
 
-/* Op het tabblad Vergelijken blijven in de balk alleen de weergaveknoppen over. */
+/* Op het tabblad Vergelijken staat in de balk alleen de keuze van stelsels en tabbladen. */
 #scenariorij.alleenweergave #plus,
 #scenariorij.alleenweergave #kopieer,
 #scenariorij.alleenweergave #tabs {
@@ -1865,7 +1867,18 @@ body:not(.eenvoudig) #vi thead th {
       <header class="kop">
         <h1>AnotherBox3sim - Simuleer de ontwikkeling van je vermogen</h1>
       </header>
-      <nav id="hoofdtabs"></nav>
+      <div class="menurij">
+        <nav id="hoofdtabs"></nav>
+        <div
+          class="weergaverij"
+          id="weergaverij"
+          role="group"
+          aria-label="Weergave"
+        >
+          <button type="button" data-weergave="eenvoudig">Simpel</button>
+          <button type="button" data-weergave="uitgebreid">Uitgebreid</button>
+        </div>
+      </div>
       <!-- Rij met scenario-tabbladen (+ nieuw tabblad met standaardwaarden, kopieer-icoon kopieert het huidige tabblad) -->
       <div class="tabrij" id="scenariorij">
         <button
@@ -1898,15 +1911,6 @@ body:not(.eenvoudig) #vi thead th {
         <nav id="tabs"></nav>
         <!-- Alleen bij Vergelijken: welke stelsels en tabbladen meedoen -->
         <div id="tabkeuze" role="group" aria-label="Stelsels en tabbladen in de vergelijking"></div>
-        <div
-          class="weergaverij"
-          id="weergaverij"
-          role="group"
-          aria-label="Weergave"
-        >
-          <button type="button" data-weergave="eenvoudig">Simpel</button>
-          <button type="button" data-weergave="uitgebreid">Uitgebreid</button>
-        </div>
       </div>
     </div>
 
@@ -4329,7 +4333,7 @@ function toonTabs() {
     knop.onclick = () => kies(k === 0 ? Math.min(laatsteTabblad, tabbladen.length - 1) : tabbladen.length + k - 1);
   });
   // Tweede rij: de scenario's, alleen zichtbaar bij Scenario's.
-  // Bij Vergelijken blijven alleen de weergaveknoppen (simpel/uitgebreid) over; die bepalen ook de invoertabel daar.
+  // Bij Vergelijken staat hier de keuze van stelsels en tabbladen. De weergaveknoppen (simpel/uitgebreid) staan naast het hoofdmenu en gelden voor beide.
   element("scenariorij").hidden = actief > tabbladen.length;
   element("scenariorij").classList.toggle("alleenweergave", actief === tabbladen.length);
   element("weergaverij").hidden = actief > tabbladen.length;

@@ -353,10 +353,16 @@ code {
    Tabbladen
    ============================================================ */
 
-#hoofdtabs {
+/* Hoofdmenu met rechts de knoppen Simpel/Uitgebreid. */
+.menurij {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   border-bottom: 1px solid var(--lijn);
-  margin: 20px 0 12px;
-  flex: none;
+  margin: 20px 0 0;
+}
+#hoofdtabs {
+  min-width: 0;
 }
 #hoofdtabs button {
   font-size: 15px;
@@ -737,7 +743,7 @@ details.aannames li {
    Tabblad Vergelijken: stelselkeuze
    ============================================================ */
 
-/* De keuzes staan in de vaste balk, naast Simpel/Uitgebreid: één rij voor de stelsels, één voor de tabbladen. */
+/* De keuzes staan in de vaste balk onder het menu: één rij voor de stelsels, één voor de tabbladen. */
 #tabkeuze {
   display: none;
 }
@@ -1538,9 +1544,6 @@ body.eenvoudig #sim .w svg text {
   margin: -10px -20px 0;
   padding: 10px 20px 0;
 }
-.vastekop #hoofdtabs {
-  margin-bottom: 0;
-}
 /* Historische data en Rendementen: de blokken naast elkaar zijn even hoog. */
 #data,
 #rendementen {
@@ -1618,10 +1621,9 @@ body.eenvoudig #sim .w svg text {
   font-size: 22px;
 }
 
-/* Weergaveknoppen rechts in de balk met de scenario's. */
-#scenariorij .weergaverij {
-  margin: 0 0 0 auto;
-  align-self: center;
+/* Weergaveknoppen rechts naast het hoofdmenu. */
+.menurij .weergaverij {
+  margin: 0;
   flex: none;
 }
 .vastekop {
@@ -1772,7 +1774,7 @@ body.eenvoudig label[data-uitgebreid] {
   min-width: 58px;
 }
 
-/* Op het tabblad Vergelijken blijven in de balk alleen de weergaveknoppen over. */
+/* Op het tabblad Vergelijken staat in de balk alleen de keuze van stelsels en tabbladen. */
 #scenariorij.alleenweergave #plus,
 #scenariorij.alleenweergave #kopieer,
 #scenariorij.alleenweergave #tabs {
