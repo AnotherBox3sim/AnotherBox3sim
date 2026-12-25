@@ -1,5 +1,7 @@
 # AnotherBox3sim - Simuleer de ontwikkeling van je vermogen
 
+**Versie 0.9**
+
 Een rekentool in de browser die laat zien hoe je vermogen zich ontwikkelt onder de Nederlandse box 3-belasting, en die de verschillende stelsels naast elkaar zet:
 
 - **2029-stelsel**: belasting over het werkelijke rendement, met uitgestelde (latente) belasting op nog niet gerealiseerde winst.
