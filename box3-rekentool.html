@@ -1064,7 +1064,6 @@ tr.anders td:first-child {
 #grafiek2 {
   padding: 10px 10px 4px;
 }
-#legenda,
 #legenda2 {
   display: flex;
   flex-wrap: wrap;
@@ -1072,15 +1071,10 @@ tr.anders td:first-child {
   margin-top: 10px;
   font-size: 14px;
 }
-#legenda span,
 #legenda2 span {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-}
-#legenda i {
-  width: 26px;
-  border-top: 3px solid;
 }
 svg text {
   fill: var(--zacht);
@@ -2082,19 +2076,36 @@ body.eenvoudig label[data-uitgebreid] {
   display: none;
 }
 
-/* Uitgebreide weergave: de kop van de tabel Invoer per tabblad blijft onder de vaste paginakop staan tijdens het scrollen. */
-body:not(.eenvoudig) .w:has(#vi) {
-  overflow: clip;
+/* Invoer bij Vergelijken: de tabel scrolt binnen zijn eigen vak. De namen van de scenario's en de omschrijvingen blijven daarbij staan. */
+.w:has(#vi) {
+  max-height: 70vh;
+  overflow: auto;
 }
-body:not(.eenvoudig) #vi {
+#vi {
   overflow: visible;
 }
-body:not(.eenvoudig) #vi thead th {
+#vi thead th {
   position: sticky;
-  top: var(--kophoogte, 140px);
+  top: 0;
   z-index: 5;
   background: var(--nieuw-zacht);
   box-shadow: 0 1px 0 var(--lijn);
+}
+#vi tr:not(.blok) > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--vlak);
+}
+#vi thead tr:not(.blok) > :first-child {
+  z-index: 6;
+  background: var(--nieuw-zacht);
+}
+#vi tbody tr:nth-child(even):not(.blok) > :first-child {
+  background: var(--zebra);
+}
+#vi tbody tr.anders:not(.blok) > :first-child {
+  background: #fff1c7;
 }
 
 /* Resultaten bij Vergelijken: de eerste kolom blijft staan terwijl je langs de tabbladen scrolt. */
@@ -2311,9 +2322,6 @@ body:not(.eenvoudig) #vi thead th {
   color: var(--nieuw);
   border-bottom-color: var(--nieuw);
 }
-#vitabs {
-  margin: 6px 0 12px;
-}
 /* De groepen zelf hebben binnen het blok geen eigen rand of titel. */
 #uitgebreideinvoer .blokpanelen > fieldset.groep {
   margin: 0;
@@ -2362,10 +2370,107 @@ body:not(.eenvoudig) #vi thead th {
     padding: 4px 0 8px;
   }
 }
-/* Invoertabel bij Vergelijken: lagere regels. */
-#vi td {
-  padding-top: 5px;
-  padding-bottom: 5px;
+
+/* Vergelijken: kleine letters en lage regels in de tabellen, net als bij Scenario's. */
+#verg table {
+  font-size: 13px;
+}
+#verg th,
+#verg td {
+  padding: 3px 9px;
+}
+#verg th {
+  font-size: 12px;
+}
+#verg tr.blok th {
+  font-size: 12.5px;
+}
+
+/* Vergelijken: de grafiek niet breder dan nodig, in het midden van het blok. */
+#grafiek {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+/* Invoer bij Vergelijken: tabbladen in de rand, met dezelfde afstand tot de blokken erboven en eronder als de andere blokken. */
+#vginvoer {
+  min-width: 0;
+  margin: 22px 0 0;
+  padding: 8px 18px 14px;
+}
+#vginvoer .w {
+  clear: both;
+  box-shadow: none;
+  border-radius: 10px;
+}
+#vi {
+  border-collapse: separate; /* de randen blijven staan bij de vaste kop en eerste kolom */
+  border-spacing: 0;
+}
+/* Weinig ruimte: de titels passen niet op één regel en staan dan binnen het blok in plaats van in de rand. */
+@media (max-width: 1200px) {
+  body:not(.eenvoudig) #vitabs {
+    float: left;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 0 8px;
+  }
+}
+@media (max-width: 640px) {
+  body.eenvoudig #vitabs {
+    float: left;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 0 8px;
+  }
+}
+/* De exportknop staat in de hoek rechtsonder naast de grafiek en maakt het blok niet hoger. Weinig ruimte: rechts onder de grafiek. */
+.grafiekrij > .exportrij {
+  text-align: right;
+}
+@media (min-width: 1200px) {
+  .grafiekrij {
+    position: relative;
+    container-type: inline-size;
+  }
+  .grafiekrij > #grafiek {
+    max-width: min(1240px, 100cqw - 175px); /* 175px: de knop en wat ruimte */
+    margin: 0;
+  }
+  .grafiekrij > .exportrij {
+    position: absolute;
+    right: 0;
+    bottom: 6px; /* gelijk met de jaartallen onder de grafiek */
+    margin: 0;
+  }
+}
+/* Weinig witruimte rond de grafiek en lage regels in de invoer, zodat de invoer op een full hd-scherm helemaal onder de grafiek past. */
+body #verg > .vouw:first-child {
+  margin-top: 27px; /* de knop in de rand blijft vrij van de vaste kop */
+  padding-top: 8px;
+  padding-bottom: 6px;
+}
+#verg > .vouw:first-child > summary {
+  margin-bottom: 0;
+}
+#verg > .vouw:first-child > summary + p {
+  margin: 0;
+  font-size: 13px;
+}
+#verg #grafiek {
+  padding: 2px 10px 0;
+}
+#verg #vginvoer {
+  margin-top: 14px;
+  padding: 4px 18px 10px;
+}
+#verg #vi td {
+  padding-top: 2px;
+  padding-bottom: 2px;
+  line-height: 1.3;
+}
+/* Weinig ruimte tussen de keuze van stelsels en scenario's en het eerste blok. */
+.vastekop:has(#scenariorij.alleenweergave) {
+  padding-bottom: 3px;
 }
 </style>
   </head>
@@ -2820,11 +2925,6 @@ body:not(.eenvoudig) #vi thead th {
 
     <!-- Tab Vergelijken -->
     <div id="verg" hidden>
-      <details class="vouw">
-        <summary><span class="rand">Invoer per scenario</span></summary>
-        <div id="vitabs" class="bloktabs" role="tablist" aria-label="Invoer per scenario"></div>
-        <div class="w"><table id="vi"></table></div>
-      </details>
       <details class="vouw" open>
         <summary>
           <span class="rand">Waardeontwikkeling</span>
@@ -2839,13 +2939,21 @@ body:not(.eenvoudig) #vi thead th {
         </summary>
         <p>
           Waarde per scenario op 31 december, voor de gekozen reeks rendementen.
-          Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel
+          Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel,
           gestippeld de VAB en streep-punt de situatie zonder belasting.
         </p>
-        <div id="grafiek" class="w"></div>
-        <div id="legenda"></div>
-        <p><button type="button" id="exportpng">Exporteer als PNG</button></p>
+        <div class="grafiekrij">
+          <div id="grafiek" class="w"></div>
+          <p class="exportrij">
+            <button type="button" id="exportpng">Exporteer als PNG</button>
+          </p>
+        </div>
       </details>
+      <!-- Invoer per scenario: de tabbladen staan in de rand, net als bij Scenario's -->
+      <fieldset class="groep" id="vginvoer">
+        <legend id="vitabs" class="bloktabs" role="tablist" aria-label="Invoer per scenario"></legend>
+        <div class="w"><table id="vi"></table></div>
+      </fieldset>
       <details class="vouw" open>
         <summary>
           <span class="rand">Resultaten</span>
@@ -2860,7 +2968,7 @@ body:not(.eenvoudig) #vi thead th {
         </summary>
         <div class="w"><table id="vt"></table></div>
         <p class="exportrij">
-          <button type="button" id="exportvtgif">Exporteer als GIF</button>
+          <button type="button" id="exportvt">Exporteer als PNG</button>
         </p>
         <h4 class="tabelkop" data-uitgebreid>
           Maximale onttrekking bij een gewenste slagingskans
@@ -3635,6 +3743,18 @@ const SIMPELE_GROEPEN = [
   ["Inleg en onttrekking", ["Km", "ks", "Wm", "wms", "iinf"]],
   ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
 ];
+// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de drie langste zijn gesplitst,
+// zodat elk tabblad onder de grafiek op het scherm past. Per groep: het kopje waar het tweede deel begint en de twee namen.
+const VERGELIJKSPLITSING = {
+  "Vermogen en inleg": ["#Inleg per maand (onbelast)", "Vermogen", "Inleg"],
+  "Onttrekking": ["#Dividend en spaargeld", "Onttrekking", "Dividend en spaargeld"],
+  "Kosten en belasting": ["#Belasting", "Kosten", "Belasting"],
+};
+const VERGELIJKGROEPEN = GROEPEN.flatMap(([titel, ids]) => {
+  if (!VERGELIJKSPLITSING[titel]) return [[titel, ids]];
+  const [kopje, eerste, tweede] = VERGELIJKSPLITSING[titel], plek = ids.indexOf(kopje);
+  return [[eerste, ids.slice(0, plek)], [tweede, ids.slice(plek)]];
+});
 const SIMPELE_NAMEN = { iinf: "Inleg per maand laten meestijgen met inflatie" }; // inleg per jaar bestaat niet in de simpele weergave
 const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"];
 const STELSELOPSLAG = "box3-stelsels";
@@ -5286,7 +5406,6 @@ function toonVergelijking() {
     element("vitabs").innerHTML = "";
     element("vt").innerHTML = `<tbody><tr><td>${GEEN_DATA}</td></tr></tbody>`;
     element("grafiek").innerHTML = "";
-    element("legenda").innerHTML = "";
     element("vgrafieken").innerHTML = "";
     return;
   }
@@ -5299,7 +5418,6 @@ function toonVergelijking() {
     element("vt").innerHTML = "<tbody><tr><td>Vink minstens één scenario aan om te vergelijken.</td></tr></tbody>";
     element("vgrafieken").innerHTML = "";
     element("grafiek").innerHTML = "";
-    element("legenda").innerHTML = "";
     return;
   }
   const resultaten = zichtbaar.map(({ tab, index }) => {
@@ -5310,7 +5428,7 @@ function toonVergelijking() {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   const eenvoudig = document.body.classList.contains("eenvoudig");
   const rijen = [
-    ...(eenvoudig ? SIMPELE_GROEPEN : GROEPEN).flatMap(([titel, alleIds]) => {
+    ...(eenvoudig ? SIMPELE_GROEPEN : VERGELIJKGROEPEN).flatMap(([titel, alleIds]) => {
       const ids = alleIds.filter(id => !id.startsWith("#") && vastRendementRelevant(id));
       // Uitgebreid: bij inleg en onttrekkingen staan dezelfde kopjes en korte namen als in het invoerformulier.
       const metKopjes = !eenvoudig && ids.some(id => id in KORTE_NAMEN);
@@ -5380,7 +5498,7 @@ function vergelijkRijen(rijen, zichtbaar, systemen) {
   const kopStelsels = zichtbaar.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
   const cellen = rij => rij.titel && rij.metStelsels ? `<tr class="blok"><th>${rij.titel}</th>${kopStelsels}</tr>` : rij.titel ? `<tr class="blok${rij.sub ? " sub" : ""}${rij.invoer ? " invoer" : ""}"><th colspan="${kolommen}">${rij.titel}</th></tr>`
     : rij.waarden ? `<tr class="${rij.anders ? "anders " : ""}invoer"><td>${rij.label}</td>${rij.waarden.map((w, k) => rij.veld
-      ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Dubbelklik om te wijzigen">${w === "" ? "0" : w}</td>`
+      ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Klik om te wijzigen">${w === "" ? "0" : w}</td>`
       : `<td colspan="${systemen.length}" class="scheid">${w}</td>`).join("")}</tr>`
     : `<tr><td>${rij.label}</td>${rij.paren.map(cellenVan => cellenVan.map((c, k) => `<td${k === 0 ? ' class="scheid"' : ""}>${c}</td>`).join("")).join("")}</tr>`;
   return rijen.map(cellen).join("");
@@ -5554,7 +5672,7 @@ function kortAf(tekst, px, maximum) {
 }
 
 let markeerTab = null; // Vergelijken: het aangeklikte tabblad (naam); alle lijnen van dat tabblad worden gemarkeerd
-function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek", legenda: "legenda" }, stelsels = gekozenStelsels) {
+function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek" }, stelsels = gekozenStelsels) {
   // Eén lijn per tabblad en stelsel: begint met het startvermogen, daarna de waarde na elk jaar.
   const lijnen = [];
   // Extra lijn bij het 2029-stelsel: van het één-na-laatste naar het laatste jaar, maar dan met het nettobedrag
@@ -5575,19 +5693,13 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
 
   // Bij Scenario's wordt de grafiek op de echte breedte getekend, zodat de cijfers groter blijven dan bij een verkleinde tekening.
   const opBreedte = ids.grafiek === "grafiek2";
-  // Bij Vergelijken staat het belastingstelsel achter de eindbedragen en de legenda onder de grafiek toont de tabbladnamen.
+  // Bij Vergelijken staan het belastingstelsel en de naam van het scenario naast de eindbedragen; er is geen legenda.
   const metNaam = ids.grafiek === "grafiek";
   const sl = o => (metNaam ? ` data-s="${veilig(o.tab)}"` : "");
   // De legenda komt eerst: de hoogte van de grafiek houdt rekening met het aantal regels ervan.
   legendaPerGrafiek[ids.grafiek] = [...lijnen, ...nettoLijnen].map(l => ({ naam: l.naam, kleur: l.kleur, streep: l.streep === undefined ? "9 4 2 4" : l.streep }));
   const lijnStijl = l => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${l.streep === undefined ? "9 4 2 4" : l.streep}"/></svg>${veilig(l.naam)}</span>`;
-  if (metNaam) { // legenda: één regel per tabblad, in de kleur van het tabblad; het stelsel staat achter de eindbedragen
-    const perTab = new Map();
-    lijnen.forEach(l => { if (!perTab.has(l.tab)) perTab.set(l.tab, l); });
-    element(ids.legenda).innerHTML = [...perTab.values()].map(l => lijnStijl({ ...l, naam: l.tab, streep: "" })).join("");
-  } else {
-    element(ids.legenda).innerHTML = [...lijnen, ...nettoLijnen].map(lijnStijl).join("");
-  }
+  if (ids.legenda) element(ids.legenda).innerHTML = [...lijnen, ...nettoLijnen].map(lijnStijl).join(""); // bij Vergelijken staan de namen naast de eindbedragen
 
   const naamTekst = l => (metNaam ? ` ${l.stelsel}` : "");
   // Bedragen naast de grafiek: ongeveer 13 pixels op het scherm (12 bij Scenario's), ook als de tekening wordt uitgerekt.
@@ -5600,15 +5712,15 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const KOPBEDRAG = opBreedte ? "Vermogen" : "Vermogen (betaalde belasting)", KOPTAB = opBreedte ? "Stelsel" : "Scenario";
   // Rechts van de bedragen staat nog een kolom. Vergelijken: de naam van het scenario (lange namen worden ingekort); Scenario's: het stelsel, afgekort.
   const KORT_STELSEL = { "2029-stelsel": "2029", "2029-stelsel netto": "2029 netto", "Huidig stelsel": "huidig", "VAB": "VAB", "Zonder belasting": "geen" };
-  const tabNaam = naam => kortAf(naam, bedragPx, 11 * bedragPx);
+  const tabNaam = naam => kortAf(naam, bedragPx, 17 * bedragPx);
   const kolomTekst = l => opBreedte ? KORT_STELSEL[l.stelsel] : tabNaam(l.tab);
   const bedragKolom = Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16;
   const tabKolom = Math.max(...[KOPTAB, ...[...lijnen, ...nettoLijnen].map(kolomTekst)].map(t => tekstBreedte(t, bedragPx))) + 6;
   const TUSSEN = krap ? 24 : 44; // ruimte tussen het laatste jaar en de eindbedragen
-  const links = krap ? 60 : 74, rechts = TUSSEN + bedragKolom + tabKolom, boven = 30, onder = opBreedte && document.body.classList.contains("eenvoudig") ? 30 : 44; // rechts: ruimte voor de eindbedragen
-  const stapLabel = (opBreedte ? 18 : 14) * bedragSchaal;
+  const links = krap ? 60 : 74, rechts = TUSSEN + bedragKolom + tabKolom, boven = metNaam ? 24 : 30, onder = metNaam ? 28 : opBreedte && document.body.classList.contains("eenvoudig") ? 30 : 44; // rechts: ruimte voor de eindbedragen
+  const stapLabel = 18 * bedragSchaal; // ruimte tussen de bedragen onder elkaar
   // Vergelijken is lager, maar groeit mee als er zoveel eindbedragen zijn dat ze anders niet onder elkaar passen.
-  const hoogteVergelijken = Math.max(290, boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
+  const hoogteVergelijken = Math.max(vergelijkHoogte(), boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
   const B = opBreedte ? Math.max(krap ? 340 : 480, element(ids.grafiek).clientWidth || 780) : 1000, H = opBreedte ? vulHoogte("grafiek2") || scenarioHoogte() : metNaam ? hoogteVergelijken : 400;
   // Tijdens het doorrekenen van de simulaties is het vak van de boxplot even hoog als straks de boxplot zelf (48 pixels: legenda en rand).
   if (opBreedte) element("mcgrafieken").style.setProperty("--rekenhoogte", `${Math.min(300, H - 26) + 48}px`);
@@ -5629,7 +5741,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
       `<text x="${links - 10}" y="${y(w) + asPx * 0.35}" text-anchor="end" style="font-size:${asPx}px">${kortBedrag(w)}</text>`;
   });
   const stapJaar = Math.max(1, Math.ceil(aantal / (opBreedte ? Math.max(3, Math.floor((B - links - rechts) / 52)) : 12)));
-  for (let i = 0; i <= aantal; i += stapJaar) svg += `<text x="${x(i)}" y="${H - onder + 20}" text-anchor="middle" style="font-size:${asPx}px">${jaarTekst(i)}</text>`;
+  for (let i = 0; i <= aantal; i += stapJaar) svg += `<text x="${x(i)}" y="${H - onder + (metNaam ? 17 : 20)}" text-anchor="middle" style="font-size:${asPx}px">${jaarTekst(i)}</text>`;
   svg += `<line id="gids" y1="${boven}" y2="${H - onder}" style="stroke:var(--zacht)" stroke-width="1" visibility="hidden"/>`;
   nettoLijnen.forEach(n => {
     svg += `<line${sl(n)} x1="${x(n.i - 1)}" y1="${y(n.van)}" x2="${x(n.i)}" y2="${y(n.naar)}" stroke="${n.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 4 2 4"/>` +
@@ -5703,6 +5815,15 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     };
     pas();
   }
+}
+
+// Vergelijken: hoogte van de tekening (die is 1000 eenheden breed), zo dat het langste tabblad met invoer eronder nog op het scherm past.
+const RUIMTE_INVOER = 358; // pixels: het invoerblok met 11 regels en de randen en marges tussen de grafiek en de onderkant van het scherm
+function vergelijkHoogte() {
+  const vak = element("grafiek"), breedte = vak.clientWidth - 20; // zonder de witruimte links en rechts
+  if (breedte <= 0 || window.innerWidth < 1200) return 290;
+  const boven = document.querySelector(".vastekop").offsetHeight + vak.getBoundingClientRect().top - element("verg").getBoundingClientRect().top;
+  return Math.max(230, Math.min(420, window.innerHeight - boven - RUIMTE_INVOER)) * 1000 / breedte;
 }
 
 // Uitgebreid, met de grafiek, de totalen en de boxplot naast elkaar: de tabel bepaalt de hoogte en de tekeningen vullen hun blok.
@@ -5896,93 +6017,6 @@ function exporteerJarenCompact(tabel, bestandsnaam) {
     weg.forEach(r => { r.style.display = ""; });
     if (puntjes) puntjes.remove();
   }
-}
-
-// ---------- GIF ----------
-// Een GIF heeft maximaal 256 kleuren: de populairste kleuren (op 5 bits per kleurkanaal) vormen het palet,
-// de overige pixels krijgen de dichtstbijzijnde paletkleur.
-function gifPalet(pixels, aantalPixels) {
-  const telling = new Map();
-  for (let p = 0; p < aantalPixels; p++) {
-    const o = p * 4, sleutel = ((pixels[o] >> 3) << 10) | ((pixels[o + 1] >> 3) << 5) | (pixels[o + 2] >> 3);
-    const v = telling.get(sleutel);
-    if (v) { v.n++; v.r += pixels[o]; v.g += pixels[o + 1]; v.b += pixels[o + 2]; } else telling.set(sleutel, { n: 1, r: pixels[o], g: pixels[o + 1], b: pixels[o + 2] });
-  }
-  const top = [...telling.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 256);
-  const palet = top.map(([, v]) => [Math.round(v.r / v.n), Math.round(v.g / v.n), Math.round(v.b / v.n)]);
-  while (palet.length < 256) palet.push([255, 255, 255]);
-  const naarIndex = new Map(); // kleurbak → paletindex
-  const dichtstbij = (r, g, b) => {
-    let beste = 0, afstand = Infinity;
-    for (let i = 0; i < palet.length; i++) {
-      const d = (palet[i][0] - r) ** 2 + (palet[i][1] - g) ** 2 + (palet[i][2] - b) ** 2;
-      if (d < afstand) { afstand = d; beste = i; }
-    }
-    return beste;
-  };
-  top.forEach(([sleutel], i) => naarIndex.set(sleutel, i));
-  const index = new Uint8Array(aantalPixels);
-  for (let p = 0; p < aantalPixels; p++) {
-    const o = p * 4, sleutel = ((pixels[o] >> 3) << 10) | ((pixels[o + 1] >> 3) << 5) | (pixels[o + 2] >> 3);
-    let i = naarIndex.get(sleutel);
-    if (i === undefined) { i = dichtstbij(pixels[o], pixels[o + 1], pixels[o + 2]); naarIndex.set(sleutel, i); }
-    index[p] = i;
-  }
-  return { palet, index };
-}
-
-// LZW-compressie zoals GIF die gebruikt (variabele codelengte, begint met een clear-code).
-function gifLzw(index, minBits) {
-  const clear = 1 << minBits, einde = clear + 1;
-  const uit = [];
-  let buffer = 0, bufferBits = 0, bits = minBits + 1, volgende = einde + 1, woordenboek = new Map();
-  const schrijf = code => {
-    buffer |= code << bufferBits; bufferBits += bits;
-    while (bufferBits >= 8) { uit.push(buffer & 255); buffer >>>= 8; bufferBits -= 8; }
-  };
-  schrijf(clear);
-  let voorvoegsel = index[0];
-  for (let i = 1; i < index.length; i++) {
-    const k = index[i], sleutel = (voorvoegsel << 8) | k, gevonden = woordenboek.get(sleutel);
-    if (gevonden !== undefined) { voorvoegsel = gevonden; continue; }
-    schrijf(voorvoegsel);
-    if (volgende < 4096) {
-      woordenboek.set(sleutel, volgende++);
-      if (volgende - 1 > (1 << bits) - 1 && bits < 12) bits++;
-    } else { schrijf(clear); woordenboek = new Map(); volgende = einde + 1; bits = minBits + 1; }
-    voorvoegsel = k;
-  }
-  schrijf(voorvoegsel);
-  schrijf(einde);
-  if (bufferBits > 0) uit.push(buffer & 255);
-  return uit;
-}
-
-function gifBytes(breedte, hoogte, pixels) {
-  const { palet, index } = gifPalet(pixels, breedte * hoogte);
-  const b = [];
-  const w16 = n => b.push(n & 255, (n >> 8) & 255);
-  "GIF89a".split("").forEach(ch => b.push(ch.charCodeAt(0)));
-  w16(breedte); w16(hoogte);
-  b.push(0xf7, 0, 0);
-  palet.forEach(k => b.push(k[0], k[1], k[2]));
-  b.push(0x2c); w16(0); w16(0); w16(breedte); w16(hoogte); b.push(0);
-  b.push(8);
-  const data = gifLzw(index, 8);
-  for (let i = 0; i < data.length; i += 255) {
-    const stuk = data.slice(i, i + 255);
-    b.push(stuk.length, ...stuk);
-  }
-  b.push(0, 0x3b);
-  return new Uint8Array(b);
-}
-
-function exporteerTabelGif(tabel, bestandsnaam) {
-  if (!tabel || !tabel.rows.length) return;
-  const canvas = tabelCanvas(tabel, 2);
-  const { width, height } = canvas;
-  const pixels = canvas.getContext("2d").getImageData(0, 0, width, height).data;
-  downloadBlob(new Blob([gifBytes(width, height, pixels)], { type: "image/gif" }), bestandsnaam);
 }
 
 // ---------- Reddit-tabel ----------
@@ -6447,12 +6481,28 @@ try {
   if (Array.isArray(bewaard) && bewaard.filter(s => STELSELS.some(([id]) => id === s)).length >= 1) gekozenStelsels = new Set(bewaard);
 } catch (e) { /* alle drie */ }
 
-// Dubbelklik op een getal in de invoertabel van Vergelijken om de invoer van dat tabblad te wijzigen.
+// Dubbelklik op een naam in de invoertabel van Vergelijken om het scenario te hernoemen.
 element("vi").ondblclick = gebeurtenis => {
   const naamCel = gebeurtenis.target.closest("th[data-naamtab]");
-  if (naamCel) return hernoemInVergelijking(naamCel);
+  if (naamCel) hernoemInVergelijking(naamCel);
+};
+
+// Klik op een waarde in de invoertabel van Vergelijken om de invoer van dat tabblad te wijzigen.
+// Bij mousedown, want na het bewaren van een andere open cel is de tabel al opnieuw getekend voordat er een klik komt.
+element("vi").onmousedown = gebeurtenis => {
   const cel = gebeurtenis.target.closest("td.wijzigbaar");
-  if (!cel || cel.querySelector("input")) return;
+  if (gebeurtenis.button !== 0 || !cel || cel.querySelector("input")) return;
+  gebeurtenis.preventDefault();
+  const { tab, veld } = cel.dataset;
+  if (sluitOpenCel) sluitOpenCel(true); // bewaart de cel die nog openstond
+  else element("vi").querySelector("input")?.blur(); // of de naam die werd gewijzigd
+  wijzigCel(tab, veld);
+};
+
+let sluitOpenCel = null; // sluit de cel die nu gewijzigd wordt (true = bewaren)
+function wijzigCel(tabNummer, veldId) {
+  const cel = element("vi").querySelector(`td[data-tab="${tabNummer}"][data-veld="${veldId}"]`);
+  if (!cel) return;
   const tab = tabbladen[+cel.dataset.tab], id = cel.dataset.veld;
   const [, , standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
   const huidig = tab.waarden[id] ?? standaard;
@@ -6475,15 +6525,28 @@ element("vi").ondblclick = gebeurtenis => {
   const stop = bewaren => {
     if (klaar) return;
     klaar = true;
+    sluitOpenCel = null;
     if (bewaren && soort === "jaar" && veld.value === "") opslaan(0);
     else if (bewaren && veld.value !== "") opslaan(soort === "tekst" ? veld.value : +veld.value);
     else toonVergelijking();
   };
-  veld.onkeydown = e => { if (e.key === "Enter") stop(true); if (e.key === "Escape") stop(false); };
+  sluitOpenCel = stop;
+  veld.onkeydown = e => {
+    if (e.key === "Enter") stop(true);
+    if (e.key === "Escape") stop(false);
+    if (e.key === "Tab") { // naar de volgende (of met Shift de vorige) waarde; ja/nee wordt overgeslagen
+      const cellen = [...element("vi").querySelectorAll("td.wijzigbaar")].filter(td => SIMVELDEN.find(v => v[0] === td.dataset.veld)[3] !== "checkbox");
+      const volgende = cellen[cellen.indexOf(cel) + (e.shiftKey ? -1 : 1)];
+      if (!volgende) return;
+      e.preventDefault();
+      stop(true);
+      wijzigCel(volgende.dataset.tab, volgende.dataset.veld);
+    }
+  };
   veld.onblur = () => stop(true);
   veld.focus();
   veld.select();
-};
+}
 
 // Elke groep bestaat uit subgroepen (kopjes beginnen met #); die staan naast elkaar als er ruimte is, de velden onder elkaar.
 element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
@@ -6628,7 +6691,10 @@ function zetWeergave(weergave, bewaren = true) {
 let hertekenen = 0;
 window.addEventListener("resize", () => {
   clearTimeout(hertekenen);
-  hertekenen = setTimeout(hertekenScenario, 200);
+  hertekenen = setTimeout(() => {
+    hertekenScenario();
+    if (!element("verg").hidden && element("grafiek").querySelector("svg")) tekenGrafiek();
+  }, 200);
 });
 document.querySelectorAll("#weergaverij button").forEach(knop => { knop.onclick = () => zetWeergave(knop.dataset.weergave); });
 {
@@ -6761,7 +6827,7 @@ element("exportpng").onclick = () => exporteerPng("grafiek", "waardeontwikkeling
 
 element("exportpng2").onclick = () => exporteerPng("grafiek2", "waardeontwikkeling-scenario.png");
 
-element("exportvtgif").onclick = () => exporteerTabelGif(element("vt"), "vergelijking.gif");
+element("exportvt").onclick = () => exporteerTabelPng(element("vt"), "vergelijking.png");
 
 document.addEventListener("click", gebeurtenis => {
   const knop = gebeurtenis.target.closest("[data-staafgroep]");

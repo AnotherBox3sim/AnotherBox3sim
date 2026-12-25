@@ -458,11 +458,6 @@
 
     <!-- Tab Vergelijken -->
     <div id="verg" hidden>
-      <details class="vouw">
-        <summary><span class="rand">Invoer per scenario</span></summary>
-        <div id="vitabs" class="bloktabs" role="tablist" aria-label="Invoer per scenario"></div>
-        <div class="w"><table id="vi"></table></div>
-      </details>
       <details class="vouw" open>
         <summary>
           <span class="rand">Waardeontwikkeling</span>
@@ -477,13 +472,21 @@
         </summary>
         <p>
           Waarde per scenario op 31 december, voor de gekozen reeks rendementen.
-          Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel
+          Doorgetrokken lijn is het 2029-stelsel, gestreept het huidige stelsel,
           gestippeld de VAB en streep-punt de situatie zonder belasting.
         </p>
-        <div id="grafiek" class="w"></div>
-        <div id="legenda"></div>
-        <p><button type="button" id="exportpng">Exporteer als PNG</button></p>
+        <div class="grafiekrij">
+          <div id="grafiek" class="w"></div>
+          <p class="exportrij">
+            <button type="button" id="exportpng">Exporteer als PNG</button>
+          </p>
+        </div>
       </details>
+      <!-- Invoer per scenario: de tabbladen staan in de rand, net als bij Scenario's -->
+      <fieldset class="groep" id="vginvoer">
+        <legend id="vitabs" class="bloktabs" role="tablist" aria-label="Invoer per scenario"></legend>
+        <div class="w"><table id="vi"></table></div>
+      </fieldset>
       <details class="vouw" open>
         <summary>
           <span class="rand">Resultaten</span>
@@ -498,7 +501,7 @@
         </summary>
         <div class="w"><table id="vt"></table></div>
         <p class="exportrij">
-          <button type="button" id="exportvtgif">Exporteer als GIF</button>
+          <button type="button" id="exportvt">Exporteer als PNG</button>
         </p>
         <h4 class="tabelkop" data-uitgebreid>
           Maximale onttrekking bij een gewenste slagingskans

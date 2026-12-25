@@ -265,6 +265,18 @@ const SIMPELE_GROEPEN = [
   ["Inleg en onttrekking", ["Km", "ks", "Wm", "wms", "iinf"]],
   ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
 ];
+// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de drie langste zijn gesplitst,
+// zodat elk tabblad onder de grafiek op het scherm past. Per groep: het kopje waar het tweede deel begint en de twee namen.
+const VERGELIJKSPLITSING = {
+  "Vermogen en inleg": ["#Inleg per maand (onbelast)", "Vermogen", "Inleg"],
+  "Onttrekking": ["#Dividend en spaargeld", "Onttrekking", "Dividend en spaargeld"],
+  "Kosten en belasting": ["#Belasting", "Kosten", "Belasting"],
+};
+const VERGELIJKGROEPEN = GROEPEN.flatMap(([titel, ids]) => {
+  if (!VERGELIJKSPLITSING[titel]) return [[titel, ids]];
+  const [kopje, eerste, tweede] = VERGELIJKSPLITSING[titel], plek = ids.indexOf(kopje);
+  return [[eerste, ids.slice(0, plek)], [tweede, ids.slice(plek)]];
+});
 const SIMPELE_NAMEN = { iinf: "Inleg per maand laten meestijgen met inflatie" }; // inleg per jaar bestaat niet in de simpele weergave
 const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"];
 const STELSELOPSLAG = "box3-stelsels";

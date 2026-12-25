@@ -52,7 +52,6 @@ function toonVergelijking() {
     element("vitabs").innerHTML = "";
     element("vt").innerHTML = `<tbody><tr><td>${GEEN_DATA}</td></tr></tbody>`;
     element("grafiek").innerHTML = "";
-    element("legenda").innerHTML = "";
     element("vgrafieken").innerHTML = "";
     return;
   }
@@ -65,7 +64,6 @@ function toonVergelijking() {
     element("vt").innerHTML = "<tbody><tr><td>Vink minstens één scenario aan om te vergelijken.</td></tr></tbody>";
     element("vgrafieken").innerHTML = "";
     element("grafiek").innerHTML = "";
-    element("legenda").innerHTML = "";
     return;
   }
   const resultaten = zichtbaar.map(({ tab, index }) => {
@@ -76,7 +74,7 @@ function toonVergelijking() {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   const eenvoudig = document.body.classList.contains("eenvoudig");
   const rijen = [
-    ...(eenvoudig ? SIMPELE_GROEPEN : GROEPEN).flatMap(([titel, alleIds]) => {
+    ...(eenvoudig ? SIMPELE_GROEPEN : VERGELIJKGROEPEN).flatMap(([titel, alleIds]) => {
       const ids = alleIds.filter(id => !id.startsWith("#") && vastRendementRelevant(id));
       // Uitgebreid: bij inleg en onttrekkingen staan dezelfde kopjes en korte namen als in het invoerformulier.
       const metKopjes = !eenvoudig && ids.some(id => id in KORTE_NAMEN);
@@ -146,7 +144,7 @@ function vergelijkRijen(rijen, zichtbaar, systemen) {
   const kopStelsels = zichtbaar.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
   const cellen = rij => rij.titel && rij.metStelsels ? `<tr class="blok"><th>${rij.titel}</th>${kopStelsels}</tr>` : rij.titel ? `<tr class="blok${rij.sub ? " sub" : ""}${rij.invoer ? " invoer" : ""}"><th colspan="${kolommen}">${rij.titel}</th></tr>`
     : rij.waarden ? `<tr class="${rij.anders ? "anders " : ""}invoer"><td>${rij.label}</td>${rij.waarden.map((w, k) => rij.veld
-      ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Dubbelklik om te wijzigen">${w === "" ? "0" : w}</td>`
+      ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Klik om te wijzigen">${w === "" ? "0" : w}</td>`
       : `<td colspan="${systemen.length}" class="scheid">${w}</td>`).join("")}</tr>`
     : `<tr><td>${rij.label}</td>${rij.paren.map(cellenVan => cellenVan.map((c, k) => `<td${k === 0 ? ' class="scheid"' : ""}>${c}</td>`).join("")).join("")}</tr>`;
   return rijen.map(cellen).join("");

@@ -32,12 +32,28 @@ try {
   if (Array.isArray(bewaard) && bewaard.filter(s => STELSELS.some(([id]) => id === s)).length >= 1) gekozenStelsels = new Set(bewaard);
 } catch (e) { /* alle drie */ }
 
-// Dubbelklik op een getal in de invoertabel van Vergelijken om de invoer van dat tabblad te wijzigen.
+// Dubbelklik op een naam in de invoertabel van Vergelijken om het scenario te hernoemen.
 element("vi").ondblclick = gebeurtenis => {
   const naamCel = gebeurtenis.target.closest("th[data-naamtab]");
-  if (naamCel) return hernoemInVergelijking(naamCel);
+  if (naamCel) hernoemInVergelijking(naamCel);
+};
+
+// Klik op een waarde in de invoertabel van Vergelijken om de invoer van dat tabblad te wijzigen.
+// Bij mousedown, want na het bewaren van een andere open cel is de tabel al opnieuw getekend voordat er een klik komt.
+element("vi").onmousedown = gebeurtenis => {
   const cel = gebeurtenis.target.closest("td.wijzigbaar");
-  if (!cel || cel.querySelector("input")) return;
+  if (gebeurtenis.button !== 0 || !cel || cel.querySelector("input")) return;
+  gebeurtenis.preventDefault();
+  const { tab, veld } = cel.dataset;
+  if (sluitOpenCel) sluitOpenCel(true); // bewaart de cel die nog openstond
+  else element("vi").querySelector("input")?.blur(); // of de naam die werd gewijzigd
+  wijzigCel(tab, veld);
+};
+
+let sluitOpenCel = null; // sluit de cel die nu gewijzigd wordt (true = bewaren)
+function wijzigCel(tabNummer, veldId) {
+  const cel = element("vi").querySelector(`td[data-tab="${tabNummer}"][data-veld="${veldId}"]`);
+  if (!cel) return;
   const tab = tabbladen[+cel.dataset.tab], id = cel.dataset.veld;
   const [, , standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
   const huidig = tab.waarden[id] ?? standaard;
@@ -60,15 +76,28 @@ element("vi").ondblclick = gebeurtenis => {
   const stop = bewaren => {
     if (klaar) return;
     klaar = true;
+    sluitOpenCel = null;
     if (bewaren && soort === "jaar" && veld.value === "") opslaan(0);
     else if (bewaren && veld.value !== "") opslaan(soort === "tekst" ? veld.value : +veld.value);
     else toonVergelijking();
   };
-  veld.onkeydown = e => { if (e.key === "Enter") stop(true); if (e.key === "Escape") stop(false); };
+  sluitOpenCel = stop;
+  veld.onkeydown = e => {
+    if (e.key === "Enter") stop(true);
+    if (e.key === "Escape") stop(false);
+    if (e.key === "Tab") { // naar de volgende (of met Shift de vorige) waarde; ja/nee wordt overgeslagen
+      const cellen = [...element("vi").querySelectorAll("td.wijzigbaar")].filter(td => SIMVELDEN.find(v => v[0] === td.dataset.veld)[3] !== "checkbox");
+      const volgende = cellen[cellen.indexOf(cel) + (e.shiftKey ? -1 : 1)];
+      if (!volgende) return;
+      e.preventDefault();
+      stop(true);
+      wijzigCel(volgende.dataset.tab, volgende.dataset.veld);
+    }
+  };
   veld.onblur = () => stop(true);
   veld.focus();
   veld.select();
-};
+}
 
 // Elke groep bestaat uit subgroepen (kopjes beginnen met #); die staan naast elkaar als er ruimte is, de velden onder elkaar.
 element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
@@ -213,7 +242,10 @@ function zetWeergave(weergave, bewaren = true) {
 let hertekenen = 0;
 window.addEventListener("resize", () => {
   clearTimeout(hertekenen);
-  hertekenen = setTimeout(hertekenScenario, 200);
+  hertekenen = setTimeout(() => {
+    hertekenScenario();
+    if (!element("verg").hidden && element("grafiek").querySelector("svg")) tekenGrafiek();
+  }, 200);
 });
 document.querySelectorAll("#weergaverij button").forEach(knop => { knop.onclick = () => zetWeergave(knop.dataset.weergave); });
 {
@@ -346,7 +378,7 @@ element("exportpng").onclick = () => exporteerPng("grafiek", "waardeontwikkeling
 
 element("exportpng2").onclick = () => exporteerPng("grafiek2", "waardeontwikkeling-scenario.png");
 
-element("exportvtgif").onclick = () => exporteerTabelGif(element("vt"), "vergelijking.gif");
+element("exportvt").onclick = () => exporteerTabelPng(element("vt"), "vergelijking.png");
 
 document.addEventListener("click", gebeurtenis => {
   const knop = gebeurtenis.target.closest("[data-staafgroep]");
