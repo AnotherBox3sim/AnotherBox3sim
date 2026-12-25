@@ -86,10 +86,10 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const bedragKolom = Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16;
   const tabKolom = Math.max(...[KOPTAB, ...[...lijnen, ...nettoLijnen].map(kolomTekst)].map(t => tekstBreedte(t, bedragPx))) + 6;
   const TUSSEN = krap ? 24 : 44; // ruimte tussen het laatste jaar en de eindbedragen
-  const links = krap ? 60 : 74, rechts = TUSSEN + bedragKolom + tabKolom, boven = 30, onder = opBreedte && document.body.classList.contains("eenvoudig") ? 30 : 44; // rechts: ruimte voor de eindbedragen
+  const links = krap ? 60 : 74, rechts = TUSSEN + bedragKolom + tabKolom, boven = metNaam ? 24 : 30, onder = metNaam ? 28 : opBreedte && document.body.classList.contains("eenvoudig") ? 30 : 44; // rechts: ruimte voor de eindbedragen
   const stapLabel = 18 * bedragSchaal; // ruimte tussen de bedragen onder elkaar
   // Vergelijken is lager, maar groeit mee als er zoveel eindbedragen zijn dat ze anders niet onder elkaar passen.
-  const hoogteVergelijken = Math.max(290, boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
+  const hoogteVergelijken = Math.max(vergelijkHoogte(), boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
   const B = opBreedte ? Math.max(krap ? 340 : 480, element(ids.grafiek).clientWidth || 780) : 1000, H = opBreedte ? vulHoogte("grafiek2") || scenarioHoogte() : metNaam ? hoogteVergelijken : 400;
   // Tijdens het doorrekenen van de simulaties is het vak van de boxplot even hoog als straks de boxplot zelf (48 pixels: legenda en rand).
   if (opBreedte) element("mcgrafieken").style.setProperty("--rekenhoogte", `${Math.min(300, H - 26) + 48}px`);
@@ -110,7 +110,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
       `<text x="${links - 10}" y="${y(w) + asPx * 0.35}" text-anchor="end" style="font-size:${asPx}px">${kortBedrag(w)}</text>`;
   });
   const stapJaar = Math.max(1, Math.ceil(aantal / (opBreedte ? Math.max(3, Math.floor((B - links - rechts) / 52)) : 12)));
-  for (let i = 0; i <= aantal; i += stapJaar) svg += `<text x="${x(i)}" y="${H - onder + 20}" text-anchor="middle" style="font-size:${asPx}px">${jaarTekst(i)}</text>`;
+  for (let i = 0; i <= aantal; i += stapJaar) svg += `<text x="${x(i)}" y="${H - onder + (metNaam ? 17 : 20)}" text-anchor="middle" style="font-size:${asPx}px">${jaarTekst(i)}</text>`;
   svg += `<line id="gids" y1="${boven}" y2="${H - onder}" style="stroke:var(--zacht)" stroke-width="1" visibility="hidden"/>`;
   nettoLijnen.forEach(n => {
     svg += `<line${sl(n)} x1="${x(n.i - 1)}" y1="${y(n.van)}" x2="${x(n.i)}" y2="${y(n.naar)}" stroke="${n.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 4 2 4"/>` +
@@ -184,6 +184,15 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     };
     pas();
   }
+}
+
+// Vergelijken: hoogte van de tekening (die is 1000 eenheden breed), zo dat het langste tabblad met invoer eronder nog op het scherm past.
+const RUIMTE_INVOER = 412; // pixels: het invoerblok met 12 regels en de randen en marges tussen de grafiek en de onderkant van het scherm
+function vergelijkHoogte() {
+  const vak = element("grafiek"), breedte = vak.clientWidth - 20; // zonder de witruimte links en rechts
+  if (breedte <= 0 || window.innerWidth < 1200) return 290;
+  const boven = document.querySelector(".vastekop").offsetHeight + vak.getBoundingClientRect().top - element("verg").getBoundingClientRect().top;
+  return Math.max(230, Math.min(420, window.innerHeight - boven - RUIMTE_INVOER)) * 1000 / breedte;
 }
 
 // Uitgebreid, met de grafiek, de totalen en de boxplot naast elkaar: de tabel bepaalt de hoogte en de tekeningen vullen hun blok.

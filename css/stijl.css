@@ -2407,3 +2407,45 @@ body.eenvoudig label[data-uitgebreid] {
     padding: 4px 0 8px;
   }
 }
+/* De exportknop staat rechts van de grafiek en maakt het blok niet hoger. Weinig ruimte: onder de grafiek. */
+@media (min-width: 1200px) {
+  .grafiekrij {
+    position: relative;
+    container-type: inline-size;
+  }
+  .grafiekrij > #grafiek {
+    max-width: min(1240px, 100cqw - 175px); /* 175px: de knop en wat ruimte */
+    margin: 0;
+  }
+  /* De onderkant van de knop staat gelijk met de onderste lijn van de grafiek: 28 van de 1000 eenheden breedte
+     boven de onderkant van de tekening (zie "onder" in js/grafiek.js). */
+  .grafiekrij > .exportrij {
+    position: absolute;
+    right: 0;
+    bottom: calc((min(1240px, 100cqw - 175px) - 20px) * 0.028);
+    margin: 0;
+  }
+}
+/* Weinig witruimte rond de grafiek en lage regels in de invoer, zodat de invoer op een full hd-scherm helemaal onder de grafiek past. */
+body #verg > .vouw:first-child {
+  margin-top: 30px; /* de knop in de rand blijft vrij van de vaste kop */
+  padding-top: 8px;
+  padding-bottom: 6px;
+}
+#verg > .vouw:first-child > summary {
+  margin-bottom: 0;
+}
+#verg > .vouw:first-child > summary + p {
+  margin: 0;
+  font-size: 13px;
+}
+#verg #grafiek {
+  padding: 2px 10px 0;
+}
+#verg #vginvoer {
+  margin-top: 14px;
+  padding: 4px 18px 10px;
+}
+#verg #vi td {
+  line-height: 1.3;
+}

@@ -242,7 +242,10 @@ function zetWeergave(weergave, bewaren = true) {
 let hertekenen = 0;
 window.addEventListener("resize", () => {
   clearTimeout(hertekenen);
-  hertekenen = setTimeout(hertekenScenario, 200);
+  hertekenen = setTimeout(() => {
+    hertekenScenario();
+    if (!element("verg").hidden && element("grafiek").querySelector("svg")) tekenGrafiek();
+  }, 200);
 });
 document.querySelectorAll("#weergaverij button").forEach(knop => { knop.onclick = () => zetWeergave(knop.dataset.weergave); });
 {
