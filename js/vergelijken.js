@@ -223,10 +223,15 @@ function tekenSpreidingVergelijking(alle) {
     ...(gekozenStelsels.has("huidig") ? [{ naam: "Huidig stelsel", kleur: STELSELKLEUR.huidig, waarden: s[b].waarden }] : []),
     ...(gekozenStelsels.has("vab") ? [{ naam: "VAB", kleur: STELSELKLEUR.vab, waarden: s[c].waarden }] : []),
     ...(gekozenStelsels.has("geen") ? [{ naam: "Zonder belasting", kleur: STELSELKLEUR.geen, waarden: s[d].waarden }] : [])];
-  element("vgrafieken").innerHTML =
-    staafGrafiek("Belasting over de hele periode", resultaten.map(x => ({ naam: x.naam, balken: balken(x.spreiding, 11, 1, 5, 12, true, 0, "2029 (zonder uitgestelde belasting)", "2029 incl. uitgestelde belasting") })), true, true) +
-    staafGrafiek("Eindvermogen", resultaten.map(x => ({ naam: x.naam, balken: balken(x.spreiding, 3, 4, 6, 13, true) })), true, true) +
-    staafGrafiek("Bruto en netto eindvermogen naast elkaar", brutoNettoGroepen(resultaten), true, true);
+  const diagrammen = [
+    ["Belasting over de hele periode", resultaten.map(x => ({ naam: x.naam, balken: balken(x.spreiding, 11, 1, 5, 12, true, 0, "2029 (zonder uitgestelde belasting)", "2029 incl. uitgestelde belasting") }))],
+    ["Eindvermogen", resultaten.map(x => ({ naam: x.naam, balken: balken(x.spreiding, 3, 4, 6, 13, true) }))],
+    ["Bruto en netto eindvermogen naast elkaar", brutoNettoGroepen(resultaten)],
+  ];
+  // Bij meer dan 10 staven worden alle diagrammen breder, zodat er minder naast elkaar staan.
+  const staven = Math.max(...diagrammen.map(([, groepen]) => groepen.reduce((som, g) => som + g.balken.length, 0)));
+  element("vgrafieken").style.setProperty("--diagrambreedte", `${Math.max(MAX_STAVEN, staven) * STAAFBREEDTE}px`);
+  element("vgrafieken").innerHTML = diagrammen.map(([titel, groepen]) => staafGrafiek(titel, groepen, true, true, undefined, 0, staven)).join("");
 }
 
 // Bruto = eindvermogen vóór uitgestelde belasting (alleen bij het 2029-stelsel verschilt dat van netto).

@@ -195,14 +195,17 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
 // Boxplot per stelsel: de streep in het vak is de mediaan (het getal erboven), het vak loopt van het 25e tot 75e percentiel, de lijnen van het 10e tot 90e.
 // waarden: [10e, mediaan, 90e, 25e, 75e percentiel]
 // groepen: [{ naam, balken: [{ naam, kleur, waarden: [laag, mediaan, hoog, q1, q3] }] }]
-function staafGrafiek(titel, groepen, metLegenda, altijdWaarde, legendaFilter = () => true, breedtePx = 0) {
+// Een diagram van gewone breedte heeft plaats voor 10 staven. Zijn het er meer, dan wordt de tekening naar verhouding breder
+// (staven: het aantal staven waarop de breedte wordt afgestemd) en scrolt hij als hij niet op het scherm past.
+const MAX_STAVEN = 10, STAAFBREEDTE = 38; // 10 staven van 38 pixels: de kleinste breedte van een diagram
+function staafGrafiek(titel, groepen, metLegenda, altijdWaarde, legendaFilter = () => true, breedtePx = 0, staven = 0) {
   const compact = breedtePx > 0; // simpele weergave: echte breedte en grotere cijfers
-  const B = compact ? Math.max(280, breedtePx) : 520, H = 300, links = compact ? 74 : 64, rechts = 12, boven = 26, onder = 44;
+  const B = compact ? Math.max(280, breedtePx) : 520 * Math.max(1, staven / MAX_STAVEN), H = 300, links = compact ? 74 : 64, rechts = 12, boven = 26, onder = 44;
   const schaal = mooieSchaal(0, Math.max(1, ...groepen.flatMap(g => g.balken.map(b => b.waarden[2]))));
   const y = w => H - onder - (w / schaal.max) * (H - boven - onder);
   const ruimte = compact ? 20 : 0; // smalle diagrammen: iets ruimte tussen de as en de eerste staaf, zodat labels de aslabels niet raken
   const breedteGroep = (B - links - rechts - ruimte) / groepen.length;
-  let svg = `<svg viewBox="0 0 ${B} ${H}" width="100%" role="img" aria-label="${veilig(titel)}" style="display:block">`;
+  let svg = `<svg viewBox="0 0 ${B} ${H}" width="100%" role="img" aria-label="${veilig(titel)}" style="display:block${staven > MAX_STAVEN ? `;min-width:${staven * STAAFBREEDTE}px` : ""}">`;
   schaal.ticks.forEach(w => {
     svg += `<line x1="${links}" x2="${B - rechts}" y1="${y(w)}" y2="${y(w)}" style="stroke:var(--lijn)"${w === 0 ? "" : ' stroke-dasharray="2 4"'}/>` +
       `<text x="${links - 8}" y="${y(w) + 4}" text-anchor="end">${kortBedrag(w)}</text>`;

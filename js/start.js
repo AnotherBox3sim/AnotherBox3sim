@@ -517,8 +517,8 @@ element("kopieer").onclick = () => {
 // Het plusje opent een nieuw tabblad met de standaardwaarden (alle velden vallen terug op hun standaard).
 element("plus").onclick = () => {
   let nummer = tabbladen.length + 1;
-  while (tabbladen.some(t => t.naam === `Werkblad ${nummer}`)) nummer++;
-  tabbladen.push({ naam: `Werkblad ${nummer}`, waarden: {}, inVergelijking: true, id: Math.max(-1, ...tabbladen.map(t => t.id ?? -1)) + 1 });
+  while (tabbladen.some(t => t.naam === `Scenario ${nummer}`)) nummer++;
+  tabbladen.push({ naam: `Scenario ${nummer}`, waarden: {}, inVergelijking: true, id: Math.max(-1, ...tabbladen.map(t => t.id ?? -1)) + 1 });
   bewaar();
   kies(tabbladen.length - 1);
 };
