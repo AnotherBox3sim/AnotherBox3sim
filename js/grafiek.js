@@ -27,6 +27,19 @@ function verandering(nu, eerder) {
   return `<b class="${procentueel >= 0 ? "pos" : "neg"}">${tekst}</b>`;
 }
 
+// Breedte van een tekst in de tekening, en een tekst inkorten met "…" tot een maximale breedte.
+const meetDoek = document.createElement("canvas").getContext("2d");
+function tekstBreedte(tekst, px) {
+  meetDoek.font = `600 ${px}px ${getComputedStyle(document.body).fontFamily}`;
+  return meetDoek.measureText(tekst).width;
+}
+function kortAf(tekst, px, maximum) {
+  if (tekstBreedte(tekst, px) <= maximum) return tekst;
+  const tekens = [...tekst];
+  while (tekens.length > 1 && tekstBreedte(tekens.join("").trimEnd() + "…", px) > maximum) tekens.pop();
+  return tekens.join("").trimEnd() + "…";
+}
+
 let markeerTab = null; // Vergelijken: het aangeklikte tabblad (naam); alle lijnen van dat tabblad worden gemarkeerd
 function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek", legenda: "legenda" }, stelsels = gekozenStelsels) {
   // Eén lijn per tabblad en stelsel: begint met het startvermogen, daarna de waarde na elk jaar.
@@ -66,8 +79,17 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   // Bedragen naast de grafiek: ongeveer 13 pixels op het scherm (12 in de simpele weergave), ook als de tekening wordt uitgerekt.
   const getekend = element(ids.grafiek).clientWidth;
   const bedragPx = eenvoudig ? 12 : Math.max(9, Math.min(12, getekend ? 13000 / getekend : 12)), bedragSchaal = bedragPx / (eenvoudig ? 13 : 12);
-  const naamRuimte = metNaam ? Math.max(0, ...[...lijnen, ...nettoLijnen].map(l => naamTekst(l).length)) * 7 * bedragSchaal + 10 : 0;
-  const B = eenvoudig ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = eenvoudig ? 380 : 400, links = 74, rechts = (eenvoudig ? 228 : 200) * bedragSchaal + 12 + naamRuimte, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
+  const labelTekst = (l, bedrag) => `${euro(bedrag)} (${euro(l.belasting)})${naamTekst(l)}`;
+  const KOPBEDRAG = "Vermogen (betaalde belasting)", KOPTAB = "Tabblad";
+  // Vergelijken: rechts van de bedragen staat een kolom met de tabbladnaam; lange namen worden ingekort.
+  const tabNaam = naam => kortAf(naam, bedragPx, 11 * bedragPx);
+  const bedragKolom = metNaam ? Math.max(...[KOPBEDRAG, ...lijnen.map(l => labelTekst(l, l.punten[l.punten.length - 1])), ...nettoLijnen.map(n => labelTekst(n, n.naar))].map(t => tekstBreedte(t, bedragPx))) + 16 : 0;
+  const tabKolom = metNaam ? Math.max(...[KOPTAB, ...lijnen.map(l => tabNaam(l.tab))].map(t => tekstBreedte(t, bedragPx))) + 6 : 0;
+  const links = 74, rechts = metNaam ? 14 + bedragKolom + tabKolom : (eenvoudig ? 228 : 200) * bedragSchaal + 12, boven = 30, onder = 44; // rechts: ruimte voor de eindbedragen
+  const stapLabel = (eenvoudig ? 18 : 14) * bedragSchaal;
+  // Vergelijken is lager, maar groeit mee als er zoveel eindbedragen zijn dat ze anders niet onder elkaar passen.
+  const hoogteVergelijken = Math.max(290, boven + onder + (lijnen.length + nettoLijnen.length) * stapLabel);
+  const B = eenvoudig ? Math.max(480, element(ids.grafiek).clientWidth || 780) : 1000, H = eenvoudig ? 380 : metNaam ? hoogteVergelijken : 400;
   const aantal = Math.max(...lijnen.map(l => l.punten.length - 1));
   const alle = [...lijnen.flatMap(l => l.punten), ...nettoLijnen.map(n => n.naar)];
   const laagste = Math.min(...alle), hoogste = Math.max(...alle);
@@ -102,21 +124,27 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   // Ze staan altijd in één kolom, ook als een tabblad een kortere looptijd heeft; een dunne stippellijn wijst dan naar het eindpunt.
   const xTekst = x(aantal) + 14;
   const eindpunten = [
-    ...lijnen.map(l => ({ s: l.tab, kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: `${euro(l.punten[l.punten.length - 1])} (${euro(l.belasting)})${naamTekst(l)}`, xEind: x(l.punten.length - 1) })),
-    ...nettoLijnen.map(n => ({ s: n.tab, kleur: n.kleur, y: y(n.naar), tekst: `${euro(n.naar)} (${euro(n.belasting)})${naamTekst(n)}`, xEind: x(n.i) })),
+    ...lijnen.map(l => ({ s: l.tab, kleur: l.kleur, y: y(l.punten[l.punten.length - 1]), tekst: labelTekst(l, l.punten[l.punten.length - 1]), xEind: x(l.punten.length - 1) })),
+    ...nettoLijnen.map(n => ({ s: n.tab, kleur: n.kleur, y: y(n.naar), tekst: labelTekst(n, n.naar), xEind: x(n.i) })),
   ].sort((a, b) => a.y - b.y);
-  const stapLabel = (eenvoudig ? 18 : 14) * bedragSchaal, onderkant = H - onder + 4;
+  const onderkant = H - onder + 4;
   eindpunten.forEach((e, i) => { e.ly = i && e.y < eindpunten[i - 1].ly + stapLabel ? eindpunten[i - 1].ly + stapLabel : e.y; });
   for (let i = eindpunten.length - 1; i >= 0; i--) { // tegen de onderkant: terugschuiven
     const grens = i === eindpunten.length - 1 ? onderkant : eindpunten[i + 1].ly - stapLabel;
     if (eindpunten[i].ly > grens) eindpunten[i].ly = grens;
   }
-  svg += `<text x="${xTekst}" y="${boven - 12}" style="font-size:${bedragPx}px" font-weight="600">Vermogen (betaalde belasting)</text>`;
+  svg += `<text x="${xTekst}" y="${boven - 12}" style="font-size:${bedragPx}px" font-weight="600">${KOPBEDRAG}</text>`;
+  const xTab = xTekst + bedragKolom, metTabnaam = new Set(); // de tabbladnaam staat alleen bij het bovenste bedrag van elk tabblad
+  if (metNaam) svg += `<text x="${xTab}" y="${boven - 12}" style="font-size:${bedragPx}px" font-weight="600">${KOPTAB}</text>`;
   eindpunten.forEach(e => {
     const es = metNaam ? ` data-s="${veilig(e.s)}"` : "";
     const korter = e.xEind < x(aantal) - 1;
     svg += (korter || Math.abs(e.ly - e.y) > 1 ? `<line${es} x1="${e.xEind + 6}" y1="${e.y}" x2="${xTekst - 2}" y2="${e.ly}" stroke="${e.kleur}" stroke-width="1"${korter ? ' stroke-dasharray="1 4" stroke-opacity=".7"' : ""}/>` : "") +
       `<text${es} x="${xTekst}" y="${e.ly + 4}" style="fill:${e.kleur};font-size:${bedragPx}px;font-weight:600${metNaam ? ";cursor:pointer" : ""}">${e.tekst}</text>`;
+    if (metNaam && !metTabnaam.has(e.s)) {
+      metTabnaam.add(e.s);
+      svg += `<text${es} x="${xTab}" y="${e.ly + 4}" style="fill:${e.kleur};font-size:${bedragPx}px;font-weight:600;cursor:pointer"><title>${veilig(e.s)}</title>${veilig(tabNaam(e.s))}</text>`;
+    }
   });
   element(ids.grafiek).innerHTML = svg + `</svg><div class="tip" hidden></div>`;
 
