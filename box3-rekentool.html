@@ -3658,6 +3658,12 @@ const SIMPELE_GROEPEN = [
   ["Inleg en onttrekking", ["Km", "ks", "Wm", "wms", "iinf"]],
   ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
 ];
+// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar vermogen en inleg zijn twee tabbladen.
+const VERGELIJKGROEPEN = GROEPEN.flatMap(([titel, ids]) => {
+  if (titel !== "Vermogen en inleg") return [[titel, ids]];
+  const inleg = ids.indexOf("#Inleg per maand (onbelast)");
+  return [["Vermogen", ids.slice(0, inleg)], ["Inleg", ids.slice(inleg)]];
+});
 const SIMPELE_NAMEN = { iinf: "Inleg per maand laten meestijgen met inflatie" }; // inleg per jaar bestaat niet in de simpele weergave
 const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"];
 const STELSELOPSLAG = "box3-stelsels";
@@ -5331,7 +5337,7 @@ function toonVergelijking() {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   const eenvoudig = document.body.classList.contains("eenvoudig");
   const rijen = [
-    ...(eenvoudig ? SIMPELE_GROEPEN : GROEPEN).flatMap(([titel, alleIds]) => {
+    ...(eenvoudig ? SIMPELE_GROEPEN : VERGELIJKGROEPEN).flatMap(([titel, alleIds]) => {
       const ids = alleIds.filter(id => !id.startsWith("#") && vastRendementRelevant(id));
       // Uitgebreid: bij inleg en onttrekkingen staan dezelfde kopjes en korte namen als in het invoerformulier.
       const metKopjes = !eenvoudig && ids.some(id => id in KORTE_NAMEN);

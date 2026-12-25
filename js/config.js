@@ -265,6 +265,12 @@ const SIMPELE_GROEPEN = [
   ["Inleg en onttrekking", ["Km", "ks", "Wm", "wms", "iinf"]],
   ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
 ];
+// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar vermogen en inleg zijn twee tabbladen.
+const VERGELIJKGROEPEN = GROEPEN.flatMap(([titel, ids]) => {
+  if (titel !== "Vermogen en inleg") return [[titel, ids]];
+  const inleg = ids.indexOf("#Inleg per maand (onbelast)");
+  return [["Vermogen", ids.slice(0, inleg)], ["Inleg", ids.slice(inleg)]];
+});
 const SIMPELE_NAMEN = { iinf: "Inleg per maand laten meestijgen met inflatie" }; // inleg per jaar bestaat niet in de simpele weergave
 const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"];
 const STELSELOPSLAG = "box3-stelsels";

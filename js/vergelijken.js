@@ -74,7 +74,7 @@ function toonVergelijking() {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   const eenvoudig = document.body.classList.contains("eenvoudig");
   const rijen = [
-    ...(eenvoudig ? SIMPELE_GROEPEN : GROEPEN).flatMap(([titel, alleIds]) => {
+    ...(eenvoudig ? SIMPELE_GROEPEN : VERGELIJKGROEPEN).flatMap(([titel, alleIds]) => {
       const ids = alleIds.filter(id => !id.startsWith("#") && vastRendementRelevant(id));
       // Uitgebreid: bij inleg en onttrekkingen staan dezelfde kopjes en korte namen als in het invoerformulier.
       const metKopjes = !eenvoudig && ids.some(id => id in KORTE_NAMEN);
