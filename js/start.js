@@ -378,7 +378,7 @@ element("exportpng").onclick = () => exporteerPng("grafiek", "waardeontwikkeling
 
 element("exportpng2").onclick = () => exporteerPng("grafiek2", "waardeontwikkeling-scenario.png");
 
-element("exportvtgif").onclick = () => exporteerTabelGif(element("vt"), "vergelijking.gif");
+element("exportvt").onclick = () => exporteerTabelPng(element("vt"), "vergelijking.png");
 
 document.addEventListener("click", gebeurtenis => {
   const knop = gebeurtenis.target.closest("[data-staafgroep]");

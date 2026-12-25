@@ -2407,7 +2407,10 @@ body.eenvoudig label[data-uitgebreid] {
     padding: 4px 0 8px;
   }
 }
-/* De exportknop staat rechts van de grafiek en maakt het blok niet hoger. Weinig ruimte: onder de grafiek. */
+/* De exportknop staat in de hoek rechtsonder naast de grafiek en maakt het blok niet hoger. Weinig ruimte: rechts onder de grafiek. */
+.grafiekrij > .exportrij {
+  text-align: right;
+}
 @media (min-width: 1200px) {
   .grafiekrij {
     position: relative;
@@ -2417,12 +2420,10 @@ body.eenvoudig label[data-uitgebreid] {
     max-width: min(1240px, 100cqw - 175px); /* 175px: de knop en wat ruimte */
     margin: 0;
   }
-  /* De onderkant van de knop staat gelijk met de onderste lijn van de grafiek: 28 van de 1000 eenheden breedte
-     boven de onderkant van de tekening (zie "onder" in js/grafiek.js). */
   .grafiekrij > .exportrij {
     position: absolute;
     right: 0;
-    bottom: calc((min(1240px, 100cqw - 175px) - 20px) * 0.028);
+    bottom: 6px; /* gelijk met de jaartallen onder de grafiek */
     margin: 0;
   }
 }
