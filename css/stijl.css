@@ -35,7 +35,7 @@ html {
 body {
   margin: 0 auto;
   max-width: 1560px;
-  padding: 28px 20px 16px;
+  padding: 10px 20px 16px; /* boven: evenveel als in de vaste kop, zodat de titel bij het scrollen niet verschuift */
   background: var(--bg);
   color: var(--tekst);
   font:
@@ -1067,7 +1067,7 @@ pre {
 
 @media (max-width: 700px) {
   body {
-    padding: 18px 12px 12px;
+    padding: 10px 12px 12px;
   }
   h1 {
     font-size: 24px;
@@ -1684,24 +1684,6 @@ body.eenvoudig #sim .w svg text,
 #rendementen > fieldset {
   margin-bottom: 16px;
 }
-/* Invoerblokken kunnen worden ingeklapt door op de titel te klikken. */
-#in > #eenvoudig legend {
-  cursor: pointer;
-  user-select: none;
-}
-#in > #eenvoudig legend::before {
-  content: "▾ ";
-}
-#in > #eenvoudig.dicht legend::before {
-  content: "▸ ";
-}
-#in > #eenvoudig.dicht > :not(legend) {
-  display: none;
-}
-#in > #eenvoudig.dicht {
-  padding-bottom: 4px;
-}
-
 /* De rij met scenario-tabbladen staat in de vaste kop en blijft dus ook bij het scrollen zichtbaar. */
 .vastekop .tabrij {
   margin: 8px 0 10px;
@@ -1956,7 +1938,8 @@ body:not(.eenvoudig) #vi thead th {
 /* Compacte invoer bij Scenario's en Belastingtarieven: iets kleinere velden, zodat de regels dichter op elkaar staan. */
 #in > fieldset.groep {
   margin-bottom: 12px;
-  padding-bottom: 12px;
+  padding-top: 2px;
+  padding-bottom: 8px;
 }
 #in fieldset.groep.naast,
 #tarief fieldset.groep.naast {
@@ -1972,7 +1955,7 @@ body:not(.eenvoudig) #vi thead th {
   padding: 4px 9px;
 }
 #in .subgroepen {
-  row-gap: 8px;
+  row-gap: 4px;
 }
 #in .sub h4 {
   margin: 8px 0 6px;

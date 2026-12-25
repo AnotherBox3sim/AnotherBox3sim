@@ -42,7 +42,7 @@ html {
 body {
   margin: 0 auto;
   max-width: 1560px;
-  padding: 28px 20px 16px;
+  padding: 10px 20px 16px; /* boven: evenveel als in de vaste kop, zodat de titel bij het scrollen niet verschuift */
   background: var(--bg);
   color: var(--tekst);
   font:
@@ -1074,7 +1074,7 @@ pre {
 
 @media (max-width: 700px) {
   body {
-    padding: 18px 12px 12px;
+    padding: 10px 12px 12px;
   }
   h1 {
     font-size: 24px;
@@ -1691,24 +1691,6 @@ body.eenvoudig #sim .w svg text,
 #rendementen > fieldset {
   margin-bottom: 16px;
 }
-/* Invoerblokken kunnen worden ingeklapt door op de titel te klikken. */
-#in > #eenvoudig legend {
-  cursor: pointer;
-  user-select: none;
-}
-#in > #eenvoudig legend::before {
-  content: "▾ ";
-}
-#in > #eenvoudig.dicht legend::before {
-  content: "▸ ";
-}
-#in > #eenvoudig.dicht > :not(legend) {
-  display: none;
-}
-#in > #eenvoudig.dicht {
-  padding-bottom: 4px;
-}
-
 /* De rij met scenario-tabbladen staat in de vaste kop en blijft dus ook bij het scrollen zichtbaar. */
 .vastekop .tabrij {
   margin: 8px 0 10px;
@@ -1963,7 +1945,8 @@ body:not(.eenvoudig) #vi thead th {
 /* Compacte invoer bij Scenario's en Belastingtarieven: iets kleinere velden, zodat de regels dichter op elkaar staan. */
 #in > fieldset.groep {
   margin-bottom: 12px;
-  padding-bottom: 12px;
+  padding-top: 2px;
+  padding-bottom: 8px;
 }
 #in fieldset.groep.naast,
 #tarief fieldset.groep.naast {
@@ -1979,7 +1962,7 @@ body:not(.eenvoudig) #vi thead th {
   padding: 4px 9px;
 }
 #in .subgroepen {
-  row-gap: 8px;
+  row-gap: 4px;
 }
 #in .sub h4 {
   margin: 8px 0 6px;
@@ -5334,11 +5317,11 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
 }
 
 // Hoogte van de grafiek bij Scenario's. In de simpele weergave volgt die de hoogte van het venster, zodat de hele pagina,
-// met de disclaimer, op een full hd-scherm past (787 pixels: alles boven en onder de grafiek; een langere legenda komt daar nog bij). Staan de blokken onder elkaar, dan heeft dat geen zin.
+// met de disclaimer, op een full hd-scherm past (755 pixels: alles boven en onder de grafiek; een langere legenda komt daar nog bij). Staan de blokken onder elkaar, dan heeft dat geen zin.
 function scenarioHoogte() {
   if (!document.body.classList.contains("eenvoudig") || window.innerWidth <= 900) return 380;
   const extraLegenda = Math.max(0, element("legenda2").offsetHeight - 26);
-  return Math.max(200, Math.min(366, window.innerHeight - 787 - extraLegenda));
+  return Math.max(200, Math.min(366, window.innerHeight - 755 - extraLegenda));
 }
 
 // Boxplot per stelsel: de streep in het vak is de mediaan (het getal erboven), het vak loopt van het 25e tot 75e percentiel, de lijnen van het 10e tot 90e.
@@ -6087,28 +6070,6 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
 
 // Eenvoudige weergave: de gekozen subblokken verhuizen naar één blok; bij de uitgebreide weergave gaan ze terug op hun plek.
 element("in").insertAdjacentHTML("afterbegin", `<fieldset class="groep naast" id="eenvoudig" hidden><legend>Invoer</legend><div class="subgroepen" style="--kolommen:1fr 1fr 1fr"></div></fieldset>`);
-// Het invoerblok van de simpele weergave kan worden ingeklapt door op de titel te klikken; de keuze wordt bewaard.
-const DICHTOPSLAG = "box3-invoerblokken-dicht";
-let dichteBlokken = [];
-try { dichteBlokken = JSON.parse(localStorage.getItem(DICHTOPSLAG)) || []; } catch (e) { /* alles open */ }
-document.querySelectorAll("#eenvoudig").forEach(blok => {
-  const kop = blok.querySelector("legend");
-  kop.tabIndex = 0;
-  kop.setAttribute("role", "button");
-  const zet = dicht => {
-    blok.classList.toggle("dicht", dicht);
-    kop.setAttribute("aria-expanded", String(!dicht));
-  };
-  zet(dichteBlokken.includes(kop.textContent));
-  const wissel = () => {
-    zet(!blok.classList.contains("dicht"));
-    dichteBlokken = dichteBlokken.filter(t => t !== kop.textContent);
-    if (blok.classList.contains("dicht")) dichteBlokken.push(kop.textContent);
-    try { localStorage.setItem(DICHTOPSLAG, JSON.stringify(dichteBlokken)); } catch (e) { /* alleen in geheugen */ }
-  };
-  kop.onclick = wissel;
-  kop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wissel(); } };
-});
 const subPlaatsen = new Map();
 // Deze invoervelden verschijnen niet in de simpele weergave.
 ["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "we", "wme", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });

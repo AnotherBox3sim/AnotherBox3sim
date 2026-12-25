@@ -97,28 +97,6 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
 
 // Eenvoudige weergave: de gekozen subblokken verhuizen naar één blok; bij de uitgebreide weergave gaan ze terug op hun plek.
 element("in").insertAdjacentHTML("afterbegin", `<fieldset class="groep naast" id="eenvoudig" hidden><legend>Invoer</legend><div class="subgroepen" style="--kolommen:1fr 1fr 1fr"></div></fieldset>`);
-// Het invoerblok van de simpele weergave kan worden ingeklapt door op de titel te klikken; de keuze wordt bewaard.
-const DICHTOPSLAG = "box3-invoerblokken-dicht";
-let dichteBlokken = [];
-try { dichteBlokken = JSON.parse(localStorage.getItem(DICHTOPSLAG)) || []; } catch (e) { /* alles open */ }
-document.querySelectorAll("#eenvoudig").forEach(blok => {
-  const kop = blok.querySelector("legend");
-  kop.tabIndex = 0;
-  kop.setAttribute("role", "button");
-  const zet = dicht => {
-    blok.classList.toggle("dicht", dicht);
-    kop.setAttribute("aria-expanded", String(!dicht));
-  };
-  zet(dichteBlokken.includes(kop.textContent));
-  const wissel = () => {
-    zet(!blok.classList.contains("dicht"));
-    dichteBlokken = dichteBlokken.filter(t => t !== kop.textContent);
-    if (blok.classList.contains("dicht")) dichteBlokken.push(kop.textContent);
-    try { localStorage.setItem(DICHTOPSLAG, JSON.stringify(dichteBlokken)); } catch (e) { /* alleen in geheugen */ }
-  };
-  kop.onclick = wissel;
-  kop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wissel(); } };
-});
 const subPlaatsen = new Map();
 // Deze invoervelden verschijnen niet in de simpele weergave.
 ["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "we", "wme", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
