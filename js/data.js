@@ -49,8 +49,19 @@ function leesMaandData(tekst) {
   return { waarschuwing, soort: "indexstanden", rendementen: waarden.slice(1).map((w, i) => w / waarden[i] - 1) };
 }
 
+// De melding is weg te klikken en blijft dan weg, ook na herladen. Is er data geladen, dan vervalt die keuze:
+// verdwijnt de data later weer, dan verschijnt de melding opnieuw.
+let bannerGesloten = false;
+try { bannerGesloten = localStorage.getItem(BANNEROPSLAG) === "1"; } catch (e) { /* alleen in geheugen */ }
+
+function zetBannerGesloten(gesloten) {
+  bannerGesloten = gesloten;
+  try { if (gesloten) localStorage.setItem(BANNEROPSLAG, "1"); else localStorage.removeItem(BANNEROPSLAG); } catch (e) { /* alleen in geheugen */ }
+}
+
 function toonBanner() {
-  const b = element("databanner"); if (b) b.hidden = heeftData();
+  if (heeftData() && bannerGesloten) zetBannerGesloten(false);
+  const b = element("databanner"); if (b) b.hidden = heeftData() || bannerGesloten;
   if (!bronHandmatig) {
     const gewenst = heeftData() ? "historisch" : "student";
     const sel = element("bron");

@@ -288,6 +288,7 @@ const STELSELKLEUR = { "2029": "#0a6c8f", bruto2029: "#8cc3d6", huidig: "#e8730c
 
 const MAANDOPSLAG = "box3-maanden";
 const KOERSOPSLAG = "box3-koersdata"; // 1 = de data zijn koersen na dividenduitkering
+const BANNEROPSLAG = "box3-databanner-gesloten"; // 1 = de melding dat er geen historische data is, is weggeklikt
 
 // Zoekt charts.csv in dezelfde map. Dat lukt alleen als de pagina via een server wordt geopend;
 // bij openen van schijf (file://) blokkeren browsers dit meestal.

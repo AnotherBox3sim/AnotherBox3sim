@@ -1112,6 +1112,7 @@ pre {
    ============================================================ */
 
 #databanner {
+  position: relative;
   background: #fdeceb;
   border: 1px solid #e9a7a3;
   border-left: 6px solid #c62828;
@@ -1126,6 +1127,7 @@ pre {
   font-size: 15.5px;
   color: #8f1d19;
   margin-bottom: 4px;
+  padding-right: 36px; /* ruimte voor het kruisje */
 }
 #databanner ol {
   margin: 6px 0 4px;
@@ -1145,6 +1147,20 @@ pre {
   background: #fff;
   border-color: #e9a7a3;
   color: #8f1d19;
+}
+#databanner #bannerSluiten {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+  padding: 2px 10px;
+  border-color: transparent;
+  background: none;
+  font-size: 20px;
+  line-height: 1.2;
+}
+#databanner #bannerSluiten:hover {
+  background: #f9d3d0;
 }
 
 h4.tabelkop {
@@ -2514,6 +2530,14 @@ body #verg > .vouw:first-child {
   <body>
     <!-- Rode banner: verschijnt zolang er geen historische data is geladen -->
     <div id="databanner" hidden>
+      <button
+        type="button"
+        id="bannerSluiten"
+        title="Melding sluiten"
+        aria-label="Melding sluiten"
+      >
+        ×
+      </button>
       <b class="t">Er is geen historische data geladen</b>
       Tot die tijd rekent de tool met een Student-t-verdeling (gemiddeld 8,41%
       per jaar, standaardafwijking 14,76%, 9,4 vrijheidsgraden) in plaats van
@@ -3816,6 +3840,7 @@ const STELSELKLEUR = { "2029": "#0a6c8f", bruto2029: "#8cc3d6", huidig: "#e8730c
 
 const MAANDOPSLAG = "box3-maanden";
 const KOERSOPSLAG = "box3-koersdata"; // 1 = de data zijn koersen na dividenduitkering
+const BANNEROPSLAG = "box3-databanner-gesloten"; // 1 = de melding dat er geen historische data is, is weggeklikt
 
 // Zoekt charts.csv in dezelfde map. Dat lukt alleen als de pagina via een server wordt geopend;
 // bij openen van schijf (file://) blokkeren browsers dit meestal.
@@ -6330,8 +6355,19 @@ function leesMaandData(tekst) {
   return { waarschuwing, soort: "indexstanden", rendementen: waarden.slice(1).map((w, i) => w / waarden[i] - 1) };
 }
 
+// De melding is weg te klikken en blijft dan weg, ook na herladen. Is er data geladen, dan vervalt die keuze:
+// verdwijnt de data later weer, dan verschijnt de melding opnieuw.
+let bannerGesloten = false;
+try { bannerGesloten = localStorage.getItem(BANNEROPSLAG) === "1"; } catch (e) { /* alleen in geheugen */ }
+
+function zetBannerGesloten(gesloten) {
+  bannerGesloten = gesloten;
+  try { if (gesloten) localStorage.setItem(BANNEROPSLAG, "1"); else localStorage.removeItem(BANNEROPSLAG); } catch (e) { /* alleen in geheugen */ }
+}
+
 function toonBanner() {
-  const b = element("databanner"); if (b) b.hidden = heeftData();
+  if (heeftData() && bannerGesloten) zetBannerGesloten(false);
+  const b = element("databanner"); if (b) b.hidden = heeftData() || bannerGesloten;
   if (!bronHandmatig) {
     const gewenst = heeftData() ? "historisch" : "student";
     const sel = element("bron");
@@ -7092,6 +7128,7 @@ tabbladen.forEach(t => { if (t.id == null) t.id = ++hoogsteId; });
 document.querySelectorAll("details.vast > summary").forEach(x => x.addEventListener("click", e => e.preventDefault()));
 
 element("naarData").onclick = () => kies(tabbladen.length + 2);
+element("bannerSluiten").onclick = () => { zetBannerGesloten(true); toonBanner(); controleerTotalen(); }; // er is meer ruimte: misschien passen alle totalen nu
 
 kies(0);
 

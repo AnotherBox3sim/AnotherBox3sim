@@ -554,6 +554,7 @@ tabbladen.forEach(t => { if (t.id == null) t.id = ++hoogsteId; });
 document.querySelectorAll("details.vast > summary").forEach(x => x.addEventListener("click", e => e.preventDefault()));
 
 element("naarData").onclick = () => kies(tabbladen.length + 2);
+element("bannerSluiten").onclick = () => { zetBannerGesloten(true); toonBanner(); controleerTotalen(); }; // er is meer ruimte: misschien passen alle totalen nu
 
 kies(0);
 
