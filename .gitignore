@@ -1,3 +1,8 @@
 # Claude Code (lokale instellingen en instructies)
 .claude/
 CLAUDE.md
+CLAUDE-concept*.md
+
+# Lokale planning en voortgang
+TODO.md
+VOORTGANG.md
