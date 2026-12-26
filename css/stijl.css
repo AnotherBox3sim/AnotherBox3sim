@@ -2315,6 +2315,26 @@ body.eenvoudig label[data-uitgebreid] {
   color: var(--nieuw);
   border-bottom-color: var(--nieuw);
 }
+/* Vergelijken: uitroepteken naast een groep waarvan de invoer verschilt. Het staat in de ruimte tussen de titels, zodat die niet verschuiven. */
+.bloktabs button.verschilt {
+  position: relative;
+}
+.bloktabs button.verschilt::after {
+  content: "!";
+  position: absolute;
+  left: calc(100% + 1px);
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffd766;
+  color: #5c3d00;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 12px;
+  letter-spacing: 0;
+  text-align: center;
+}
 /* De groepen zelf hebben binnen het blok geen eigen rand of titel. */
 #uitgebreideinvoer .blokpanelen > fieldset.groep {
   margin: 0;

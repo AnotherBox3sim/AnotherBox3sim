@@ -116,6 +116,12 @@ function toonInvoertabel(kop, rijen, zichtbaar, systemen) {
   const teken = () => {
     const open = groepen.find(g => g.titel === vergelijkTab) || groepen[0]; // in de simpele weergave ontbreken groepen zonder velden
     tekenBlokTabs(element("vitabs"), groepen.map(g => g.titel), open.titel, titel => { vergelijkTab = titel; bewaarBlokTab(VERGELIJKTABOPSLAG, titel); teken(); });
+    // Uitroepteken bij de groepen waarin minstens één regel per scenario verschilt (dezelfde regels zijn geel in de tabel).
+    [...element("vitabs").children].forEach((knop, i) => {
+      if (!groepen[i].rijen.some(rij => rij.anders)) return;
+      knop.classList.add("verschilt");
+      knop.title = "De invoer is niet in alle scenario's gelijk";
+    });
     element("vi").innerHTML = `${kop}<tbody>${vergelijkRijen(open.rijen, zichtbaar, systemen)}</tbody>`;
   };
   teken();
