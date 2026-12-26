@@ -110,9 +110,16 @@
         <legend>Huidige data</legend>
         <p>
           Hier zie je met welke historische maandrendementen de tool rekent. Je
-          kunt je eigen data uploaden of plakken in het andere blok. Draai je
-          de tool lokaal, dan kan hij het databestand ook zelf laden (zie
-          onderaan). Data die je zelf uploadt of plakt, gaat voor.
+          kunt meerdere datasets laden: kies in het andere blok bestanden of een
+          map, of plak de regels. Kies hieronder welke dataset de tool gebruikt;
+          dat geldt voor alle scenario's.
+        </p>
+        <div id="datasets" role="radiogroup" aria-label="Dataset"></div>
+        <p><button id="wisdata" class="gevaar">Koersdata wissen</button></p>
+        <p id="wisvraag" class="wisvraag" role="alert" hidden>
+          <span id="wistekst"></span>
+          <button id="wisJa" class="gevaar">Ja, verwijderen</button>
+          <button id="wisNee">Annuleren</button>
         </p>
         <div id="datastatus"></div>
         <p>
@@ -122,38 +129,24 @@
           >
         </p>
         <p class="zacht">
-          Aan: de tool telt het dividend uit de instellingen van het scenario
+          Geldt voor de gekozen dataset. Aan: de tool telt het dividend uit de instellingen van het scenario
           (percentage per jaar) bij elk maandrendement op om het totaalrendement
           te krijgen. Uit: de data zijn al een totaalrendement, inclusief
-          herbelegd dividend.
+          herbelegd dividend. Laat het uit bij data van curvo.eu: daar is
+          uitgekeerd dividend al als herbelegd meegerekend, ook bij fondsen met
+          "Dist" in de naam.
         </p>
-        <p><button id="wisdata" class="gevaar">Data wissen</button></p>
         <div class="subblok">
-          <h4>Lokaal draaien met een eigen databestand</h4>
+          <h4>Lokaal draaien: bestanden vanzelf laden</h4>
           <p>
-            Zo laadt de tool je data vanzelf bij het openen. Je hebt er een
-            kleine webserver voor nodig, want een browser mag geen bestanden
-            laden als je de tool rechtstreeks vanaf je schijf opent. Lukt dit
-            niet, gebruik dan het uploaden.
+            Met een kleine webserver hoef je geen map te kiezen: de tool laadt de
+            bestanden bij elke keer openen, dus altijd de laatste versie.
           </p>
-          <div class="csvrij">
-            <label for="csvnaam">Naam van het databestand</label>
-            <input
-              type="text"
-              id="csvnaam"
-              maxlength="100"
-              spellcheck="false"
-              autocomplete="off"
-              placeholder="chart.csv"
-            />
-            <button id="herlaad">Laad bestand</button>
-          </div>
-          <p id="csvstatus" role="status"></p>
           <ol>
             <li>
               Zet <code>box3-rekentool.html</code> en
-              <code class="csvnaam">chart.csv</code> in dezelfde map. Heet je
-              bestand anders, vul dan hierboven die naam in.
+              <code class="csvnaam">chart.csv</code> in dezelfde map. Meer
+              bestanden of andere namen mag ook.
             </li>
             <li>
               Open een terminal in die map en start een webserver, bijvoorbeeld
@@ -165,19 +158,35 @@
             <li>
               Open in je browser
               <code>http://127.0.0.1:8000/box3-rekentool.html</code>.
+              Staat er ook een <code>index.html</code> in de map, dan vindt de
+              tool alleen <code>chart.csv</code> vanzelf. Vul de andere namen dan
+              hieronder in.
             </li>
             <li>
               Klaar? Stop de webserver met Ctrl+C in de terminal.
             </li>
           </ol>
+          <div class="csvrij">
+            <label for="csvnaam">Namen, met een komma ertussen</label>
+            <input
+              type="text"
+              id="csvnaam"
+              maxlength="500"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="chart.csv"
+            />
+            <button id="herlaad">Laad bestanden</button>
+          </div>
+          <p id="naamstatus" role="status"></p>
           <p class="zacht">
-            Op dit adres begint de tool met een schone lei: je browser bewaart
+            Op deze browser begint de tool met een schone lei: je browser bewaart
             gegevens per adres. Neem je scenario's mee met Opslaan en laden.
           </p>
         </div>
       </fieldset>
       <fieldset class="groep">
-        <legend>Eigen data uploaden of plakken</legend>
+        <legend>Eigen data laden of plakken</legend>
         <p>
           Laad een CSV met maandcijfers van een wereldwijde aandelenindex, bij
           voorkeur een rendementsindex met herbelegd dividend (zoals MSCI World,
@@ -196,22 +205,81 @@
             >curvo.eu (MSCI World)</a
           >. Let op de gebruiksvoorwaarden van de bron.
         </p>
-        <p>
-          <input
-            type="file"
-            id="bestand"
-            accept=".csv,.txt,text/csv,text/plain"
-          />
-        </p>
-        <p>
-          <textarea
-            id="plak"
-            rows="6"
-            style="width: 100%"
-            placeholder="Of plak hier de regels, bijvoorbeeld: 12-1969,10000"
-          ></textarea>
-        </p>
-        <p><button id="laad">Gebruik geplakte data</button></p>
+        <div class="sub">
+          <h4>Bestand</h4>
+          <p>
+            Vul eerst een naam in als je die zelf wilt kiezen. Kies je meerdere bestanden tegelijk, dan krijgt elke
+            dataset de naam van het bestand. Een dataset met dezelfde naam wordt
+            vervangen.
+          </p>
+          <div class="csvrij">
+            <label for="datanaam">Naam van de dataset</label>
+            <input
+              type="text"
+              id="datanaam"
+              maxlength="60"
+              autocomplete="off"
+              placeholder="Leeg: bestandsnaam"
+            />
+            <input
+              type="file"
+              id="bestand"
+              aria-label="Bestand kiezen"
+              multiple
+              accept=".csv,.txt,text/csv,text/plain"
+            />
+          </div>
+          <div id="laadstatus" role="status"></div>
+        </div>
+        <div class="sub">
+          <h4>Map</h4>
+          <p id="csvzoekstatus" role="status"></p>
+          <div id="csvgevonden"></div>
+          <p>
+            <button id="csvmapknop">Map kiezen</button>
+            <input
+              type="file"
+              id="csvmap"
+              aria-label="Map met CSV-bestanden"
+              webkitdirectory
+              hidden
+            />
+          </p>
+          <p id="csvstatus" role="status"></p>
+          <p class="zacht">
+            Staan er minder dan 10 CSV-bestanden in de map, dan laadt de tool ze
+            allemaal vanzelf. Bestanden van 200 KiB of groter en bestanden zonder
+            koersen per maand slaat hij over.
+          </p>
+          <p class="zacht">
+            Je browser kan vragen of je de bestanden wilt uploaden. Ze blijven op
+            je computer; er wordt niets verstuurd. Wat je laadt, onthoudt je
+            browser. Is een bestand veranderd, laad het dan opnieuw.
+          </p>
+        </div>
+        <div class="sub">
+          <h4>Copy-paste</h4>
+          <p>
+            <textarea
+              id="plak"
+              rows="6"
+              style="width: 100%"
+              placeholder="Plak hier de regels, bijvoorbeeld: 12-1969,10000"
+            ></textarea>
+          </p>
+          <div class="csvrij">
+            <label for="plaknaam">Naam van de dataset</label>
+            <input
+              type="text"
+              id="plaknaam"
+              maxlength="60"
+              autocomplete="off"
+              placeholder="Geplakte data"
+            />
+            <button id="laad">Gebruik geplakte data</button>
+          </div>
+          <div id="plakstatus" role="status"></div>
+        </div>
       </fieldset>
     </div>
 

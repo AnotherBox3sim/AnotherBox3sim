@@ -15,7 +15,9 @@ let gekozenRij = -1;    // jaar waarvan de berekening getoond wordt
 let invoer, uitkomst;
 
 // Historische maandrendementen (decimalen), geladen via het tabblad "Historische data".
-let maanden = [];
+let datasets = []; // alle geladen datasets (zie data.js)
+let datasetKeuze = 0; // plaats van de gekozen dataset
+let maanden = []; // de maandrendementen van de gekozen dataset
 let koersData = false; // true: de data zijn koersen na dividenduitkering; het dividend uit de instellingen wordt erbij opgeteld
 
 let zichtbareKolommen = new Set(JAARKOLOMMEN.filter(k => k.standaard).map(k => k.id));
@@ -35,8 +37,6 @@ let gekozenStelsels = new Set(["2029"]);
 let laatsteResultaten = [];
 
 const legendaPerGrafiek = {}; // legenda-items per grafiek, voor de PNG-export
-
-let bron = "";          // naam van het databestand, of "upload"
 
 let autoMelding = ""; // uitleg als het databestand niet vanzelf geladen kon worden
 

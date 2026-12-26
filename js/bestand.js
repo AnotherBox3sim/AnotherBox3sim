@@ -6,7 +6,7 @@ const STAAT_SLEUTELS = [OPSLAG, TARIEFOPSLAG, REEKSOPSLAG, MAANDOPSLAG, KOERSOPS
 const STAAT_NAMEN = {
   [OPSLAG]: "scenario's", [TARIEFOPSLAG]: "belastingtarieven", [REEKSOPSLAG]: "rendementen en simulaties",
   [MAANDOPSLAG]: "historische data", [KOERSOPSLAG]: "koersen na dividenduitkering", [KOLOMOPSLAG]: "kolomkeuze", [STELSELOPSLAG]: "stelselkeuze",
-  [CSVNAAMOPSLAG]: "naam van het databestand",
+  [CSVNAAMOPSLAG]: "namen van de databestanden",
 };
 const HISTORIE_SLEUTELS = [MAANDOPSLAG, KOERSOPSLAG]; // de historische data en de keuze die daarbij hoort
 let ingelezenStaat = null;

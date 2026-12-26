@@ -287,13 +287,15 @@ const KLEUREN = ["#1f77b4", "#e8730c", "#2ca02c", "#d62728", "#9467bd", "#8c564b
 const STELSELKLEUR = { "2029": "#0a6c8f", bruto2029: "#8cc3d6", huidig: "#e8730c", vab: "#7b4fb5", geen: "#5f6b6d" };
 
 const MAANDOPSLAG = "box3-maanden";
-const KOERSOPSLAG = "box3-koersdata"; // 1 = de data zijn koersen na dividenduitkering
+const KOERSOPSLAG = "box3-koersdata"; // alleen nog om oude gegevens te lezen: 1 = koersen na dividenduitkering
 const BANNEROPSLAG = "box3-databanner-gesloten"; // 1 = de melding dat er geen historische data is, is weggeklikt
 
 // Zoekt het databestand in dezelfde map. Dat lukt alleen als de pagina via een server wordt geopend;
 // bij openen van schijf (file://) blokkeren browsers dit meestal.
-const CSV_NAMEN = ["chart.csv", "charts.csv"]; // zonder eigen bestandsnaam probeert de tool beide namen
-const CSVNAAMOPSLAG = "box3-csvnaam"; // de bestandsnaam die de gebruiker zelf heeft ingevuld
+const CSV_NAMEN = ["chart.csv", "charts.csv"]; // zonder eigen bestandsnamen probeert de tool beide namen
+const CSVWEGOPSLAG = "box3-csvweg"; // bestanden uit de map die de gebruiker heeft weggehaald
+const MAX_CSV_AANTAL = 9, MAX_CSV_GROOTTE = 200 * 1024; // vanzelf laden: minder dan 10 bestanden, elk kleiner dan 200 KiB
+const CSVNAAMOPSLAG = "box3-csvnaam"; // de bestandsnamen die de gebruiker zelf heeft ingevuld, met komma's ertussen
 
 const INLEG_UITLEG = `<button type="button" id="inlegToevoegen">+ Eenmalige inleg toevoegen</button><div id="inleggen"></div>`;
 

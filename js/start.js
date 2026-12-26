@@ -295,35 +295,36 @@ element("kolommenKern").onclick = () => {
   bewaarKolommen(); tekenKolomkeuze(); if (uitkomst) toonJaren();
 };
 
-element("laad").onclick = () => laadTekst(element("plak").value);
+element("laad").onclick = () => laadTeksten([{ naam: element("plaknaam").value.trim() || "Geplakte data", tekst: element("plak").value }], "plaknaam", "plakstatus");
 
-element("wisdata").onclick = () => zetMaanden([], "");
+element("wisdata").onclick = () => vraagWissen("alles");
+element("wisJa").onclick = wisDatasets;
+element("wisNee").onclick = () => vraagWissen(null);
 
-element("herlaad").onclick = laadIngevuldBestand;
-element("csvnaam").onchange = () => { element("csvstatus").textContent = bewaarCsvNaam(element("csvnaam").value); }; // de naam geldt ook bij de volgende keer openen
-element("csvnaam").onkeydown = e => { if (e.key === "Enter") laadIngevuldBestand(); };
+element("herlaad").onclick = laadIngevuldeBestanden;
+element("csvnaam").onchange = () => { element("naamstatus").textContent = bewaarCsvNaam(element("csvnaam").value); }; // de namen gelden ook bij de volgende keer openen
+element("csvnaam").onkeydown = e => { if (e.key === "Enter") laadIngevuldeBestanden(); };
+element("csvmapknop").onclick = () => element("csvmap").click();
+element("csvmap").onchange = () => { if (element("csvmap").files.length) leesCsvMap(element("csvmap").files); element("csvmap").value = ""; };
 toonCsvNaam();
 
-element("bestand").onchange = () => {
-  const bestand = element("bestand").files[0];
-  if (!bestand) return;
-  const lezer = new FileReader();
-  lezer.onload = () => laadTekst(String(lezer.result));
-  lezer.readAsText(bestand);
+element("bestand").onchange = async () => {
+  const bestanden = [...element("bestand").files];
+  if (!bestanden.length) return;
+  const eigenNaam = bestanden.length === 1 ? element("datanaam").value.trim() : ""; // bij meer bestanden: elk zijn bestandsnaam
+  laadTeksten(await Promise.all(bestanden.map(async b => ({ naam: eigenNaam || b.name, tekst: await b.text() }))), "datanaam", "laadstatus");
+  element("bestand").value = ""; // hetzelfde bestand kan daarna opnieuw worden gekozen
 };
 
 try {
-  let bewaard = JSON.parse(localStorage.getItem(MAANDOPSLAG));
-  if (Array.isArray(bewaard)) bewaard = { bron: "upload", rendementen: bewaard }; // oud formaat
-  maanden = bewaard?.rendementen || [];
-  bron = bewaard?.bron || "";
-} catch (e) { maanden = []; }
+  const { lijst, keuze } = leesDatasets(JSON.parse(localStorage.getItem(MAANDOPSLAG)), localStorage.getItem(KOERSOPSLAG) === "1");
+  datasets = lijst;
+  neemDataset(keuze);
+} catch (e) { datasets = []; neemDataset(0); }
 
-try { koersData = localStorage.getItem(KOERSOPSLAG) === "1"; } catch (e) { koersData = false; }
-element("koersdata").checked = koersData;
 element("koersdata").onchange = () => {
   koersData = element("koersdata").checked;
-  try { localStorage.setItem(KOERSOPSLAG, koersData ? "1" : "0"); } catch (e) { /* alleen in geheugen */ }
+  if (datasets.length) { datasets[datasetKeuze].koers = koersData; bewaarDatasets(); }
   if (!verdelingBewerkt) vulVerdelingUitData();
   toonVerdelingInfo();
   toonDataStatus();
@@ -561,7 +562,7 @@ element("bannerSluiten").onclick = () => { zetBannerGesloten(true); toonBanner()
 
 kies(0);
 
-if (bron !== "upload") laadCsvBestand();
+laadBijOpenen();
 
 element("maxBereken").onclick = berekenMaxOnttrekking;
 element("vMaxBereken").onclick = berekenMaxOnttrekkingVergelijking;
