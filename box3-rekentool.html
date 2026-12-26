@@ -3072,17 +3072,23 @@ body #verg > .vouw:first-child {
           hun invoer, de belastingtarieven, de instellingen voor rendementen en
           simulaties, de geladen historische data en je keuzes voor kolommen en
           stelsels. Met dat bestand zet je de tool later of op een andere
-          computer weer met dezelfde gegevens.
+          computer weer met dezelfde gegevens. Je kunt de historische data ook
+          weglaten, bijvoorbeeld als je het bestand met iemand wilt delen.
         </p>
         <p>
-          <button type="button" id="staatDownload">Download gegevens</button>
+          <button type="button" id="staatDownload">Download alle gegevens</button>
+          <button type="button" id="staatDownloadZonder">
+            Download zonder historische data
+          </button>
         </p>
       </details>
       <details class="vouw" open>
         <summary><span class="rand">Gegevens uploaden</span></summary>
         <p>
           Kies een eerder gedownload bestand. Je ziet eerst wat erin zit; pas na
-          "Gegevens toepassen" worden je huidige instellingen vervangen.
+          "Gegevens toepassen" worden je huidige instellingen vervangen. Zit er
+          geen historische data in, dan blijft de data staan die je nu hebt
+          geladen.
         </p>
         <p>
           <label class="bestandskeuze">
@@ -6424,11 +6430,12 @@ const STAAT_NAMEN = {
   [OPSLAG]: "scenario's", [TARIEFOPSLAG]: "belastingtarieven", [REEKSOPSLAG]: "rendementen en simulaties",
   [MAANDOPSLAG]: "historische data", [KOERSOPSLAG]: "koersen na dividenduitkering", [KOLOMOPSLAG]: "kolomkeuze", [STELSELOPSLAG]: "stelselkeuze",
 };
+const HISTORIE_SLEUTELS = [MAANDOPSLAG, KOERSOPSLAG]; // de historische data en de keuze die daarbij hoort
 let ingelezenStaat = null;
 
-function huidigeStaat() {
+function huidigeStaat(metHistorie = true) {
   const gegevens = {};
-  STAAT_SLEUTELS.forEach(sleutel => {
+  STAAT_SLEUTELS.filter(sleutel => metHistorie || !HISTORIE_SLEUTELS.includes(sleutel)).forEach(sleutel => {
     try {
       const tekst = localStorage.getItem(sleutel);
       if (tekst !== null) gegevens[sleutel] = JSON.parse(tekst);
@@ -6437,11 +6444,11 @@ function huidigeStaat() {
   return { programma: "box3-rekentool", versie: 1, opgeslagen: new Date().toISOString(), gegevens };
 }
 
-function downloadStaat() {
+function downloadStaat(metHistorie) {
   bewaar(); // de laatste wijzigingen van het open tabblad zitten dan zeker in het bestand
   const datum = new Date().toISOString().slice(0, 10);
-  downloadBlob(new Blob([JSON.stringify(huidigeStaat(), null, 1)], { type: "application/json" }), `box3-gegevens-${datum}.json`);
-  element("staatStatus").textContent = "Gegevens gedownload.";
+  downloadBlob(new Blob([JSON.stringify(huidigeStaat(metHistorie), null, 1)], { type: "application/json" }), `box3-gegevens-${metHistorie ? "" : "zonder-historische-data-"}${datum}.json`);
+  element("staatStatus").textContent = metHistorie ? "Alle gegevens gedownload." : "Gegevens gedownload, zonder historische data.";
 }
 
 // Leest het bestand en controleert het; toegepast wordt pas na een klik op "Gegevens toepassen".
@@ -6458,10 +6465,14 @@ function leesStaatBestand(bestand) {
       if (tabs !== undefined && (!Array.isArray(tabs) || !tabs.length || tabs.some(t => !t || typeof t.naam !== "string" || typeof t.waarden !== "object"))) throw new Error("De scenario's in het bestand zijn onleesbaar.");
       const gegevens = Object.fromEntries(Object.entries(staat.gegevens).filter(([sleutel]) => STAAT_SLEUTELS.includes(sleutel)));
       if (!Object.keys(gegevens).length) throw new Error("Het bestand bevat geen gegevens om te laden.");
+      // Zonder historische data in het bestand blijft de data staan die nu in de browser is geladen.
+      const houdtHistorie = !(MAANDOPSLAG in gegevens) && localStorage.getItem(MAANDOPSLAG) !== null;
+      if (houdtHistorie) HISTORIE_SLEUTELS.forEach(sleutel => delete gegevens[sleutel]);
+      if (!Object.keys(gegevens).length) throw new Error("Het bestand bevat geen gegevens om te laden.");
       ingelezenStaat = gegevens;
       const delen = Object.keys(gegevens).map(s => STAAT_NAMEN[s] + (s === OPSLAG ? ` (${gegevens[s].length})` : ""));
       const datum = staat.opgeslagen ? new Date(staat.opgeslagen).toLocaleString("nl-NL") : "onbekende datum";
-      status.textContent = `Bestand van ${datum} met: ${delen.join(", ")}. Klik op "Gegevens toepassen" om je huidige gegevens te vervangen.`;
+      status.textContent = `Bestand van ${datum} met: ${delen.join(", ")}. Klik op "Gegevens toepassen" om je huidige gegevens te vervangen.${houdtHistorie ? " Er zit geen historische data in het bestand; de data die je nu hebt geladen, blijft staan." : ""}`;
       toepassen.hidden = false;
     } catch (fout) {
       status.textContent = fout.message.startsWith("Dit is") || fout.message.startsWith("De ") || fout.message.startsWith("Het ") ? fout.message : "Het bestand is geen geldig JSON-bestand.";
@@ -6473,7 +6484,8 @@ function leesStaatBestand(bestand) {
 function pasStaatToe() {
   if (!ingelezenStaat) return;
   try {
-    STAAT_SLEUTELS.forEach(sleutel => localStorage.removeItem(sleutel));
+    const blijft = MAANDOPSLAG in ingelezenStaat ? [] : HISTORIE_SLEUTELS;
+    STAAT_SLEUTELS.filter(sleutel => !blijft.includes(sleutel)).forEach(sleutel => localStorage.removeItem(sleutel));
     Object.entries(ingelezenStaat).forEach(([sleutel, waarde]) => localStorage.setItem(sleutel, JSON.stringify(waarde)));
   } catch (e) {
     element("staatStatus").textContent = "De gegevens konden niet in de browser worden opgeslagen.";
@@ -6508,7 +6520,8 @@ function wisStaat() {
 
 element("staatWissen").onclick = wisStaat;
 element("staatWissenAnnuleren").onclick = () => vraagStaatWissen(false);
-element("staatDownload").onclick = downloadStaat;
+element("staatDownload").onclick = () => downloadStaat(true);
+element("staatDownloadZonder").onclick = () => downloadStaat(false);
 element("staatBestand").onchange = gebeurtenis => leesStaatBestand(gebeurtenis.target.files[0]);
 element("staatToepassen").onclick = pasStaatToe;
 </script>
