@@ -47,7 +47,7 @@ Deze tool is gevibecoded met Claude (van Anthropic): de code is geschreven in ee
 De tool kan werken met maandrendementen van een wereldwijd gespreid fonds of een index. Zonder data rekent hij met een Student-t-verdeling (standaard ongeveer 8% gemiddeld en 15% spreiding).
 
 - Laad de data op het tabblad *Historische data* (uploaden of plakken). Het bestand heeft een kopregel en daarna per regel `MM-YYYY,waarde`, bijvoorbeeld `12-1969,10000`. Indexstanden en maandrendementen worden herkend.
-- Staat `chart.csv` (of `charts.csv`) in dezelfde map, dan probeert de tool die automatisch te laden. Veel browsers blokkeren dat bij het openen vanaf je schijf; upload het bestand dan handmatig.
+- Staat `chart.csv` (of `charts.csv`) in dezelfde map, dan probeert de tool die automatisch te laden. De naam kun je op het tabblad *Historische data* aanpassen. Browsers blokkeren dit als je de tool rechtstreeks vanaf je schijf opent; upload het bestand dan, of start in de map een kleine webserver met `python3 -m http.server 8000 --bind 127.0.0.1` en open `http://127.0.0.1:8000/box3-rekentool.html`.
 - Er worden geen koersdata meegeleverd. Let op de gebruiksvoorwaarden van de bron die je gebruikt.
 
 ## Bestanden

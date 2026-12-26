@@ -109,9 +109,10 @@
       <fieldset class="groep">
         <legend>Huidige data</legend>
         <p>
-          Bij het openen zoekt de tool naar <code>charts.csv</code> (of
-          <code>chart.csv</code>) in dezelfde map. Eigen data die je uploadt of
-          plakt gaat voor.
+          Hier zie je met welke historische maandrendementen de tool rekent. Je
+          kunt je eigen data uploaden of plakken in het andere blok. Draai je
+          de tool lokaal, dan kan hij het databestand ook zelf laden (zie
+          onderaan). Data die je zelf uploadt of plakt, gaat voor.
         </p>
         <div id="datastatus"></div>
         <p>
@@ -126,10 +127,54 @@
           te krijgen. Uit: de data zijn al een totaalrendement, inclusief
           herbelegd dividend.
         </p>
-        <p>
-          <button id="herlaad">Laad charts.csv opnieuw</button>
-          <button id="wisdata" class="gevaar">Data wissen</button>
-        </p>
+        <p><button id="wisdata" class="gevaar">Data wissen</button></p>
+        <div class="subblok">
+          <h4>Lokaal draaien met een eigen databestand</h4>
+          <p>
+            Zo laadt de tool je data vanzelf bij het openen. Je hebt er een
+            kleine webserver voor nodig, want een browser mag geen bestanden
+            laden als je de tool rechtstreeks vanaf je schijf opent. Lukt dit
+            niet, gebruik dan het uploaden.
+          </p>
+          <div class="csvrij">
+            <label for="csvnaam">Naam van het databestand</label>
+            <input
+              type="text"
+              id="csvnaam"
+              maxlength="100"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="chart.csv"
+            />
+            <button id="herlaad">Laad bestand</button>
+          </div>
+          <p id="csvstatus" role="status"></p>
+          <ol>
+            <li>
+              Zet <code>box3-rekentool.html</code> en
+              <code class="csvnaam">chart.csv</code> in dezelfde map. Heet je
+              bestand anders, vul dan hierboven die naam in.
+            </li>
+            <li>
+              Open een terminal in die map en start een webserver, bijvoorbeeld
+              met Python:
+              <code>python3 -m http.server 8000 --bind 127.0.0.1</code>. Op
+              Windows begint de opdracht met <code>py</code> in plaats van
+              <code>python3</code>.
+            </li>
+            <li>
+              Open in je browser
+              <code>http://127.0.0.1:8000/box3-rekentool.html</code>.
+            </li>
+            <li>
+              Klaar? Stop de webserver met Ctrl+C in de terminal.
+            </li>
+          </ol>
+          <p class="zacht">
+            Op dit adres begint de tool met een schone lei: je browser bewaart
+            gegevens per adres. Neem je scenario's mee met Opslaan en laden.
+          </p>
+        </div>
       </fieldset>
       <fieldset class="groep">
         <legend>Eigen data uploaden of plakken</legend>
@@ -141,6 +186,15 @@
           maandrendementen (in procenten of als decimalen). Per regel telt het
           laatste getal. Kopregels worden overgeslagen. Gebruik één valuta, het
           liefst euro. De data blijft in je browser en gaat nergens heen.
+        </p>
+        <p>
+          Maandrendementen zijn bijvoorbeeld als CSV-bestand te downloaden bij
+          <a
+            href="https://curvo.eu/backtest/nl/markt-index/msci-world"
+            target="_blank"
+            rel="noopener"
+            >curvo.eu (MSCI World)</a
+          >. Let op de gebruiksvoorwaarden van de bron.
         </p>
         <p>
           <input

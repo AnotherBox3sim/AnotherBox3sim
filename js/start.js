@@ -299,7 +299,10 @@ element("laad").onclick = () => laadTekst(element("plak").value);
 
 element("wisdata").onclick = () => zetMaanden([], "");
 
-element("herlaad").onclick = laadChartsCsv;
+element("herlaad").onclick = laadIngevuldBestand;
+element("csvnaam").onchange = () => { element("csvstatus").textContent = bewaarCsvNaam(element("csvnaam").value); }; // de naam geldt ook bij de volgende keer openen
+element("csvnaam").onkeydown = e => { if (e.key === "Enter") laadIngevuldBestand(); };
+toonCsvNaam();
 
 element("bestand").onchange = () => {
   const bestand = element("bestand").files[0];
@@ -558,7 +561,7 @@ element("bannerSluiten").onclick = () => { zetBannerGesloten(true); toonBanner()
 
 kies(0);
 
-if (bron !== "upload") laadChartsCsv();
+if (bron !== "upload") laadCsvBestand();
 
 element("maxBereken").onclick = berekenMaxOnttrekking;
 element("vMaxBereken").onclick = berekenMaxOnttrekkingVergelijking;

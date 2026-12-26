@@ -290,9 +290,10 @@ const MAANDOPSLAG = "box3-maanden";
 const KOERSOPSLAG = "box3-koersdata"; // 1 = de data zijn koersen na dividenduitkering
 const BANNEROPSLAG = "box3-databanner-gesloten"; // 1 = de melding dat er geen historische data is, is weggeklikt
 
-// Zoekt charts.csv in dezelfde map. Dat lukt alleen als de pagina via een server wordt geopend;
+// Zoekt het databestand in dezelfde map. Dat lukt alleen als de pagina via een server wordt geopend;
 // bij openen van schijf (file://) blokkeren browsers dit meestal.
-const CSV_NAMEN = ["charts.csv", "chart.csv"]; // de tool probeert beide namen
+const CSV_NAMEN = ["chart.csv", "charts.csv"]; // zonder eigen bestandsnaam probeert de tool beide namen
+const CSVNAAMOPSLAG = "box3-csvnaam"; // de bestandsnaam die de gebruiker zelf heeft ingevuld
 
 const INLEG_UITLEG = `<button type="button" id="inlegToevoegen">+ Eenmalige inleg toevoegen</button><div id="inleggen"></div>`;
 

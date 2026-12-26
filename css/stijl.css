@@ -1100,6 +1100,46 @@ pre {
     align-items: stretch;
   }
 }
+/* Historische data: uitleg over lokaal draaien, onderin Huidige data */
+.subblok {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--lijn);
+  border-radius: 10px;
+  background: var(--nieuw-zacht);
+  font-size: 14px;
+}
+.subblok h4 {
+  margin: 0 0 6px;
+}
+.subblok ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+.subblok li {
+  margin: 4px 0;
+}
+.subblok code {
+  background: var(--vlak);
+  overflow-wrap: anywhere;
+}
+.csvrij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.csvrij input {
+  flex: 1 1 140px;
+  max-width: 260px;
+}
+#csvstatus:empty {
+  display: none;
+}
+fieldset.groep a {
+  color: var(--nieuw);
+  font-weight: 600;
+}
 /* ============================================================
    Banner: geen historische data geladen
    ============================================================ */

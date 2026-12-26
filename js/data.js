@@ -68,19 +68,18 @@ function toonBanner() {
     if (sel.value !== gewenst && ["historisch", "student"].includes(sel.value)) { sel.value = gewenst; try { toonBronvelden(); } catch (e) {} }
   }
 }
-   // uitleg als charts.csv niet automatisch geladen kon worden
 
 function toonDataStatus(fout) {
   toonBanner();
   const status = element("datastatus");
-  const melding = autoMelding && !heeftData() ? `<p>${autoMelding}</p>` : "";
+  const melding = autoMelding && !heeftData() ? `<p>${veilig(autoMelding)}</p>` : "";
   if (fout) { status.innerHTML = `<p>Fout: ${fout}</p>${melding}`; return; }
   if (!maanden.length) { status.innerHTML = `<p>Nog geen data geladen.</p>${melding}`; return; }
   const n = maanden.length;
   const gemiddelde = maanden.reduce((s, r) => s + r, 0) / n;
   const afwijking = Math.sqrt(maanden.reduce((s, r) => s + (r - gemiddelde) ** 2, 0) / (n - 1));
   const jaarlijks = maanden.reduce((v, r) => v * (1 + r), 1) ** (12 / n) - 1;
-  status.innerHTML = `<p><b>${n} maanden</b> (circa ${(n / 12).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} jaar) geladen. Bron: ${bron === "upload" ? "zelf geüpload of geplakt" : bron}.</p>
+  status.innerHTML = `<p><b>${n} maanden</b> (circa ${(n / 12).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} jaar) geladen. Bron: ${bron === "upload" ? "zelf geüpload of geplakt" : veilig(bron)}.</p>
     <p>Gemiddeld rendement per jaar (samengesteld): ${procent(jaarlijks)}. Standaardafwijking per jaar: ${procent(afwijking * Math.sqrt(12))}.
     Beste maand: ${procent(Math.max(...maanden))}, slechtste maand: ${procent(Math.min(...maanden))}.</p>
     ${koersData ? `<p><b>Koersen na dividenduitkering:</b> bij het rekenen wordt het dividend van het scenario erbij opgeteld (nu ${huidigDividend()}% per jaar), zodat het totaalrendement ${procent((maandenVoor(huidigDividend()).reduce((v, r) => v * (1 + r), 1)) ** (12 / n) - 1)} per jaar is (samengesteld).${huidigDividend() > 0 ? "" : " Het dividend staat op 0%: er wordt dus niets bij opgeteld."}</p>` : ""}<p>Controleer deze cijfers met de bron. Lijken ze niet te kloppen (bijvoorbeeld dagcijfers in plaats van maandcijfers), laad dan de juiste data.</p>${melding}`;
@@ -95,22 +94,56 @@ function zetMaanden(lijst, nieuweBron) {
   toonDataStatus();
 }
 
-async function laadChartsCsv() {
+// De eigen bestandsnaam uit de instellingen, of "" als die er niet is.
+function eigenCsvNaam() {
+  try { const naam = JSON.parse(localStorage.getItem(CSVNAAMOPSLAG)); return typeof naam === "string" ? naam : ""; } catch (e) { return ""; }
+}
+
+function toonCsvNaam() {
+  element("csvnaam").value = eigenCsvNaam();
+  document.querySelectorAll("code.csvnaam").forEach(c => { c.textContent = eigenCsvNaam() || CSV_NAMEN[0]; });
+}
+
+// Bewaart de ingevulde naam; leeg of de standaardnaam betekent: de standaard. Geeft een foutmelding terug, of "".
+function bewaarCsvNaam(tekst) {
+  const naam = tekst.trim();
+  if (/[\\/]/.test(naam)) return "Vul alleen de naam van het bestand in, zonder map. Het bestand moet in dezelfde map staan als de tool.";
+  try { if (naam && naam !== CSV_NAMEN[0]) localStorage.setItem(CSVNAAMOPSLAG, JSON.stringify(naam)); else localStorage.removeItem(CSVNAAMOPSLAG); } catch (e) { return "De naam kon niet in de browser worden bewaard."; }
+  toonCsvNaam();
+  return "";
+}
+
+// Laadt het databestand uit de map van de tool. Geeft terug of dat is gelukt.
+async function laadCsvBestand() {
+  const namen = eigenCsvNaam() ? [eigenCsvNaam()] : CSV_NAMEN;
   const fouten = [];
-  for (const naam of CSV_NAMEN) {
+  for (const naam of namen) {
     try {
-      const antwoord = await fetch(naam, { cache: "no-store" });
-      if (!antwoord.ok) throw new Error("bestand niet gevonden, status " + antwoord.status);
+      const antwoord = await fetch(encodeURIComponent(naam), { cache: "no-store" });
+      if (!antwoord.ok) throw new Error(antwoord.status === 404 ? "niet gevonden" : "status " + antwoord.status);
       const { rendementen } = leesMaandData(await antwoord.text());
       autoMelding = "";
       zetMaanden(rendementen, naam);
-      return kies(actief);
+      kies(actief);
+      return true;
     } catch (fout) { fouten.push(`${naam}: ${fout.message}`); }
   }
-  autoMelding = `${CSV_NAMEN.join(" of ")} is niet automatisch geladen (${fouten.join("; ")}). Browsers blokkeren dit meestal als je het bestand rechtstreeks van schijf opent. Kies het bestand hiernaast zelf.` +
-    (maanden.length ? " De eerder geladen data uit je browser blijft in gebruik." : "");
+  autoMelding = location.protocol === "file:"
+    ? `${namen[0]} is niet vanzelf geladen, omdat je de tool rechtstreeks vanaf je schijf hebt geopend. Upload het bestand, of draai de tool lokaal zoals hieronder staat.`
+    : `Er is geen databestand geladen uit de map van de tool (${fouten.join("; ")}).`;
   toonDataStatus();
   kies(actief);
+  return false;
+}
+
+// Knop "Laad bestand": bewaart eerst de naam en meldt daarna onder het veld of het laden is gelukt.
+async function laadIngevuldBestand() {
+  const status = element("csvstatus");
+  const fout = bewaarCsvNaam(element("csvnaam").value);
+  if (fout) { status.textContent = fout; return; }
+  status.textContent = "Bezig met laden…";
+  const gelukt = await laadCsvBestand();
+  status.textContent = gelukt ? `${bron} is geladen.` : autoMelding + (heeftData() ? " De data die al geladen was, blijft in gebruik." : "");
 }
 
 function laadTekst(tekst, nieuweBron = "upload") {

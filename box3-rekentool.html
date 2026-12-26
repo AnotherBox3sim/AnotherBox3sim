@@ -1107,6 +1107,46 @@ pre {
     align-items: stretch;
   }
 }
+/* Historische data: uitleg over lokaal draaien, onderin Huidige data */
+.subblok {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--lijn);
+  border-radius: 10px;
+  background: var(--nieuw-zacht);
+  font-size: 14px;
+}
+.subblok h4 {
+  margin: 0 0 6px;
+}
+.subblok ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+.subblok li {
+  margin: 4px 0;
+}
+.subblok code {
+  background: var(--vlak);
+  overflow-wrap: anywhere;
+}
+.csvrij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.csvrij input {
+  flex: 1 1 140px;
+  max-width: 260px;
+}
+#csvstatus:empty {
+  display: none;
+}
+fieldset.groep a {
+  color: var(--nieuw);
+  font-weight: 600;
+}
 /* ============================================================
    Banner: geen historische data geladen
    ============================================================ */
@@ -2629,9 +2669,10 @@ body #verg > .vouw:first-child {
       <fieldset class="groep">
         <legend>Huidige data</legend>
         <p>
-          Bij het openen zoekt de tool naar <code>charts.csv</code> (of
-          <code>chart.csv</code>) in dezelfde map. Eigen data die je uploadt of
-          plakt gaat voor.
+          Hier zie je met welke historische maandrendementen de tool rekent. Je
+          kunt je eigen data uploaden of plakken in het andere blok. Draai je
+          de tool lokaal, dan kan hij het databestand ook zelf laden (zie
+          onderaan). Data die je zelf uploadt of plakt, gaat voor.
         </p>
         <div id="datastatus"></div>
         <p>
@@ -2646,10 +2687,54 @@ body #verg > .vouw:first-child {
           te krijgen. Uit: de data zijn al een totaalrendement, inclusief
           herbelegd dividend.
         </p>
-        <p>
-          <button id="herlaad">Laad charts.csv opnieuw</button>
-          <button id="wisdata" class="gevaar">Data wissen</button>
-        </p>
+        <p><button id="wisdata" class="gevaar">Data wissen</button></p>
+        <div class="subblok">
+          <h4>Lokaal draaien met een eigen databestand</h4>
+          <p>
+            Zo laadt de tool je data vanzelf bij het openen. Je hebt er een
+            kleine webserver voor nodig, want een browser mag geen bestanden
+            laden als je de tool rechtstreeks vanaf je schijf opent. Lukt dit
+            niet, gebruik dan het uploaden.
+          </p>
+          <div class="csvrij">
+            <label for="csvnaam">Naam van het databestand</label>
+            <input
+              type="text"
+              id="csvnaam"
+              maxlength="100"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="chart.csv"
+            />
+            <button id="herlaad">Laad bestand</button>
+          </div>
+          <p id="csvstatus" role="status"></p>
+          <ol>
+            <li>
+              Zet <code>box3-rekentool.html</code> en
+              <code class="csvnaam">chart.csv</code> in dezelfde map. Heet je
+              bestand anders, vul dan hierboven die naam in.
+            </li>
+            <li>
+              Open een terminal in die map en start een webserver, bijvoorbeeld
+              met Python:
+              <code>python3 -m http.server 8000 --bind 127.0.0.1</code>. Op
+              Windows begint de opdracht met <code>py</code> in plaats van
+              <code>python3</code>.
+            </li>
+            <li>
+              Open in je browser
+              <code>http://127.0.0.1:8000/box3-rekentool.html</code>.
+            </li>
+            <li>
+              Klaar? Stop de webserver met Ctrl+C in de terminal.
+            </li>
+          </ol>
+          <p class="zacht">
+            Op dit adres begint de tool met een schone lei: je browser bewaart
+            gegevens per adres. Neem je scenario's mee met Opslaan en laden.
+          </p>
+        </div>
       </fieldset>
       <fieldset class="groep">
         <legend>Eigen data uploaden of plakken</legend>
@@ -2661,6 +2746,15 @@ body #verg > .vouw:first-child {
           maandrendementen (in procenten of als decimalen). Per regel telt het
           laatste getal. Kopregels worden overgeslagen. Gebruik één valuta, het
           liefst euro. De data blijft in je browser en gaat nergens heen.
+        </p>
+        <p>
+          Maandrendementen zijn bijvoorbeeld als CSV-bestand te downloaden bij
+          <a
+            href="https://curvo.eu/backtest/nl/markt-index/msci-world"
+            target="_blank"
+            rel="noopener"
+            >curvo.eu (MSCI World)</a
+          >. Let op de gebruiksvoorwaarden van de bron.
         </p>
         <p>
           <input
@@ -3842,9 +3936,10 @@ const MAANDOPSLAG = "box3-maanden";
 const KOERSOPSLAG = "box3-koersdata"; // 1 = de data zijn koersen na dividenduitkering
 const BANNEROPSLAG = "box3-databanner-gesloten"; // 1 = de melding dat er geen historische data is, is weggeklikt
 
-// Zoekt charts.csv in dezelfde map. Dat lukt alleen als de pagina via een server wordt geopend;
+// Zoekt het databestand in dezelfde map. Dat lukt alleen als de pagina via een server wordt geopend;
 // bij openen van schijf (file://) blokkeren browsers dit meestal.
-const CSV_NAMEN = ["charts.csv", "chart.csv"]; // de tool probeert beide namen
+const CSV_NAMEN = ["chart.csv", "charts.csv"]; // zonder eigen bestandsnaam probeert de tool beide namen
+const CSVNAAMOPSLAG = "box3-csvnaam"; // de bestandsnaam die de gebruiker zelf heeft ingevuld
 
 const INLEG_UITLEG = `<button type="button" id="inlegToevoegen">+ Eenmalige inleg toevoegen</button><div id="inleggen"></div>`;
 
@@ -3900,9 +3995,9 @@ let laatsteResultaten = [];
 
 const legendaPerGrafiek = {}; // legenda-items per grafiek, voor de PNG-export
 
-let bron = "";          // "charts.csv" of "upload"
+let bron = "";          // naam van het databestand, of "upload"
 
-let autoMelding = "";
+let autoMelding = ""; // uitleg als het databestand niet vanzelf geladen kon worden
 
 let bronHandmatig = false; // true zodra je zelf een rendementsbron kiest; anders volgt de bron of er data is
 
@@ -6374,19 +6469,18 @@ function toonBanner() {
     if (sel.value !== gewenst && ["historisch", "student"].includes(sel.value)) { sel.value = gewenst; try { toonBronvelden(); } catch (e) {} }
   }
 }
-   // uitleg als charts.csv niet automatisch geladen kon worden
 
 function toonDataStatus(fout) {
   toonBanner();
   const status = element("datastatus");
-  const melding = autoMelding && !heeftData() ? `<p>${autoMelding}</p>` : "";
+  const melding = autoMelding && !heeftData() ? `<p>${veilig(autoMelding)}</p>` : "";
   if (fout) { status.innerHTML = `<p>Fout: ${fout}</p>${melding}`; return; }
   if (!maanden.length) { status.innerHTML = `<p>Nog geen data geladen.</p>${melding}`; return; }
   const n = maanden.length;
   const gemiddelde = maanden.reduce((s, r) => s + r, 0) / n;
   const afwijking = Math.sqrt(maanden.reduce((s, r) => s + (r - gemiddelde) ** 2, 0) / (n - 1));
   const jaarlijks = maanden.reduce((v, r) => v * (1 + r), 1) ** (12 / n) - 1;
-  status.innerHTML = `<p><b>${n} maanden</b> (circa ${(n / 12).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} jaar) geladen. Bron: ${bron === "upload" ? "zelf geüpload of geplakt" : bron}.</p>
+  status.innerHTML = `<p><b>${n} maanden</b> (circa ${(n / 12).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} jaar) geladen. Bron: ${bron === "upload" ? "zelf geüpload of geplakt" : veilig(bron)}.</p>
     <p>Gemiddeld rendement per jaar (samengesteld): ${procent(jaarlijks)}. Standaardafwijking per jaar: ${procent(afwijking * Math.sqrt(12))}.
     Beste maand: ${procent(Math.max(...maanden))}, slechtste maand: ${procent(Math.min(...maanden))}.</p>
     ${koersData ? `<p><b>Koersen na dividenduitkering:</b> bij het rekenen wordt het dividend van het scenario erbij opgeteld (nu ${huidigDividend()}% per jaar), zodat het totaalrendement ${procent((maandenVoor(huidigDividend()).reduce((v, r) => v * (1 + r), 1)) ** (12 / n) - 1)} per jaar is (samengesteld).${huidigDividend() > 0 ? "" : " Het dividend staat op 0%: er wordt dus niets bij opgeteld."}</p>` : ""}<p>Controleer deze cijfers met de bron. Lijken ze niet te kloppen (bijvoorbeeld dagcijfers in plaats van maandcijfers), laad dan de juiste data.</p>${melding}`;
@@ -6401,22 +6495,56 @@ function zetMaanden(lijst, nieuweBron) {
   toonDataStatus();
 }
 
-async function laadChartsCsv() {
+// De eigen bestandsnaam uit de instellingen, of "" als die er niet is.
+function eigenCsvNaam() {
+  try { const naam = JSON.parse(localStorage.getItem(CSVNAAMOPSLAG)); return typeof naam === "string" ? naam : ""; } catch (e) { return ""; }
+}
+
+function toonCsvNaam() {
+  element("csvnaam").value = eigenCsvNaam();
+  document.querySelectorAll("code.csvnaam").forEach(c => { c.textContent = eigenCsvNaam() || CSV_NAMEN[0]; });
+}
+
+// Bewaart de ingevulde naam; leeg of de standaardnaam betekent: de standaard. Geeft een foutmelding terug, of "".
+function bewaarCsvNaam(tekst) {
+  const naam = tekst.trim();
+  if (/[\\/]/.test(naam)) return "Vul alleen de naam van het bestand in, zonder map. Het bestand moet in dezelfde map staan als de tool.";
+  try { if (naam && naam !== CSV_NAMEN[0]) localStorage.setItem(CSVNAAMOPSLAG, JSON.stringify(naam)); else localStorage.removeItem(CSVNAAMOPSLAG); } catch (e) { return "De naam kon niet in de browser worden bewaard."; }
+  toonCsvNaam();
+  return "";
+}
+
+// Laadt het databestand uit de map van de tool. Geeft terug of dat is gelukt.
+async function laadCsvBestand() {
+  const namen = eigenCsvNaam() ? [eigenCsvNaam()] : CSV_NAMEN;
   const fouten = [];
-  for (const naam of CSV_NAMEN) {
+  for (const naam of namen) {
     try {
-      const antwoord = await fetch(naam, { cache: "no-store" });
-      if (!antwoord.ok) throw new Error("bestand niet gevonden, status " + antwoord.status);
+      const antwoord = await fetch(encodeURIComponent(naam), { cache: "no-store" });
+      if (!antwoord.ok) throw new Error(antwoord.status === 404 ? "niet gevonden" : "status " + antwoord.status);
       const { rendementen } = leesMaandData(await antwoord.text());
       autoMelding = "";
       zetMaanden(rendementen, naam);
-      return kies(actief);
+      kies(actief);
+      return true;
     } catch (fout) { fouten.push(`${naam}: ${fout.message}`); }
   }
-  autoMelding = `${CSV_NAMEN.join(" of ")} is niet automatisch geladen (${fouten.join("; ")}). Browsers blokkeren dit meestal als je het bestand rechtstreeks van schijf opent. Kies het bestand hiernaast zelf.` +
-    (maanden.length ? " De eerder geladen data uit je browser blijft in gebruik." : "");
+  autoMelding = location.protocol === "file:"
+    ? `${namen[0]} is niet vanzelf geladen, omdat je de tool rechtstreeks vanaf je schijf hebt geopend. Upload het bestand, of draai de tool lokaal zoals hieronder staat.`
+    : `Er is geen databestand geladen uit de map van de tool (${fouten.join("; ")}).`;
   toonDataStatus();
   kies(actief);
+  return false;
+}
+
+// Knop "Laad bestand": bewaart eerst de naam en meldt daarna onder het veld of het laden is gelukt.
+async function laadIngevuldBestand() {
+  const status = element("csvstatus");
+  const fout = bewaarCsvNaam(element("csvnaam").value);
+  if (fout) { status.textContent = fout; return; }
+  status.textContent = "Bezig met laden…";
+  const gelukt = await laadCsvBestand();
+  status.textContent = gelukt ? `${bron} is geladen.` : autoMelding + (heeftData() ? " De data die al geladen was, blijft in gebruik." : "");
 }
 
 function laadTekst(tekst, nieuweBron = "upload") {
@@ -6472,10 +6600,11 @@ function vulVerdelingUitData() {
 // Gegevens van de tool opslaan in een bestand en weer laden: tabbladen, tarieven, rendementen, historische data en weergave-keuzes.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
-const STAAT_SLEUTELS = [OPSLAG, TARIEFOPSLAG, REEKSOPSLAG, MAANDOPSLAG, KOERSOPSLAG, KOLOMOPSLAG, STELSELOPSLAG];
+const STAAT_SLEUTELS = [OPSLAG, TARIEFOPSLAG, REEKSOPSLAG, MAANDOPSLAG, KOERSOPSLAG, KOLOMOPSLAG, STELSELOPSLAG, CSVNAAMOPSLAG];
 const STAAT_NAMEN = {
   [OPSLAG]: "scenario's", [TARIEFOPSLAG]: "belastingtarieven", [REEKSOPSLAG]: "rendementen en simulaties",
   [MAANDOPSLAG]: "historische data", [KOERSOPSLAG]: "koersen na dividenduitkering", [KOLOMOPSLAG]: "kolomkeuze", [STELSELOPSLAG]: "stelselkeuze",
+  [CSVNAAMOPSLAG]: "naam van het databestand",
 };
 const HISTORIE_SLEUTELS = [MAANDOPSLAG, KOERSOPSLAG]; // de historische data en de keuze die daarbij hoort
 let ingelezenStaat = null;
@@ -6873,7 +7002,10 @@ element("laad").onclick = () => laadTekst(element("plak").value);
 
 element("wisdata").onclick = () => zetMaanden([], "");
 
-element("herlaad").onclick = laadChartsCsv;
+element("herlaad").onclick = laadIngevuldBestand;
+element("csvnaam").onchange = () => { element("csvstatus").textContent = bewaarCsvNaam(element("csvnaam").value); }; // de naam geldt ook bij de volgende keer openen
+element("csvnaam").onkeydown = e => { if (e.key === "Enter") laadIngevuldBestand(); };
+toonCsvNaam();
 
 element("bestand").onchange = () => {
   const bestand = element("bestand").files[0];
@@ -7132,7 +7264,7 @@ element("bannerSluiten").onclick = () => { zetBannerGesloten(true); toonBanner()
 
 kies(0);
 
-if (bron !== "upload") laadChartsCsv();
+if (bron !== "upload") laadCsvBestand();
 
 element("maxBereken").onclick = berekenMaxOnttrekking;
 element("vMaxBereken").onclick = berekenMaxOnttrekkingVergelijking;

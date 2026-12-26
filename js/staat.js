@@ -36,9 +36,9 @@ let laatsteResultaten = [];
 
 const legendaPerGrafiek = {}; // legenda-items per grafiek, voor de PNG-export
 
-let bron = "";          // "charts.csv" of "upload"
+let bron = "";          // naam van het databestand, of "upload"
 
-let autoMelding = "";
+let autoMelding = ""; // uitleg als het databestand niet vanzelf geladen kon worden
 
 let bronHandmatig = false; // true zodra je zelf een rendementsbron kiest; anders volgt de bron of er data is
 
