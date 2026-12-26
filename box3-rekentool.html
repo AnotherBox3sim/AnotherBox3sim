@@ -3454,6 +3454,13 @@ body #verg > .vouw:first-child {
             begrepen regels zijn mogelijk.
           </li>
           <li>
+            <b>Afgeronde bedragen.</b> Totalen en eindbedragen worden afgerond
+            op honderden euro's getoond; bedragen onder € 100 op hele euro's.
+            Daardoor kan een optelling soms iets afwijken. De tool rekent zelf
+            met onafgeronde bedragen. De tabel met resultaten per jaar toont
+            hele euro's.
+          </li>
+          <li>
             <b>Wetgeving.</b> Het 2029-stelsel is nagebootst zoals het nu bekend
             is; de definitieve regels, tarieven en vrijstellingen kunnen
             afwijken en kunnen nog veranderen. De VAB is een denkbeeldig
@@ -3883,6 +3890,10 @@ let verdelingBewerkt = false; // true zodra je zelf een parameter van de verdeli
 const element = id => document.getElementById(id);
 
 const euro = bedrag => "€ " + Math.round(bedrag).toLocaleString("nl-NL");
+
+// Totalen en eindbedragen: afgerond op honderden euro's, want de uitkomst van een simulatie is niet op de euro nauwkeurig.
+// Onder de € 100 blijft het bedrag exact, zodat kleine kosten niet als € 0 verschijnen. De tabel per jaar gebruikt euro().
+const euroRond = bedrag => euro(Math.abs(bedrag) < 100 ? bedrag : Math.round(bedrag / 100) * 100);
 
 const procent = deel => (deel * 100).toLocaleString("nl-NL", { maximumFractionDigits: 2 }) + "%";
 
@@ -4650,29 +4661,29 @@ function tekenTotalen() {
   // Bij belasting is een lager bedrag gunstig; de percentages zijn ten opzichte van het huidige stelsel.
   tabelBlokken("tot", ["", naam("2029", "2029-stelsel"), naam("Huidig", "Huidig stelsel"), naam("VAB", "Vermogensaanwasbelasting"), naam("Geen", "Zonder belasting")].filter((_, i) => i === 0 || st.has(["2029", "huidig", "vab", "geen"][i - 1])), [
     { blok: "Inkomsten" },
-    [naam("Inleg", "Inleg (onbelast)"), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd)],
-    ["Dividend", euro(u.dividend2029), euro(u.dividendHuidig), euro(u.dividendVab), euro(u.dividendGeen)],
-    [naam("Rente", "Rente op spaargeld (belast)"), euro(u.renteTotaal2029), euro(u.renteTotaalHuidig), euro(u.renteTotaalVab), euro(u.renteTotaalGeen)],
-    [naam("Winst", "Gerealiseerde winst door verkopen (belast)"), euro(u.winst2029), geen, geen, geen],
-    [naam("Geoogst", "Winst geoogst en herbelegd (tax gain harvesting)"), euro(u.geoogst), geen, geen, geen],
+    [naam("Inleg", "Inleg (onbelast)"), euroRond(u.inkomsten + u.ingelegd), euroRond(u.inkomsten + u.ingelegd), euroRond(u.inkomsten + u.ingelegd), euroRond(u.inkomsten + u.ingelegd)],
+    ["Dividend", euroRond(u.dividend2029), euroRond(u.dividendHuidig), euroRond(u.dividendVab), euroRond(u.dividendGeen)],
+    [naam("Rente", "Rente op spaargeld (belast)"), euroRond(u.renteTotaal2029), euroRond(u.renteTotaalHuidig), euroRond(u.renteTotaalVab), euroRond(u.renteTotaalGeen)],
+    [naam("Winst", "Gerealiseerde winst door verkopen (belast)"), euroRond(u.winst2029), geen, geen, geen],
+    [naam("Geoogst", "Winst geoogst en herbelegd (tax gain harvesting)"), euroRond(u.geoogst), geen, geen, geen],
     { blok: "Uitgaven" },
-    [uitklap("onttrokken", "Onttrokken", "Totaal onttrokken"), euro(u.onttrokken2029), euro(u.onttrokkenHuidig), euro(u.onttrokkenVab), euro(u.onttrokkenGeen)],
+    [uitklap("onttrokken", "Onttrokken", "Totaal onttrokken"), euroRond(u.onttrokken2029), euroRond(u.onttrokkenHuidig), euroRond(u.onttrokkenVab), euroRond(u.onttrokkenGeen)],
     ...onderdelen("onttrokken", [
-      [naam("↳ boven dividend", "Waarvan extra onttrokken (boven dividend)"), euro(u.extraOnttrokken), euro(u.extraOnttrokkenHuidig), euro(u.extraOnttrokkenVab), euro(u.extraOnttrokkenGeen)],
-      [naam("↳ herbelegd", "Waarvan direct herbelegd"), euro(u.opnieuwBelegd2029), euro(u.opnieuwBeleggdHuidig), euro(u.opnieuwBeleggdVab), euro(u.opnieuwBeleggdGeen)],
+      [naam("↳ boven dividend", "Waarvan extra onttrokken (boven dividend)"), euroRond(u.extraOnttrokken), euroRond(u.extraOnttrokkenHuidig), euroRond(u.extraOnttrokkenVab), euroRond(u.extraOnttrokkenGeen)],
+      [naam("↳ herbelegd", "Waarvan direct herbelegd"), euroRond(u.opnieuwBelegd2029), euroRond(u.opnieuwBeleggdHuidig), euroRond(u.opnieuwBeleggdVab), euroRond(u.opnieuwBeleggdGeen)],
     ]),
-    [naam("Uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), euro(u.uitgekeerd2029), euro(u.uitgekeerdHuidig), euro(u.uitgekeerdVab), euro(u.uitgekeerdGeen)],
-    [uitklap("kosten", "Kosten", "Fondskosten, rente op schulden, brokerkosten en transactiekosten samen"), ...kostenTotaal.map(euro)],
-    ...onderdelen("kosten", kosten.map(([kort, lang, ...bedragen]) => [naam(`↳ ${kort}`, lang), ...bedragen.map(euro)])),
+    [naam("Uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), euroRond(u.uitgekeerd2029), euroRond(u.uitgekeerdHuidig), euroRond(u.uitgekeerdVab), euroRond(u.uitgekeerdGeen)],
+    [uitklap("kosten", "Kosten", "Fondskosten, rente op schulden, brokerkosten en transactiekosten samen"), ...kostenTotaal.map(euroRond)],
+    ...onderdelen("kosten", kosten.map(([kort, lang, ...bedragen]) => [naam(`↳ ${kort}`, lang), ...bedragen.map(euroRond)])),
     { blok: "Belasting" },
-    [uitklap("belasting", "Totaal", "Totaal belasting (na heffingskorting)"), mv(nadruk(euro(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euro(u.belastingHuidig), mv(euro(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euro(u.belastingGeen)],
+    [uitklap("belasting", "Totaal", "Totaal belasting (na heffingskorting)"), mv(nadruk(euroRond(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euroRond(u.belastingHuidig), mv(euroRond(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euroRond(u.belastingGeen)],
     ...onderdelen("belasting", [
-      [naam("↳ heffingskortingen", "Heffingskortingen verrekend met box 3"), euro(u.kortingen2029), euro(u.kortingenHuidig), euro(u.kortingenVab), euro(u.kortingenGeen)],
+      [naam("↳ heffingskortingen", "Heffingskortingen verrekend met box 3"), euroRond(u.kortingen2029), euroRond(u.kortingenHuidig), euroRond(u.kortingenVab), euroRond(u.kortingenGeen)],
     ]),
     { blok: "Eindvermogen" },
-    [naam("Bruto", "Bruto eindvermogen"), mv(euro(u.eind2029), u.eind2029, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
-    [naam("Uitgesteld", "Nog te betalen belasting bij alles verkopen"), euro(u.latent), "€ 0", "€ 0", "€ 0"],
-    [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), mv(euro(u.eind2029 - u.latent), u.eind2029 - u.latent, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
+    [naam("Bruto", "Bruto eindvermogen"), mv(euroRond(u.eind2029), u.eind2029, u.eindHuidig), euroRond(u.eindHuidig), mv(euroRond(u.eindVab), u.eindVab, u.eindHuidig), mv(euroRond(u.eindGeen), u.eindGeen, u.eindHuidig)],
+    [naam("Uitgesteld", "Nog te betalen belasting bij alles verkopen"), euroRond(u.latent), "€ 0", "€ 0", "€ 0"],
+    [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), mv(euroRond(u.eind2029 - u.latent), u.eind2029 - u.latent, u.eindHuidig), euroRond(u.eindHuidig), mv(euroRond(u.eindVab), u.eindVab, u.eindHuidig), mv(euroRond(u.eindGeen), u.eindGeen, u.eindHuidig)],
   ].map(kies));
   element("tot").querySelectorAll(".uitklapknop").forEach(knop => {
     knop.onclick = () => {
@@ -4711,7 +4722,7 @@ function vatSpreidingSamen(uitkomsten) {
   };
   const rij = (label, kies) => {
     const waarden = percentielen(kies);
-    const regel = [label, ...waarden.slice(0, 3).map(euro)];
+    const regel = [label, ...waarden.slice(0, 3).map(euroRond)];
     regel.mediaan = waarden[1];
     regel.waarden = waarden;
     return regel;
@@ -5586,7 +5597,7 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
         const w = waarden(x), w0 = metEerste ? waarden(eerste) : null;
         const getal = s => (soort === "m" ? w[s].mediaan : w[s]);
         const getal0 = s => (soort === "m" ? w0[s].mediaan : w0[s]);
-        const tekst = s => (soort === "m" ? w[s][2] : euro(w[s]));
+        const tekst = s => (soort === "m" ? w[s][2] : euroRond(w[s]));
         return systemen.map(([s]) => {
           const t = s === "2029" && laagIsGoed ? nadruk(tekst(s)) : tekst(s); // belasting in het 2029-stelsel valt extra op
           if (systemen.length === 1) { // één stelsel: de tabbladen vergelijken met het eerste tabblad
@@ -5755,7 +5766,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const getekend = element(ids.grafiek).clientWidth;
   const bedragPx = opBreedte ? 12 : Math.max(9, Math.min(12, getekend ? 13000 / getekend : 12)), bedragSchaal = bedragPx / (opBreedte ? 13 : 12);
   // Bij Scenario's alleen het vermogen; bij Vergelijken ook de betaalde belasting en het stelsel.
-  const labelTekst = (l, bedrag) => opBreedte ? euro(bedrag) : `${euro(bedrag)} (${euro(l.belasting)})${naamTekst(l)}`;
+  const labelTekst = (l, bedrag) => opBreedte ? euroRond(bedrag) : `${euroRond(bedrag)} (${euroRond(l.belasting)})${naamTekst(l)}`;
   // Uitgebreide weergave bij Scenario's: de grafiek deelt de rij met de totalen en de boxplot, dus er is minder ruimte tussen de lijnen en de bedragen.
   const krap = opBreedte && getekend > 0 && getekend < 700 && !document.body.classList.contains("eenvoudig");
   const KOPBEDRAG = opBreedte ? "Vermogen" : "Vermogen (betaalde belasting)", KOPTAB = opBreedte ? "Stelsel" : "Scenario";
@@ -5855,8 +5866,8 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     gids.setAttribute("x1", x(i)); gids.setAttribute("x2", x(i)); gids.setAttribute("visibility", "visible");
     tip.innerHTML = `<b>${jaarTekst(i) === "start" ? "Start" : "Eind " + jaarTekst(i)}</b>` + lijnen.filter(l => i < l.punten.length)
       .sort((a, b) => b.punten[i] - a.punten[i])
-      .map(l => `<span${metNaam && markeerTab && l.tab !== markeerTab ? ' style="opacity:.35"' : ""}><i style="background:${l.kleur}"></i>${veilig(l.naam)}: ${euro(l.punten[i])}</span>`).join("") +
-      nettoLijnen.filter(n => n.i === i).map(n => `<span${metNaam && markeerTab && n.tab !== markeerTab ? ' style="opacity:.35"' : ""}><i style="background:${n.kleur}"></i>${veilig(n.naam)}: ${euro(n.naar)}</span>`).join("");
+      .map(l => `<span${metNaam && markeerTab && l.tab !== markeerTab ? ' style="opacity:.35"' : ""}><i style="background:${l.kleur}"></i>${veilig(l.naam)}: ${(i === l.punten.length - 1 ? euroRond : euro)(l.punten[i])}</span>`).join("") +
+      nettoLijnen.filter(n => n.i === i).map(n => `<span${metNaam && markeerTab && n.tab !== markeerTab ? ' style="opacity:.35"' : ""}><i style="background:${n.kleur}"></i>${veilig(n.naam)}: ${euroRond(n.naar)}</span>`).join("");
     tip.hidden = false;
     const links0 = x(i) / B * vak.width + (vak.left - kaderVak.left);
     tip.style.left = (links0 + tip.offsetWidth + 20 > kaderVak.width ? links0 - tip.offsetWidth - 12 : links0 + 12) + "px";
@@ -5937,7 +5948,7 @@ function staafGrafiek(titel, groepen, metLegenda, altijdWaarde, legendaFilter = 
     g.balken.forEach((b, bi) => {
       const [laag, mediaan, hoog, q1 = laag, q3 = hoog] = b.waarden, x0 = begin + bi * (breedte + tussen), xm = x0 + breedte / 2;
       const kap = Math.min(6, breedte / 3);
-      svg += `<g><title>${veilig(g.naam)} – ${veilig(b.naam)}: mediaan ${euro(mediaan)} (10%: ${euro(laag)}, 25%: ${euro(q1)}, 75%: ${euro(q3)}, 90%: ${euro(hoog)})</title>` +
+      svg += `<g><title>${veilig(g.naam)} – ${veilig(b.naam)}: mediaan ${euroRond(mediaan)} (10%: ${euroRond(laag)}, 25%: ${euroRond(q1)}, 75%: ${euroRond(q3)}, 90%: ${euroRond(hoog)})</title>` +
         `<line x1="${xm}" x2="${xm}" y1="${y(laag)}" y2="${y(q1)}" style="stroke:var(--tekst)" stroke-width="1.6"/>` +
         `<line x1="${xm}" x2="${xm}" y1="${y(q3)}" y2="${y(hoog)}" style="stroke:var(--tekst)" stroke-width="1.6"/>` +
         `<line x1="${xm - kap}" x2="${xm + kap}" y1="${y(laag)}" y2="${y(laag)}" style="stroke:var(--tekst)" stroke-width="1.6"/>` +

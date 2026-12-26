@@ -82,29 +82,29 @@ function tekenTotalen() {
   // Bij belasting is een lager bedrag gunstig; de percentages zijn ten opzichte van het huidige stelsel.
   tabelBlokken("tot", ["", naam("2029", "2029-stelsel"), naam("Huidig", "Huidig stelsel"), naam("VAB", "Vermogensaanwasbelasting"), naam("Geen", "Zonder belasting")].filter((_, i) => i === 0 || st.has(["2029", "huidig", "vab", "geen"][i - 1])), [
     { blok: "Inkomsten" },
-    [naam("Inleg", "Inleg (onbelast)"), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd), euro(u.inkomsten + u.ingelegd)],
-    ["Dividend", euro(u.dividend2029), euro(u.dividendHuidig), euro(u.dividendVab), euro(u.dividendGeen)],
-    [naam("Rente", "Rente op spaargeld (belast)"), euro(u.renteTotaal2029), euro(u.renteTotaalHuidig), euro(u.renteTotaalVab), euro(u.renteTotaalGeen)],
-    [naam("Winst", "Gerealiseerde winst door verkopen (belast)"), euro(u.winst2029), geen, geen, geen],
-    [naam("Geoogst", "Winst geoogst en herbelegd (tax gain harvesting)"), euro(u.geoogst), geen, geen, geen],
+    [naam("Inleg", "Inleg (onbelast)"), euroRond(u.inkomsten + u.ingelegd), euroRond(u.inkomsten + u.ingelegd), euroRond(u.inkomsten + u.ingelegd), euroRond(u.inkomsten + u.ingelegd)],
+    ["Dividend", euroRond(u.dividend2029), euroRond(u.dividendHuidig), euroRond(u.dividendVab), euroRond(u.dividendGeen)],
+    [naam("Rente", "Rente op spaargeld (belast)"), euroRond(u.renteTotaal2029), euroRond(u.renteTotaalHuidig), euroRond(u.renteTotaalVab), euroRond(u.renteTotaalGeen)],
+    [naam("Winst", "Gerealiseerde winst door verkopen (belast)"), euroRond(u.winst2029), geen, geen, geen],
+    [naam("Geoogst", "Winst geoogst en herbelegd (tax gain harvesting)"), euroRond(u.geoogst), geen, geen, geen],
     { blok: "Uitgaven" },
-    [uitklap("onttrokken", "Onttrokken", "Totaal onttrokken"), euro(u.onttrokken2029), euro(u.onttrokkenHuidig), euro(u.onttrokkenVab), euro(u.onttrokkenGeen)],
+    [uitklap("onttrokken", "Onttrokken", "Totaal onttrokken"), euroRond(u.onttrokken2029), euroRond(u.onttrokkenHuidig), euroRond(u.onttrokkenVab), euroRond(u.onttrokkenGeen)],
     ...onderdelen("onttrokken", [
-      [naam("↳ boven dividend", "Waarvan extra onttrokken (boven dividend)"), euro(u.extraOnttrokken), euro(u.extraOnttrokkenHuidig), euro(u.extraOnttrokkenVab), euro(u.extraOnttrokkenGeen)],
-      [naam("↳ herbelegd", "Waarvan direct herbelegd"), euro(u.opnieuwBelegd2029), euro(u.opnieuwBeleggdHuidig), euro(u.opnieuwBeleggdVab), euro(u.opnieuwBeleggdGeen)],
+      [naam("↳ boven dividend", "Waarvan extra onttrokken (boven dividend)"), euroRond(u.extraOnttrokken), euroRond(u.extraOnttrokkenHuidig), euroRond(u.extraOnttrokkenVab), euroRond(u.extraOnttrokkenGeen)],
+      [naam("↳ herbelegd", "Waarvan direct herbelegd"), euroRond(u.opnieuwBelegd2029), euroRond(u.opnieuwBeleggdHuidig), euroRond(u.opnieuwBeleggdVab), euroRond(u.opnieuwBeleggdGeen)],
     ]),
-    [naam("Uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), euro(u.uitgekeerd2029), euro(u.uitgekeerdHuidig), euro(u.uitgekeerdVab), euro(u.uitgekeerdGeen)],
-    [uitklap("kosten", "Kosten", "Fondskosten, rente op schulden, brokerkosten en transactiekosten samen"), ...kostenTotaal.map(euro)],
-    ...onderdelen("kosten", kosten.map(([kort, lang, ...bedragen]) => [naam(`↳ ${kort}`, lang), ...bedragen.map(euro)])),
+    [naam("Uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), euroRond(u.uitgekeerd2029), euroRond(u.uitgekeerdHuidig), euroRond(u.uitgekeerdVab), euroRond(u.uitgekeerdGeen)],
+    [uitklap("kosten", "Kosten", "Fondskosten, rente op schulden, brokerkosten en transactiekosten samen"), ...kostenTotaal.map(euroRond)],
+    ...onderdelen("kosten", kosten.map(([kort, lang, ...bedragen]) => [naam(`↳ ${kort}`, lang), ...bedragen.map(euroRond)])),
     { blok: "Belasting" },
-    [uitklap("belasting", "Totaal", "Totaal belasting (na heffingskorting)"), mv(nadruk(euro(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euro(u.belastingHuidig), mv(euro(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euro(u.belastingGeen)],
+    [uitklap("belasting", "Totaal", "Totaal belasting (na heffingskorting)"), mv(nadruk(euroRond(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euroRond(u.belastingHuidig), mv(euroRond(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euroRond(u.belastingGeen)],
     ...onderdelen("belasting", [
-      [naam("↳ heffingskortingen", "Heffingskortingen verrekend met box 3"), euro(u.kortingen2029), euro(u.kortingenHuidig), euro(u.kortingenVab), euro(u.kortingenGeen)],
+      [naam("↳ heffingskortingen", "Heffingskortingen verrekend met box 3"), euroRond(u.kortingen2029), euroRond(u.kortingenHuidig), euroRond(u.kortingenVab), euroRond(u.kortingenGeen)],
     ]),
     { blok: "Eindvermogen" },
-    [naam("Bruto", "Bruto eindvermogen"), mv(euro(u.eind2029), u.eind2029, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
-    [naam("Uitgesteld", "Nog te betalen belasting bij alles verkopen"), euro(u.latent), "€ 0", "€ 0", "€ 0"],
-    [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), mv(euro(u.eind2029 - u.latent), u.eind2029 - u.latent, u.eindHuidig), euro(u.eindHuidig), mv(euro(u.eindVab), u.eindVab, u.eindHuidig), mv(euro(u.eindGeen), u.eindGeen, u.eindHuidig)],
+    [naam("Bruto", "Bruto eindvermogen"), mv(euroRond(u.eind2029), u.eind2029, u.eindHuidig), euroRond(u.eindHuidig), mv(euroRond(u.eindVab), u.eindVab, u.eindHuidig), mv(euroRond(u.eindGeen), u.eindGeen, u.eindHuidig)],
+    [naam("Uitgesteld", "Nog te betalen belasting bij alles verkopen"), euroRond(u.latent), "€ 0", "€ 0", "€ 0"],
+    [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), mv(euroRond(u.eind2029 - u.latent), u.eind2029 - u.latent, u.eindHuidig), euroRond(u.eindHuidig), mv(euroRond(u.eindVab), u.eindVab, u.eindHuidig), mv(euroRond(u.eindGeen), u.eindGeen, u.eindHuidig)],
   ].map(kies));
   element("tot").querySelectorAll(".uitklapknop").forEach(knop => {
     knop.onclick = () => {
@@ -143,7 +143,7 @@ function vatSpreidingSamen(uitkomsten) {
   };
   const rij = (label, kies) => {
     const waarden = percentielen(kies);
-    const regel = [label, ...waarden.slice(0, 3).map(euro)];
+    const regel = [label, ...waarden.slice(0, 3).map(euroRond)];
     regel.mediaan = waarden[1];
     regel.waarden = waarden;
     return regel;

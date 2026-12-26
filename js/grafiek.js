@@ -75,7 +75,7 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const getekend = element(ids.grafiek).clientWidth;
   const bedragPx = opBreedte ? 12 : Math.max(9, Math.min(12, getekend ? 13000 / getekend : 12)), bedragSchaal = bedragPx / (opBreedte ? 13 : 12);
   // Bij Scenario's alleen het vermogen; bij Vergelijken ook de betaalde belasting en het stelsel.
-  const labelTekst = (l, bedrag) => opBreedte ? euro(bedrag) : `${euro(bedrag)} (${euro(l.belasting)})${naamTekst(l)}`;
+  const labelTekst = (l, bedrag) => opBreedte ? euroRond(bedrag) : `${euroRond(bedrag)} (${euroRond(l.belasting)})${naamTekst(l)}`;
   // Uitgebreide weergave bij Scenario's: de grafiek deelt de rij met de totalen en de boxplot, dus er is minder ruimte tussen de lijnen en de bedragen.
   const krap = opBreedte && getekend > 0 && getekend < 700 && !document.body.classList.contains("eenvoudig");
   const KOPBEDRAG = opBreedte ? "Vermogen" : "Vermogen (betaalde belasting)", KOPTAB = opBreedte ? "Stelsel" : "Scenario";
@@ -175,8 +175,8 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
     gids.setAttribute("x1", x(i)); gids.setAttribute("x2", x(i)); gids.setAttribute("visibility", "visible");
     tip.innerHTML = `<b>${jaarTekst(i) === "start" ? "Start" : "Eind " + jaarTekst(i)}</b>` + lijnen.filter(l => i < l.punten.length)
       .sort((a, b) => b.punten[i] - a.punten[i])
-      .map(l => `<span${metNaam && markeerTab && l.tab !== markeerTab ? ' style="opacity:.35"' : ""}><i style="background:${l.kleur}"></i>${veilig(l.naam)}: ${euro(l.punten[i])}</span>`).join("") +
-      nettoLijnen.filter(n => n.i === i).map(n => `<span${metNaam && markeerTab && n.tab !== markeerTab ? ' style="opacity:.35"' : ""}><i style="background:${n.kleur}"></i>${veilig(n.naam)}: ${euro(n.naar)}</span>`).join("");
+      .map(l => `<span${metNaam && markeerTab && l.tab !== markeerTab ? ' style="opacity:.35"' : ""}><i style="background:${l.kleur}"></i>${veilig(l.naam)}: ${(i === l.punten.length - 1 ? euroRond : euro)(l.punten[i])}</span>`).join("") +
+      nettoLijnen.filter(n => n.i === i).map(n => `<span${metNaam && markeerTab && n.tab !== markeerTab ? ' style="opacity:.35"' : ""}><i style="background:${n.kleur}"></i>${veilig(n.naam)}: ${euroRond(n.naar)}</span>`).join("");
     tip.hidden = false;
     const links0 = x(i) / B * vak.width + (vak.left - kaderVak.left);
     tip.style.left = (links0 + tip.offsetWidth + 20 > kaderVak.width ? links0 - tip.offsetWidth - 12 : links0 + 12) + "px";
@@ -257,7 +257,7 @@ function staafGrafiek(titel, groepen, metLegenda, altijdWaarde, legendaFilter = 
     g.balken.forEach((b, bi) => {
       const [laag, mediaan, hoog, q1 = laag, q3 = hoog] = b.waarden, x0 = begin + bi * (breedte + tussen), xm = x0 + breedte / 2;
       const kap = Math.min(6, breedte / 3);
-      svg += `<g><title>${veilig(g.naam)} – ${veilig(b.naam)}: mediaan ${euro(mediaan)} (10%: ${euro(laag)}, 25%: ${euro(q1)}, 75%: ${euro(q3)}, 90%: ${euro(hoog)})</title>` +
+      svg += `<g><title>${veilig(g.naam)} – ${veilig(b.naam)}: mediaan ${euroRond(mediaan)} (10%: ${euroRond(laag)}, 25%: ${euroRond(q1)}, 75%: ${euroRond(q3)}, 90%: ${euroRond(hoog)})</title>` +
         `<line x1="${xm}" x2="${xm}" y1="${y(laag)}" y2="${y(q1)}" style="stroke:var(--tekst)" stroke-width="1.6"/>` +
         `<line x1="${xm}" x2="${xm}" y1="${y(q3)}" y2="${y(hoog)}" style="stroke:var(--tekst)" stroke-width="1.6"/>` +
         `<line x1="${xm - kap}" x2="${xm + kap}" y1="${y(laag)}" y2="${y(laag)}" style="stroke:var(--tekst)" stroke-width="1.6"/>` +

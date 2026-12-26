@@ -189,7 +189,7 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
         const w = waarden(x), w0 = metEerste ? waarden(eerste) : null;
         const getal = s => (soort === "m" ? w[s].mediaan : w[s]);
         const getal0 = s => (soort === "m" ? w0[s].mediaan : w0[s]);
-        const tekst = s => (soort === "m" ? w[s][2] : euro(w[s]));
+        const tekst = s => (soort === "m" ? w[s][2] : euroRond(w[s]));
         return systemen.map(([s]) => {
           const t = s === "2029" && laagIsGoed ? nadruk(tekst(s)) : tekst(s); // belasting in het 2029-stelsel valt extra op
           if (systemen.length === 1) { // één stelsel: de tabbladen vergelijken met het eerste tabblad

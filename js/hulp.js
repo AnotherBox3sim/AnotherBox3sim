@@ -6,6 +6,10 @@ const element = id => document.getElementById(id);
 
 const euro = bedrag => "€ " + Math.round(bedrag).toLocaleString("nl-NL");
 
+// Totalen en eindbedragen: afgerond op honderden euro's, want de uitkomst van een simulatie is niet op de euro nauwkeurig.
+// Onder de € 100 blijft het bedrag exact, zodat kleine kosten niet als € 0 verschijnen. De tabel per jaar gebruikt euro().
+const euroRond = bedrag => euro(Math.abs(bedrag) < 100 ? bedrag : Math.round(bedrag / 100) * 100);
+
 const procent = deel => (deel * 100).toLocaleString("nl-NL", { maximumFractionDigits: 2 }) + "%";
 
 const aantalPersonen = p => (p.partner ? 2 : 1);
