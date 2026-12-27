@@ -422,6 +422,15 @@ maakRedditKnoppen(["vt", "vm", "tot", "mcBelasting", "mcVermogen", "mcTotalen"])
 
 element("exportjarencompact").onclick = () => exporteerJarenCompact(element("jaren"), "resultaten-per-jaar-compact.png");
 
+// Sommige browsers leggen de schuifbalk over de inhoud heen, dus over de onderste regel van een brede tabel. Zo'n tabel krijgt er een strook onder.
+// Neemt de schuifbalk zelf al ruimte in (het vak is dan hoger dan de inhoud plus de randen), dan is dat niet nodig.
+{
+  const kijker = new ResizeObserver(maten => new Set(maten.map(({ target }) => target.closest(".w"))).forEach(vak => {
+    vak.classList.toggle("schuifstrook", vak.scrollWidth > vak.clientWidth + 1 && vak.offsetHeight - vak.clientHeight < 5);
+  }));
+  document.querySelectorAll(".w > table").forEach(tabel => { kijker.observe(tabel); kijker.observe(tabel.parentElement); });
+}
+
 // De tabel met totalen is alleen in te klappen als hij niet samen met de invoer op het scherm past.
 window.addEventListener("resize", controleerTotalen);
 {

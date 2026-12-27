@@ -781,6 +781,10 @@ details.aannames li {
   border-radius: 12px;
   box-shadow: var(--schaduw);
 }
+/* Past een tabel niet in de breedte en ligt de schuifbalk over de inhoud heen, dan krijgt de balk een eigen strook onder de tabel (zie start.js). */
+.w.schuifstrook {
+  padding-bottom: 16px;
+}
 table {
   border-collapse: collapse;
   width: 100%;
