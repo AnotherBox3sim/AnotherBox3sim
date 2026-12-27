@@ -951,6 +951,27 @@ tr.anders td:first-child {
   font-size: 14px;
   text-align: center;
 }
+/* Er staat al een voorlopig resultaat: alleen een kleine melding rechtsboven, over de rand van de boxplot. */
+.simbezig.klein {
+  inset: -9px 10px auto auto;
+  flex-direction: row;
+  gap: 8px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--vlak);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#eindbezig.klein {
+  top: 3px; /* dit vak snijdt af wat erbuiten valt */
+}
+.simbezig.klein progress {
+  width: 60px;
+}
+.simbezig.klein .aantal {
+  font-size: 12px;
+}
 .simbezig[hidden] {
   display: none;
 }

@@ -137,11 +137,13 @@ function toonInvoertabel(kop, rijen, zichtbaar, systemen) {
 // Vult de resultatentabel en de boxplots. Ontbreken er nog simulaties, dan worden die eerst op de achtergrond doorgerekend;
 // intussen staan er puntjes in de tabel en een vlak met de voortgang over de boxplots.
 function toonVergelijkSpreiding(resultaten, zichtbaar) {
-  resultaten.forEach(x => { x.spreiding = x.vast ? null : spreidingVan(x.p); });
-  toonVergelijkResultaten(resultaten, zichtbaar);
-  const compleet = resultaten.every(x => x.vast || x.spreiding);
-  if (compleet) tekenSpreidingVergelijking(resultaten);
-  rekenSimulaties(resultaten.map(x => x.p), "vgbezig", () => toonVergelijkSpreiding(resultaten, zichtbaar));
+  const toon = () => {
+    resultaten.forEach(x => { x.spreiding = x.vast ? null : spreidingVan(x.p); });
+    toonVergelijkResultaten(resultaten, zichtbaar);
+    if (resultaten.every(x => x.vast || x.spreiding)) tekenSpreidingVergelijking(resultaten);
+  };
+  toon();
+  rekenSimulaties(resultaten.map(x => x.p), "vgbezig", toon, () => toonVergelijkSpreiding(resultaten, zichtbaar));
 }
 
 // Bouwstenen voor de tabellen. Blokkop; bij resultaatblokken staan de kopjes 2029-stelsel en huidig stelsel in dezelfde regel.
@@ -189,9 +191,9 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
       ["Mediaan netto eindvermogen", "netto", "m", false],
     ].flatMap(def => {
       if (def === "MEDIAAN") {
-        const aantallen = [...new Set(resultaten.map(x => x.p.sims))].map(n => n.toLocaleString("nl-NL")); // meestal voor alle tabbladen gelijk
-        element("vgspreidingkop").textContent = `Spreiding over ${aantallen.join(" / ")} simulaties`;
-        return [blok(`Mediaan over alle simulaties (${aantallen.join(" / ")} simulaties)`, true)];
+        const rekenend = resultaten.filter(x => !x.vast).find(x => x.spreiding?.aantal) || resultaten[0]; // het aantal is voor alle scenario's gelijk
+        element("vgspreidingkop").textContent = `Spreiding over ${simulatieTekst(rekenend.p)}`;
+        return [blok(`Mediaan over alle simulaties (${simulatieTekst(rekenend.p)})`, true)];
       }
       if (def === "RESTSCHULD") return [duoRij("Restschuld (niet van het eindvermogen afgetrokken)", resultaten.map(x => systemen.map(() => euroRond(x.u.restschuld))))];
       const [label, post, soort, laagIsGoed] = def;

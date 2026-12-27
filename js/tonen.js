@@ -126,48 +126,51 @@ function tekenTotalen() {
 
 const tekstKans = aandeel => (aandeel * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "%";
 
-// Eén simulatie met een willekeurige trekking uit de hele dataset. Alleen de eindgetallen worden bewaard, niet alle jaren.
-function simulatieUitkomst(p, nummer) {
-  const { nieuw, huidig, vab, geen } = simuleer(p, maakSimulatieRendementen(p, nummer));
-  const kort = ({ belasting, eind, netto }) => ({ belasting, eind, netto });
-  return { nieuw: { ...kort(nieuw), latent: nieuw.latent }, huidig: kort(huidig), vab: kort(vab), geen: kort(geen) };
-}
-
-// Vat de uitkomsten van alle simulaties samen, per stelsel (nieuw, huidig, vab, geen):
+// Vat de uitkomsten van de eerste aantal simulaties samen (getallen: zie BEWAARD in rekenkernen.js), per stelsel (nieuw, huidig, vab, geen):
 // - belasting (betaald), belastingMetUitgesteld, bruto en netto (eindvermogen vóór en na uitgestelde belasting): elk met .mediaan,
 //   .waarden = [10e, 50e, 90e, 25e, 75e percentiel] als getallen en .teksten = [laag, mediaan, hoog];
 // - kansBruto en kansNetto: het aandeel simulaties waarin het eindvermogen (inclusief spaargeld) op € 0 of minder uitkomt.
 // Alleen het 2029-stelsel kent uitgestelde belasting; bij de andere stelsels is bruto gelijk aan netto.
-function vatSpreidingSamen(uitkomsten) {
-  const verdeling = kies => {
-    const gesorteerd = uitkomsten.map(kies).sort((a, b) => a - b);
+function vatSpreidingSamen(getallen, aantal) {
+  const reeks = (stelsel, post) => {
+    const plek = BEWAARD.findIndex(([s, q]) => s === stelsel && q === post);
+    return Float64Array.from({ length: aantal }, (_, i) => getallen[i * BEWAARD.length + plek]);
+  };
+  const verdeling = waardenVan => {
+    const gesorteerd = waardenVan.slice().sort();
     const op = q => gesorteerd[Math.min(gesorteerd.length - 1, Math.floor(q * (gesorteerd.length - 1) + 0.5))];
     const waarden = [0.1, 0.5, 0.9, 0.25, 0.75].map(op); // de laatste twee (kwartielen) zijn voor de boxplots
     return { waarden, mediaan: waarden[1], teksten: waarden.slice(0, 3).map(euroRond) };
   };
-  const kansOpNul = kies => {
-    const aantal = uitkomsten.filter(u => kies(u) <= 0.5).length;
-    return { kans: aantal / uitkomsten.length, aantal, van: uitkomsten.length };
+  const kansOpNul = waardenVan => {
+    const leeg = waardenVan.filter(w => w <= 0.5).length;
+    return { kans: leeg / aantal, aantal: leeg, van: aantal };
   };
   const zonderUitgesteld = stelsel => {
-    const belasting = verdeling(u => u[stelsel].belasting), eind = verdeling(u => u[stelsel].eind), kans = kansOpNul(u => u[stelsel].eind);
+    const belasting = verdeling(reeks(stelsel, "belasting")), eindReeks = reeks(stelsel, "eind"), eind = verdeling(eindReeks), kans = kansOpNul(eindReeks);
     return { belasting, belastingMetUitgesteld: belasting, bruto: eind, netto: eind, kansBruto: kans, kansNetto: kans };
   };
+  const betaald = reeks("nieuw", "belasting"), bruto = reeks("nieuw", "eind"), latent = reeks("nieuw", "latent"), netto = bruto.map((w, i) => w - latent[i]);
   return {
     nieuw: {
-      belasting: verdeling(u => u.nieuw.belasting), belastingMetUitgesteld: verdeling(u => u.nieuw.belasting + u.nieuw.latent),
-      bruto: verdeling(u => u.nieuw.eind), netto: verdeling(u => u.nieuw.netto),
-      kansBruto: kansOpNul(u => u.nieuw.eind), kansNetto: kansOpNul(u => u.nieuw.netto),
+      belasting: verdeling(betaald), belastingMetUitgesteld: verdeling(betaald.map((w, i) => w + latent[i])),
+      bruto: verdeling(bruto), netto: verdeling(netto), kansBruto: kansOpNul(bruto), kansNetto: kansOpNul(netto),
     },
     huidig: zonderUitgesteld("huidig"), vab: zonderUitgesteld("vab"), geen: zonderUitgesteld("geen"),
   };
+}
+
+// "4.000 simulaties", of zolang er nog wordt gerekend "de eerste 500 van 4.000 simulaties (voorlopig)".
+function simulatieTekst(p) {
+  const sims = p.sims.toLocaleString("nl-NL"), eerste = spreidingVan(p)?.aantal;
+  return eerste ? `de eerste ${eerste.toLocaleString("nl-NL")} van ${sims} simulaties (voorlopig)` : `${sims} simulaties`;
 }
 
 // Kop boven de spreiding; in de simpele weergave staat alleen het eindvermogen naast de grafiek.
 function zetSpreidingKop() {
   if (typeof invoer === "undefined" || !invoer || !invoer.sims) return;
   const aantal = invoer.sims.toLocaleString("nl-NL");
-  element("spreidingkop").textContent = document.body.classList.contains("eenvoudig") ? "Eindvermogen" : `Spreiding over ${aantal} simulaties`;
+  element("spreidingkop").textContent = document.body.classList.contains("eenvoudig") ? "Eindvermogen" : `Spreiding over ${simulatieTekst(invoer)}`;
   element("spreidingtoelichting").textContent = element("eindtoelichting").textContent =
     `Spreiding over ${aantal} simulaties: boxplot met de mediaan (het getal boven de boxplot en de streep in het vak), het vak van het 25e tot 75e percentiel en de lijnen van het 10e tot 90e percentiel.`;
 }
@@ -192,9 +195,9 @@ function toonSpreiding() {
     [label, ...bron.teksten.map((tekst, i) => (referentie ? metVerschil(tekst, bron.waarden[i], referentie.waarden[i], laagIsGoed) : tekst))];
 
   // Titels voor de export (Reddit-tabel): in de lege eerste cel van de kopregel, met het aantal simulaties.
-  const aantalSims = invoer.sims.toLocaleString("nl-NL");
-  element("mcBelasting").dataset.exporttitel = `Spreiding belasting over de hele periode (met ${aantalSims} simulaties)`;
-  element("mcVermogen").dataset.exporttitel = `Spreiding eindvermogen (met ${aantalSims} simulaties)`;
+  const aantalSims = simulatieTekst(invoer);
+  element("mcBelasting").dataset.exporttitel = `Spreiding belasting over de hele periode (met ${aantalSims})`;
+  element("mcVermogen").dataset.exporttitel = `Spreiding eindvermogen (met ${aantalSims})`;
 
   // Korte namen, zodat de tabellen naast de boxplots passen; de volledige omschrijving verschijnt als je de muis erop houdt.
   const naam = (kort, lang) => `<span title="${lang}">${kort}</span>`;
@@ -516,28 +519,37 @@ const spreidingSleutel = p => {
   rest.simBron = verdeling ? bron : (heeftData() ? "historisch" : "vast:" + vastRend);
   return `s|${maandSig()}|${simulatieZaad}|${JSON.stringify(rest)}`;
 };
-// De spreiding uit de cache, of null als de simulaties nog niet zijn doorgerekend (zie rekenSimulaties).
-const spreidingVan = p => rekenCache.get(spreidingSleutel(p)) || null;
-const spreidingOntbreekt = p => !heeftVastRendement(p) && !spreidingVan(p); // bij een vast rendement zijn er geen simulaties nodig
+// De spreiding: uit de cache, anders een voorlopig resultaat (met .aantal), of null als er nog niets is (zie rekenSimulaties).
+function spreidingVan(p) {
+  const sleutel = spreidingSleutel(p);
+  return rekenCache.get(sleutel) || halfKlaar.get(sleutel)?.voorlopig || null;
+}
+const spreidingOntbreekt = p => !heeftVastRendement(p) && !rekenCache.has(spreidingSleutel(p)); // bij een vast rendement zijn er geen simulaties nodig
 
-// De simulaties worden in korte stukjes doorgerekend, zodat de pagina intussen reageert en de voortgang toont.
+// De simulaties worden in stukken doorgerekend, zo mogelijk op meerdere processorkernen (zie rekenkernen.js).
 // Elke nieuwe berekening of tabbladwissel verhoogt rekenRonde; een oudere ronde stopt dan vanzelf.
-// Wat al is doorgerekend blijft in halfKlaar staan, zodat een volgende ronde daar verdergaat.
+// Wat al is doorgerekend blijft in halfKlaar staan, zodat een volgende ronde daar verdergaat: getallen (zie BEWAARD),
+// af (welke simulaties klaar zijn), aantal (hoeveel) en voorlopig (de spreiding over de eerste simulaties).
 let rekenRonde = 0;
 const halfKlaar = new Map();
-const REKENSTUK = 40; // milliseconden rekenen per stukje
+const STUKGROOTTE = 50; // simulaties per stuk
+const TUSSENSTANDEN = [500, 5000]; // na zoveel simulaties staat er een voorlopig resultaat, als het minstens twee keer zoveel worden
 
-// Vlak over de boxplots met de voortgang; zonder aantal wordt het verborgen.
-function toonVoortgang(id, gedaan = null, totaal = 1) {
-  if (id === "mcbezig") toonVoortgang("eindbezig", gedaan, totaal); // de boxplot naast de grafiek hoort bij dezelfde simulaties
+// Vlak over de boxplots met de voortgang; zonder aantal wordt het verborgen. Bij een voorlopig resultaat is het klein, zodat de boxplots te zien zijn.
+function toonVoortgang(id, gedaan = null, totaal = 1, voorlopig = false) {
+  if (id === "mcbezig") toonVoortgang("eindbezig", gedaan, totaal, voorlopig); // de boxplot naast de grafiek hoort bij dezelfde simulaties
   const vlak = element(id), bezig = gedaan !== null;
   vlak.hidden = !bezig;
   vlak.parentNode.classList.toggle("bezig", bezig);
   const grafieken = vlak.parentNode.querySelector(".grafieken").id;
   document.querySelector(`[data-staafgroep="${grafieken}"]`).disabled = bezig; // geen verouderde boxplots exporteren
   if (!bezig) return;
+  vlak.classList.toggle("klein", voorlopig);
+  vlak.querySelector("b").textContent = voorlopig ? "Voorlopig" : "Simulaties worden doorgerekend…";
   vlak.querySelector("progress").value = gedaan / totaal;
-  vlak.querySelector(".aantal").textContent = `${gedaan.toLocaleString("nl-NL")} van ${totaal.toLocaleString("nl-NL")} (${Math.floor(gedaan / totaal * 100)}%)`;
+  const deel = `${Math.floor(gedaan / totaal * 100)}%`;
+  vlak.querySelector(".aantal").textContent = voorlopig && id === "eindbezig" ? deel // smal vak: alleen het percentage
+    : `${gedaan.toLocaleString("nl-NL")} van ${totaal.toLocaleString("nl-NL")} (${deel})`;
 }
 
 function stopSimulaties() {
@@ -546,32 +558,55 @@ function stopSimulaties() {
   toonVoortgang("vgbezig");
 }
 
-// Rekent de ontbrekende spreidingen voor deze invoer door en roept daarna klaar() aan.
-async function rekenSimulaties(lijst, vlak, klaar) {
+function halfKlaarVoor(sleutel, p) {
+  if (!halfKlaar.has(sleutel)) {
+    halfKlaar.set(sleutel, { getallen: new Float64Array(p.sims * BEWAARD.length), af: new Uint8Array(p.sims), aantal: 0, voorlopig: null });
+  }
+  return halfKlaar.get(sleutel);
+}
+
+// De stukken van de eerste tot simulaties die nog niet zijn doorgerekend.
+function openStukken({ p, half }, tot) {
+  const stukken = [];
+  const bewaar = (getallen, van) => {
+    half.getallen.set(getallen, van * BEWAARD.length);
+    for (let i = van; i < van + getallen.length / BEWAARD.length; i++) if (!half.af[i]) { half.af[i] = 1; half.aantal++; }
+  };
+  for (let van = 0; van < tot; van += STUKGROOTTE) {
+    const einde = Math.min(tot, van + STUKGROOTTE), open = half.af.subarray(van, einde).indexOf(0);
+    if (open >= 0) stukken.push({ p, van: van + open, tot: einde, bewaar });
+  }
+  return stukken;
+}
+
+// Rekent de ontbrekende spreidingen voor deze invoer door. tussenstand() volgt zodra er voor alle invoer een voorlopig resultaat is, klaar() aan het einde.
+async function rekenSimulaties(lijst, vlak, tussenstand, klaar) {
   stopSimulaties();
   const ronde = rekenRonde;
   const taken = new Map(lijst.filter(spreidingOntbreekt).map(p => [spreidingSleutel(p), p])); // gelijke invoer maar één keer
   if (!taken.size) return;
-  if (halfKlaar.size > 20) halfKlaar.clear();
-  taken.forEach((p, sleutel) => { if (!halfKlaar.has(sleutel)) halfKlaar.set(sleutel, []); });
-  const werk = [...taken].map(([sleutel, p]) => ({ sleutel, p, uitkomsten: halfKlaar.get(sleutel) }));
-  const totaal = werk.reduce((som, w) => som + w.p.sims, 0);
-  const meld = () => toonVoortgang(vlak, werk.reduce((som, w) => som + w.uitkomsten.length, 0), totaal);
+  for (const sleutel of halfKlaar.keys()) if (halfKlaar.size > 6 && !taken.has(sleutel)) halfKlaar.delete(sleutel); // het geheugen niet laten vollopen
+  const werk = [...taken].map(([sleutel, p]) => ({ sleutel, p, half: halfKlaarVoor(sleutel, p) }));
+  const totaal = telOp(werk, w => w.p.sims);
+  const meld = () => { if (ronde === rekenRonde) toonVoortgang(vlak, telOp(werk, w => w.half.aantal), totaal, werk.every(w => w.half.voorlopig)); };
+  const verouderd = () => werk.some(w => spreidingSleutel(w.p) !== w.sleutel); // data of zaad is intussen gewijzigd
   meld();
   await new Promise(verder => requestAnimationFrame(() => setTimeout(verder, 0))); // eerst het tabblad en de grafiek op het scherm
-  for (const { sleutel, p, uitkomsten } of werk) {
-    while (uitkomsten.length < p.sims) {
-      if (ronde !== rekenRonde) return;
-      if (spreidingSleutel(p) !== sleutel) return klaar(); // data of zaad is intussen gewijzigd: opnieuw beginnen
-      const tot = performance.now() + REKENSTUK;
-      do uitkomsten.push(simulatieUitkomst(p, uitkomsten.length)); while (uitkomsten.length < p.sims && performance.now() < tot);
-      meld();
-      await new Promise(verder => setTimeout(verder, 0));
-    }
+  // Eerst alle scenario's tot de eerste tussenstand, dan verder: zo is er snel iets te zien.
+  for (const stand of [...TUSSENSTANDEN, Infinity]) {
+    const doel = w => (stand * 2 <= w.p.sims ? stand : w.p.sims);
+    await verdeelOverKernen(werk.flatMap(w => openStukken(w, doel(w))), () => ronde === rekenRonde && !verouderd(), meld);
     if (ronde !== rekenRonde) return;
-    uitCache(sleutel, () => vatSpreidingSamen(uitkomsten));
-    halfKlaar.delete(sleutel);
+    if (verouderd()) return klaar(); // opnieuw beginnen
+    werk.forEach(w => {
+      if (doel(w) === w.p.sims) uitCache(w.sleutel, () => vatSpreidingSamen(w.half.getallen, w.p.sims));
+      else if (!(w.half.voorlopig?.aantal >= stand)) w.half.voorlopig = { ...vatSpreidingSamen(w.half.getallen, stand), aantal: stand };
+    });
+    if (werk.every(w => doel(w) === w.p.sims)) break;
+    tussenstand();
+    meld();
   }
+  werk.forEach(w => halfKlaar.delete(w.sleutel));
   stopSimulaties();
   klaar();
 }
@@ -607,89 +642,84 @@ function herbereken() {
   toonSpreiding();
   toonWaardeontwikkeling();
   toonJaren();
-  if (!element("sim").hidden) rekenSimulaties([invoer], "mcbezig", toonSpreidingOfReken); // op een ander tabblad pas zodra je terugkomt
+  if (!element("sim").hidden) rekenSimulaties([invoer], "mcbezig", toonSpreiding, toonSpreidingOfReken); // op een ander tabblad pas zodra je terugkomt
 }
 
 // Na het doorrekenen: de tabellen en boxplots invullen. De rest van het tabblad blijft zoals het is.
 function toonSpreidingOfReken() {
   toonSpreiding();
-  if (spreidingOntbreekt(invoer)) rekenSimulaties([invoer], "mcbezig", toonSpreidingOfReken);
+  if (spreidingOntbreekt(invoer)) rekenSimulaties([invoer], "mcbezig", toonSpreiding, toonSpreidingOfReken);
 }
 
 // Zoekt per stelsel de hoogste jaarlijkse onttrekking (in stappen van € 100) waarbij het eindvermogen in minstens
-// het gekozen aandeel van de simulaties boven € 0 blijft. Dezelfde simulaties (zelfde trekkingen) voor elke onttrekking,
-// zodat de slagingskans met de onttrekking daalt. Eerst verdubbelen tot elk stelsel faalt, daarna per stelsel halveren.
-// Geeft de tabelrijen [stelsel, maximale onttrekking, slagingskans] terug. melding(aantal) toont de voortgang.
-async function zoekMaxOnttrekking(p, doel, st, melding) {
-  const aantal = p.sims;
-  const toegestaneFouten = Math.floor((1 - doel) * aantal + 1e-9);
-  const stap = 100, plafond = 100000000;
-  // Wat we per stelsel meten: het eindvermogen, bij het 2029-stelsel bruto en netto (na uitgestelde belasting).
-  const metingen = [
-    { stelsel: "2029", soort: "bruto", naam: "2029-stelsel", eind: u => u.nieuw.eind },
-    { stelsel: "2029", soort: "netto", naam: "2029-stelsel netto", eind: u => u.nieuw.netto },
-    { stelsel: "huidig", naam: "Huidig stelsel", eind: u => u.huidig.eind },
-    { stelsel: "vab", naam: "VAB", eind: u => u.vab.eind },
-    { stelsel: "geen", naam: "Zonder belasting", eind: u => u.geen.eind },
-  ];
-  const reeksen = Array.from({ length: aantal }, (_, i) => maakSimulatieRendementen(p, i));
-  const cache = new Map();
-  let berekeningen = 0;
+// het gekozen aandeel van de simulaties boven € 0 blijft. Elke onttrekking gebruikt dezelfde simulaties (zelfde trekkingen).
+// Een simulatie die bij een bedrag op € 0 uitkomt, doet dat ook bij elk hoger bedrag. Per simulatie onthouden we daarom het hoogste bedrag
+// dat goed ging en het laagste dat misging, en rekenen we alleen door wat nog niet vaststaat. Eerst schatten met een deel van de simulaties,
+// dan met alle simulaties iets boven de schatting beginnen: daaronder staat de uitkomst van de meeste simulaties al vast.
+// Geeft per stelsel { bedrag, kans, ofMeer }; bedrag is null als het ook zonder onttrekking niet haalbaar is.
+// melding(aantal) toont de voortgang. Geeft null als mag() onderweg false wordt.
+const MAXSTAP = 100, MAXPLAFOND = 100000000, SCHATTING = 500;
+async function zoekMaxOnttrekking(p, doel, st, mag, melding) {
+  const { sims } = p;
   // Het minimale spaargeld blijft altijd staan. "Leeg" betekent dus: het eindvermogen is niet meer dan wat bij een
   // onbetaalbaar hoge onttrekking overblijft (zonder minimaal spaargeld is dat 0).
-  const leeg = p.spaarMin > 0 ? simuleer({ ...p, W0: 1e15, Wp: 0 }, reeksen[0]) : null;
-  const bodem = metingen.map(m => (leeg ? m.eind(leeg) : 0));
-  // Aantal simulaties waarin het eindvermogen €0 of minder is, per stelsel.
-  const meet = async w => {
-    if (cache.has(w)) return cache.get(w);
-    berekeningen++;
-    melding(berekeningen);
-    await new Promise(klaar => setTimeout(klaar, 0)); // de pagina mag de status tonen
-    const q = { ...p, W0: w, Wp: 0 };
-    const fouten = metingen.map(() => 0);
-    for (const r of reeksen) {
-      const u = simuleer(q, r);
-      metingen.forEach((m, i) => { if (m.eind(u) - bodem[i] <= 0.5) fouten[i]++; });
-    }
-    cache.set(w, fouten);
-    return fouten;
-  };
-  const nul = await meet(0);
-  const lo = nul.map((f, i) => (st.has(metingen[i].stelsel) && f <= toegestaneFouten ? 0 : null)); // hoogste bekende goede onttrekking
-  const hi = metingen.map(() => Infinity); // laagste bekende onttrekking die faalt
-  for (let w = stap; w <= plafond && hi.some((x, i) => lo[i] !== null && x === Infinity); w *= 2) {
-    const f = await meet(w);
-    metingen.forEach((_, i) => {
-      if (lo[i] === null || hi[i] !== Infinity) return;
-      if (f[i] <= toegestaneFouten) lo[i] = w; else hi[i] = w;
-    });
-  }
-  for (let i = 0; i < metingen.length; i++) {
-    if (lo[i] === null) continue;
-    while (hi[i] - lo[i] > stap && hi[i] !== Infinity) {
-      const midden = Math.floor((lo[i] + hi[i]) / 2 / stap) * stap;
-      const f = await meet(midden);
-      if (f[i] <= toegestaneFouten) lo[i] = midden; else hi[i] = midden;
-    }
-  }
-  const rijen = metingen.map(({ stelsel, soort, naam }, i) => {
-    if (!st.has(stelsel) || soort === "netto") return null; // 2029-stelsel netto laten we weg: alleen bruto
-    if (lo[i] === null) return [naam, "Niet haalbaar", `Ook zonder onttrekking is de slagingskans lager dan ${tekstKans(doel)}`];
-    const kans = 1 - (cache.get(lo[i])[i]) / aantal;
-    const boven = hi[i] === Infinity ? " of meer" : "";
-    return [naam, `<b>${euro(lo[i])}</b>${boven} per jaar (netto)`, tekstKans(kans)];
-  }).filter(Boolean);
-  // Per stelsel dezelfde uitkomst als platte tekst, met de slagingskans tussen haakjes (voor de tabel op Vergelijken).
-  const tekstVan = i => lo[i] === null ? "Niet haalbaar"
-    : `${euro(lo[i])}${hi[i] === Infinity ? " of meer" : ""} (${tekstKans(1 - cache.get(lo[i])[i] / aantal)})`;
-  const perStelsel = {};
-  metingen.forEach(({ stelsel, soort }, i) => {
-    if (!st.has(stelsel)) return;
-    const uit = perStelsel[stelsel] ||= {};
-    if (soort !== "netto") uit.bruto = tekstVan(i);
-    if (soort !== "bruto") uit.netto = tekstVan(i);
+  const leeg = p.spaarMin > 0 ? simuleer({ ...p, W0: 1e15, Wp: 0 }, maakSimulatieRendementen(p, 0)) : null;
+  const metingen = STELSELS.filter(([id]) => st.has(id)).map(([id]) => {
+    const post = id === "2029" ? "nieuw" : id; // 2029-stelsel: bruto, vóór uitgestelde belasting
+    return { id, plek: BEWAARD.findIndex(([stelsel, wat]) => stelsel === post && wat === "eind"), bodem: leeg ? leeg[post].eind : 0,
+      goed: new Float64Array(sims).fill(-1), mis: new Float64Array(sims).fill(Infinity) };
   });
-  return { rijen, berekeningen, perStelsel };
+  let geprobeerd = 0;
+  // Is de slagingskans bij onttrekking w hoog genoeg, gemeten over de eerste aantal simulaties?
+  const haalbaar = async (meting, w, aantal) => {
+    melding(++geprobeerd);
+    const open = [];
+    for (let i = 0; i < aantal; i++) if (meting.goed[i] < w && meting.mis[i] > w) open.push(i);
+    const q = { ...p, W0: w, Wp: 0 }, stukken = [];
+    for (let van = 0; van < open.length; van += STUKGROOTTE) {
+      const nummers = open.slice(van, van + STUKGROOTTE);
+      const bewaar = (getallen, begin) => {
+        for (let k = 0; k < getallen.length / BEWAARD.length; k++) {
+          const i = nummers[begin + k];
+          metingen.forEach(m => { // één simulatie rekent alle stelsels door
+            if (getallen[k * BEWAARD.length + m.plek] - m.bodem <= 0.5) m.mis[i] = Math.min(m.mis[i], w);
+            else m.goed[i] = Math.max(m.goed[i], w);
+          });
+        }
+      };
+      stukken.push({ p: q, van: 0, tot: nummers.length, nummers, bewaar });
+    }
+    await verdeelOverKernen(stukken, mag, () => {});
+    return fouten(meting, w, aantal) <= Math.floor((1 - doel) * aantal + 1e-9);
+  };
+  const fouten = (meting, w, aantal) => meting.mis.subarray(0, aantal).filter(grens => grens <= w).length;
+  // Vanaf begin omhoog tot het misgaat, daarna halveren tot de marge (een deel van het bedrag, minstens één stap). ofMeer: ook het hoogste geprobeerde bedrag gaat goed.
+  const zoek = async (meting, aantal, begin, groei, marge = 0) => {
+    let laag = 0, hoog = begin;
+    while (mag() && await haalbaar(meting, hoog, aantal)) {
+      laag = hoog;
+      hoog = Math.ceil(hoog * groei / MAXSTAP) * MAXSTAP;
+      if (hoog > MAXPLAFOND) return { bedrag: laag, ofMeer: true };
+    }
+    while (mag() && hoog - laag > Math.max(MAXSTAP, hoog * marge)) {
+      const midden = Math.floor((laag + hoog) / 2 / MAXSTAP) * MAXSTAP;
+      if (await haalbaar(meting, midden, aantal)) laag = midden; else hoog = midden;
+    }
+    return { bedrag: laag > 0 || await haalbaar(meting, 0, aantal) ? laag : null, ofMeer: false };
+  };
+  const deel = Math.min(SCHATTING, sims);
+  // Beginnen bij zo'n 5 tot 10% van het vermogen: meestal net te veel, zodat er daarna weinig simulaties overblijven.
+  const start = MAXSTAP * 2 ** Math.max(0, Math.ceil(Math.log2(Math.max(1, (p.V0 + p.S0) * 0.05) / MAXSTAP)));
+  for (const meting of metingen) meting.schatting = await zoek(meting, deel, start, 2, deel < sims ? 0.01 : 0);
+  // Het hoogste bedrag eerst: wat daar goed gaat, staat voor de andere stelsels ook vast als hun eigen bedrag lager is.
+  const uit = {};
+  for (const meting of [...metingen].sort((a, b) => b.schatting.bedrag - a.schatting.bedrag)) {
+    const { bedrag, ofMeer } = meting.schatting;
+    const begin = ofMeer ? bedrag : Math.ceil((bedrag || 0) * 1.05 / MAXSTAP + 1) * MAXSTAP;
+    const gevonden = deel === sims ? meting.schatting : await zoek(meting, sims, begin, ofMeer ? 2 : 1.1);
+    uit[meting.id] = { ...gevonden, kans: 1 - fouten(meting, gevonden.bedrag, sims) / sims };
+  }
+  return mag() ? uit : null;
 }
 
 async function berekenMaxOnttrekking() {
@@ -699,9 +729,15 @@ async function berekenMaxOnttrekking() {
   const doel = Math.min(100, Math.max(1, +element("maxKans").value || 95)) / 100;
   knop.disabled = true;
   try {
-    const { rijen, berekeningen } = await zoekMaxOnttrekking(p, doel, stelselsVan(p), n => { status.textContent = `Bezig… (${n} onttrekkingsniveaus doorgerekend)`; });
-    tabelBlokken("mcMax", ["", "Maximale netto onttrekking", "Slagingskans daarbij"], rijen);
-    status.textContent = `Klaar: ${berekeningen} onttrekkingsniveaus × ${p.sims.toLocaleString("nl-NL")} simulaties, gewenste slagingskans ${tekstKans(doel)}.`;
+    const st = stelselsVan(p), sleutel = spreidingSleutel(p);
+    const uitkomsten = await zoekMaxOnttrekking(p, doel, st, () => spreidingSleutel(invoer) === sleutel, n => { status.textContent = `Bezig… (${n} bedragen geprobeerd)`; });
+    if (!uitkomsten) { status.textContent = "Gestopt: de invoer is gewijzigd."; return; }
+    tabelBlokken("mcMax", ["", "Maximale netto onttrekking", "Slagingskans daarbij"], STELSELS.filter(([id]) => st.has(id)).map(([id, naam]) => {
+      const { bedrag, ofMeer, kans } = uitkomsten[id];
+      return bedrag === null ? [naam, "Niet haalbaar", `Ook zonder onttrekking is de slagingskans lager dan ${tekstKans(doel)}`]
+        : [naam, `<b>${euro(bedrag)}</b>${ofMeer ? " of meer" : ""} per jaar (netto)`, tekstKans(kans)];
+    }));
+    status.textContent = `Klaar: ${p.sims.toLocaleString("nl-NL")} simulaties, gewenste slagingskans ${tekstKans(doel)}.`;
   } finally {
     knop.disabled = false;
   }
@@ -716,19 +752,19 @@ async function berekenMaxOnttrekkingVergelijking() {
   if (!zichtbaar.length) { status.textContent = "Vink minstens één scenario aan om te vergelijken."; return; }
   knop.disabled = true;
   try {
-    const rijen = [];
-    let totaal = 0;
+    const rijen = [], begin = vergelijkSleutel();
     for (let k = 0; k < zichtbaar.length; k++) {
       vulVelden(zichtbaar[k]);
       const p = leesInvoer();
-      const { perStelsel, berekeningen } = await zoekMaxOnttrekking(p, doel, gekozenStelsels,
-        n => { status.textContent = `Bezig met scenario ${k + 1} van ${zichtbaar.length}… (${n} onttrekkingsniveaus doorgerekend)`; });
-      totaal += berekeningen;
+      const sleutel = spreidingSleutel(p); // verandert ook bij andere data of nieuwe simulaties
+      const perStelsel = await zoekMaxOnttrekking(p, doel, gekozenStelsels, () => vergelijkSleutel() === begin && spreidingSleutel(p) === sleutel,
+        n => { status.textContent = `Bezig met scenario ${k + 1} van ${zichtbaar.length}… (${n} bedragen geprobeerd)`; });
+      if (!perStelsel) { status.textContent = "Gestopt: de invoer is gewijzigd."; return; }
       rijen.push({ naam: zichtbaar[k].naam, perStelsel });
     }
     vergelijkMaxDoel = doel;
     toonMaxVergelijking(rijen);
-    status.textContent = `Klaar: ${zichtbaar.length} scenario's, ${totaal} onttrekkingsniveaus, gewenste slagingskans ${tekstKans(doel)}.`;
+    status.textContent = `Klaar: ${zichtbaar.length} scenario's, gewenste slagingskans ${tekstKans(doel)}.`;
     vergelijkMaxSleutel = vergelijkSleutel();
   } finally {
     knop.disabled = false;
@@ -750,11 +786,11 @@ function voegMaxRijenToe() {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   if (!tabs.every(x => systemen.every(([id]) => x.perStelsel[id]))) return;
   const kopStelsels = tabs.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
-  const rij = (label, soort) => `<tr class="maxuitkomst"><td>${label}</td>${tabs.map(x => systemen.map(([id], k) => `<td${k === 0 ? ' class="scheid"' : ""}>${x.perStelsel[id][soort]}</td>`).join("")).join("")}</tr>`;
-  const metNetto = gekozenStelsels.has("2029");
+  const tekst = ({ bedrag, ofMeer, kans }) => (bedrag === null ? "Niet haalbaar" : `${euro(bedrag)}${ofMeer ? " of meer" : ""} (${tekstKans(kans)})`);
+  const rij = label => `<tr class="maxuitkomst"><td>${label}</td>${tabs.map(x => systemen.map(([id], k) => `<td${k === 0 ? ' class="scheid"' : ""}>${tekst(x.perStelsel[id])}</td>`).join("")).join("")}</tr>`;
   tbody.insertAdjacentHTML("beforeend",
     `<tr class="blok maxuitkomst"><th>Maximale netto onttrekking per jaar (slagingskans ${tekstKans(vergelijkMaxDoel)})</th>${kopStelsels}</tr>` +
-    rij("Per jaar, netto", "bruto"));
+    rij("Per jaar, netto"));
 }
 // De uitkomst hoort bij de invoer van de tabbladen en de gekozen stelsels; bij een wijziging verdwijnt hij.
 let vergelijkMaxSleutel = null, vergelijkMaxDoel = 0.95;
