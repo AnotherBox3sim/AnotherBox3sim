@@ -555,34 +555,49 @@
             </p>
           </div>
         </div>
-        <h4 class="tabelkop" data-uitgebreid>
-          Maximale onttrekking bij een gewenste slagingskans
-        </h4>
-        <p class="uitleg" data-uitgebreid>
-          Berekent per stelsel de hoogste onttrekking per jaar (op € 100
-          nauwkeurig, in prijzen van het startjaar) waarbij in minstens het
-          gekozen percentage van de simulaties meer dan € 0 overblijft. De
-          andere invoer blijft gelijk. Het is een nettobedrag: de belasting
-          over je beleggingen is er al af.
-        </p>
-        <div class="maxrij" data-uitgebreid>
-          <label>
-            Gewenste slagingskans (%)
-            <input
-              type="number"
-              id="maxKans"
-              value="95"
-              min="1"
-              max="100"
-              step="1"
-            />
-          </label>
-          <button type="button" id="maxBereken">
-            Bereken maximale onttrekking
-          </button>
-          <span id="maxStatus" class="zacht"></span>
+        <!-- Links de totalen van de mediane simulatie, rechts de maximale onttrekking. -->
+        <div class="spreidingrij" data-uitgebreid>
+          <div class="spreidingtabellen">
+            <h4 class="tabelkop">Totalen van de mediane simulatie</h4>
+            <p id="mediaantoelichting" class="uitleg"></p>
+            <div class="w"><table id="mcTotalen"></table></div>
+          </div>
+          <div>
+            <h4 class="tabelkop">
+              Maximale onttrekking bij een gewenste slagingskans
+            </h4>
+            <p class="uitleg">
+              Berekent per stelsel de hoogste onttrekking per jaar (op € 100
+              nauwkeurig, in prijzen van het startjaar) waarbij in minstens het
+              gekozen percentage van de simulaties meer dan € 0 overblijft. De
+              andere invoer blijft gelijk. Het is een nettobedrag: de belasting
+              over je beleggingen is er al af.
+            </p>
+            <div class="maxrij">
+              <label>
+                Gewenste slagingskans (%)
+                <input
+                  type="number"
+                  id="maxKans"
+                  value="95"
+                  min="1"
+                  max="100"
+                  step="1"
+                />
+              </label>
+              <button type="button" id="maxBereken">
+                Bereken maximale onttrekking
+              </button>
+              <span id="maxStatus" class="zacht"></span>
+            </div>
+            <div class="w"><table id="mcMax"></table></div>
+            <p id="maxPensioen" class="uitleg" hidden>
+              Nettopensioen vanaf de AOW-leeftijd: na box 1-belasting en heffingskortingen, gemiddeld
+              per jaar in die periode en in prijzen van het startjaar. Uit
+              portefeuille is de rest: dividend, verkoop en spaargeld.
+            </p>
+          </div>
         </div>
-        <div class="w" data-uitgebreid><table id="mcMax"></table></div>
       </div>
     </div>
 

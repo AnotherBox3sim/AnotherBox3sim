@@ -68,6 +68,18 @@ try {
     }
     return uit;`);
   Object.entries(kernen).forEach(([naam, k]) => meld(k.aantal > 0 && k.gelijk && k.voorlopig === 500, `rekenkernen (${naam}): ${k.aantal} kernen, zelfde uitkomst, eerst voorlopig na ${k.voorlopig}`));
+  // De mediane simulatie: evenveel simulaties met een lager als met een hoger netto eindvermogen, en de tabel toont dat bedrag.
+  const mediaan = await f.js(`
+    stopSimulaties(); maanden = []; koersData = false;
+    kies(0); stopSimulaties();
+    invoer = { ...leesInvoer(), V0: 500000, n: 15, sims: 601, bron: "student", mu: 8, sigma: 15, nu: 5 };
+    uitkomst = uitkomstVan(invoer);
+    await new Promise(klaar => rekenSimulaties([invoer], "mcbezig", () => {}, klaar));
+    toonSpreiding();
+    const netto = Array.from({ length: 601 }, (_, i) => simuleer(invoer, maakSimulatieRendementen(invoer, i)).nieuw.netto);
+    const midden = netto[spreidingVan(invoer).nieuw.mediaanNummer], rij = [...element("mcTotalen").rows].find(r => r.cells[0].textContent === "Netto");
+    return { lager: netto.filter(x => x < midden).length, hoger: netto.filter(x => x > midden).length, klopt: rij.cells[1].textContent.startsWith(euroRond(midden)) };`);
+  meld(mediaan.lager === 300 && mediaan.hoger === 300 && mediaan.klopt, `mediane simulatie: ${mediaan.lager} lager, ${mediaan.hoger} hoger, en de tabel klopt`);
   // Maximale onttrekking: apart nagerekend met alle simulaties. Het gevonden bedrag haalt de slagingskans, € 100 meer niet.
   const max = await f.js(`
     stopSimulaties(); maanden = []; koersData = false;
@@ -78,6 +90,11 @@ try {
       return { id, bedrag, goed: Math.abs(kansBij(bedrag) - kans) < 1e-9 && kans >= 0.9 && kansBij(bedrag + 100) < 0.9 };
     });`);
   meld(max.length === 4 && max.every(m => m.bedrag > 0 && m.goed), `maximale onttrekking klopt per stelsel: ${max.map(m => m.bedrag).join(", ")}`);
+  // Nettopensioen in de maximale onttrekking: zonder heffingskortingen is dat bruto min box 1-belasting, vanaf de AOW-leeftijd.
+  const pensioen = await f.js(`
+    const p = { ...leesInvoer(), V0: 500000, n: 20, startjaar: 2029, ws: 2030, leeftijd: 60, aow: 67, pensA: 28000, b1: 0, ahkaan: 0, b1ta1: 17.94, b1g1: 39337, bron: "student", mu: 8, sigma: 15, nu: 5 };
+    return JSON.stringify(pensioenPerPeriode(p, "huidig", 40000));`);
+  meld(pensioen === '[{"van":2030,"tot":2035,"pensioen":0},{"van":2036,"tot":2048,"pensioen":23000}]', `maximale onttrekking, deel nettopensioen: ${pensioen}`);
   await f.ga(new URL("box3-rekentool.html", PROJECT).href);
   meld(await f.js(`return typeof uitkomst === "object" && HOOFDTABS.length === document.querySelectorAll("#hoofdtabs button").length`), "box3-rekentool.html werkt");
   meld(!f.fouten.length, `geen JavaScript-fouten${f.fouten.length ? ": " + f.fouten.join(" | ") : ""}`);
