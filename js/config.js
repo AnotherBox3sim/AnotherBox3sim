@@ -105,13 +105,11 @@ const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
 
 // Indeling van de invoervelden in groepen. Velden die hier niet in staan komen onder Instellingen.
 const GROEPEN = [
-  ["Vermogen en inkomen", ["#Vermogen", "V0", "S0", "D0", "#Dividend en rente", "dy", "rs", "rd"]],
-  ["Inleg", ["#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
-  ["Eenmalige inleg", ["@inleg", "eiinf"]],
+  ["Vermogen, inkomen en inleg", ["#Vermogen", "V0", "S0", "D0", "#Dividend en rente", "dy", "rs", "rd", "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
+  ["Eenmalige inleg en onttrekking", ["#Eenmalige inleg", "@inleg", "eiinf", "#Eenmalige onttrekking", "@eenmalig", "eoinf"]],
   ["Box 1 inkomen", ["#Inkomen", "b1", "b1stop", "#Pensioen", "pens", "pstart", "pensA", "#Indexering en heffingskorting", "b1inf", "b1index", "ahkaan"]],
   ["Schuld aflossen", ["#Per maand", "afMaand", "afStart", "afEind", "afMaandSpaar", "#Afgelost in een gekozen jaar", "afKlaar", "afVan", "afKlaarSpaar", "#In één keer", "afJaar", "afIneensSpaar", "#Extra aflossingen", "@aflossing"]],
   ["Onttrekking", ["#Onttrekking per maand", "Wm", "wms", "wme", "#Onttrekking per jaar", "W0", "ws", "we", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin"]],
-  ["Eenmalige onttrekking", ["@eenmalig", "eoinf"]],
   ["Kosten en belasting", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen"]],
   ["Instellingen", ["#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
 ];
@@ -223,7 +221,7 @@ const EENMALIG_TIPS = {
 
 const KOLOMBREEDTES = { "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekking": "1fr 1fr 1fr", "Kosten en belasting": "1fr 1fr 1fr", "Instellingen": "1fr 1fr 1fr" };
 
-const NAAST_GROEPEN = ["Vermogen en inkomen", "Inleg", "Schuld aflossen", "Box 1 inkomen", "Eenmalige inleg", "Onttrekking", "Eenmalige onttrekking", "Kosten en belasting", "Instellingen"];
+const NAAST_GROEPEN = ["Vermogen, inkomen en inleg", "Schuld aflossen", "Box 1 inkomen", "Eenmalige inleg en onttrekking", "Onttrekking", "Kosten en belasting", "Instellingen"];
 
 const VERLIESDREMPEL = 500;
 
@@ -291,9 +289,10 @@ const SIMPELE_GROEPEN = [
   ["Inleg en onttrekking", ["Km", "ks", "Wm", "wms", "iinf"]],
   ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
 ];
-// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de twee langste zijn gesplitst,
+// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de drie langste zijn gesplitst,
 // zodat elk tabblad onder de grafiek op het scherm past. Per groep: het kopje waar het tweede deel begint en de twee namen.
 const VERGELIJKSPLITSING = {
+  "Vermogen, inkomen en inleg": ["#Inleg per maand (onbelast)", "Vermogen en inkomen", "Inleg"],
   "Onttrekking": ["#Dividend en spaargeld", "Onttrekking", "Dividend en spaargeld"],
   "Kosten en belasting": ["#Belasting", "Kosten", "Belasting"],
 };
@@ -323,11 +322,11 @@ const CSVWEGOPSLAG = "box3-csvweg"; // bestanden uit de map die de gebruiker hee
 const MAX_CSV_AANTAL = 9, MAX_CSV_GROOTTE = 200 * 1024; // vanzelf laden: minder dan 10 bestanden, elk kleiner dan 200 KiB
 const CSVNAAMOPSLAG = "box3-csvnaam"; // de bestandsnamen die de gebruiker zelf heeft ingevuld, met komma's ertussen
 
-const INLEG_UITLEG = `<button type="button" id="inlegToevoegen">+ Eenmalige inleg toevoegen</button><div id="inleggen"></div>`;
+const INLEG_UITLEG = `<button type="button" id="inlegToevoegen">+ Toevoegen</button><div id="inleggen"></div>`;
 
 const AFLOSSING_UITLEG = `<button type="button" id="aflossingToevoegen">+ Toevoegen</button><div id="aflossingen"></div>`;
 
-const EENMALIG_UITLEG = `<button type="button" id="eenmaligToevoegen">+ Eenmalige onttrekking toevoegen</button><div id="eenmalige"></div>`;
+const EENMALIG_UITLEG = `<button type="button" id="eenmaligToevoegen">+ Toevoegen</button><div id="eenmalige"></div>`;
 
 const TARIEFOPSLAG = "box3-tarieven";
 
