@@ -69,12 +69,17 @@ function tekenTotalen() {
   });
 }
 
+// De uitkomst van de mediane simulatie, gemeten in één stelsel. Die simulatie wordt opnieuw doorgerekend, want van de simulaties zijn alleen de eindbedragen bewaard.
+function mediaanUitkomst(p, spreiding, stelsel) {
+  const nummer = vanStelsel(spreiding, stelsel).mediaanNummer;
+  return uitCache(`m|${spreidingSleutel(p)}|${nummer}`, () => simuleer(p, maakSimulatieRendementen(p, nummer)));
+}
+
 // Dezelfde totalen voor de mediane simulatie: de simulatie met het middelste netto eindvermogen, gemeten in het eerste stelsel dat getoond wordt.
 // Alle stelsels rekenen met de rendementen van die ene simulatie, zodat ze eerlijk te vergelijken zijn. leeg: tekst in plaats van de bedragen.
 function toonMediaan(spreiding, leeg) {
   const [id, naam] = STELSELS.find(([stelsel]) => stelselsVan(invoer).has(stelsel));
-  const nummer = leeg ? null : vanStelsel(spreiding, id).mediaanNummer;
-  const u = leeg ? uitkomst : uitCache(`m|${spreidingSleutel(invoer)}|${nummer}`, () => simuleer(invoer, maakSimulatieRendementen(invoer, nummer)));
+  const u = leeg ? uitkomst : mediaanUitkomst(invoer, spreiding, id);
   tekenTotalentabel("mcTotalen", u, false);
   if (leeg) element("mcTotalen").querySelectorAll("td:not(:first-child)").forEach(cel => { cel.textContent = leeg; }); // zelfde regels, zodat er niets verspringt
   element("mcTotalen").dataset.exporttitel = `Totalen van de mediane simulatie (van ${simulatieTekst(invoer)})`;
@@ -84,14 +89,21 @@ function toonMediaan(spreiding, leeg) {
 
 // Tabel met totalen, geordend van inkomsten via uitgaven en belasting naar eindvermogen. inklapbaar: de onderdelen zijn in te klappen.
 function tekenTotalentabel(tabelId, u, inklapbaar) {
+  const st = stelselsVan(invoer);
+  const kies = ([label, ...cellen]) => [label, ...cellen.filter((cel, i) => st.has(["2029", "huidig", "vab", "geen"][i]))];
+  element(tabelId).classList.toggle("vierstelsels", st.size > 3);
+  const koppen = ["", ...[["2029", "2029-stelsel"], ["Huidig", "Huidig stelsel"], ["VAB", "Vermogensaanwasbelasting"], ["Geen", "Zonder belasting"]].map(([kort, lang]) => `<span title="${lang}">${kort}</span>`)];
+  tabelBlokken(tabelId, kies(koppen), totalenRijen(u, st.has("huidig"), inklapbaar).map(rij => (rij.blok ? rij : kies(rij))));
+}
+
+// De regels van de tabel met totalen: { blok: "Titel" } of [naam, 2029, huidig, VAB, geen]. metH: met het verschil ten opzichte van het huidige stelsel.
+// metAflossing: ook de regels over het aflossen van de schuld.
+function totalenRijen(u, metH, inklapbaar, metAflossing = u.aflossing > 0) {
   const geen = "–";
-  const st = stelselsVan(invoer), metH = st.has("huidig");
   // Het verschil met het huidige stelsel staat achter het bedrag, of eronder bij vier stelsels op een smaller scherm (zie css/stijl.css).
   const mv = (bedrag, nieuw, huidig, laagIsGoed) => (metH ? `${bedrag} <span class="erbij">(${verschilSpan(nieuw, huidig, laagIsGoed)})</span>` : bedrag);
-  element(tabelId).classList.toggle("vierstelsels", st.size > 3);
   // De tabel staat tussen de grafiek en de boxplot: korte namen, met de volledige omschrijving als je de muis erop houdt.
   const naam = (kort, lang) => `<span title="${lang}">${kort}</span>`;
-  const kies = rij => (rij.blok ? rij : [rij[0], ...[1, 2, 3, 4].filter(i => st.has(["2029", "huidig", "vab", "geen"][i - 1])).map(i => rij[i])]);
   // Een regel met onderdelen heeft een knop als naam; de onderdelen staan er alleen onder als de regel openstaat.
   const uitklap = (sleutel, kort, lang) => !inklapbaar ? naam(kort, lang) : `<button type="button" class="uitklapknop" data-uitklap="${sleutel}" aria-expanded="${totalenOpen.has(sleutel)}" title="${lang}">${kort}</button>`;
   const onderdelen = (sleutel, rijen) => (!inklapbaar || totalenOpen.has(sleutel) ? rijen : []);
@@ -112,8 +124,7 @@ function tekenTotalentabel(tabelId, u, inklapbaar) {
   // Bij belasting is een lager bedrag gunstig; de percentages zijn ten opzichte van het huidige stelsel.
   const belasting = [mv(nadruk(euroRond(u.nieuw.belasting)), u.nieuw.belasting, u.huidig.belasting, true), euroRond(u.huidig.belasting),
     mv(euroRond(u.vab.belasting), u.vab.belasting, u.huidig.belasting, true), euroRond(u.geen.belasting)];
-  const koppen = ["", naam("2029", "2029-stelsel"), naam("Huidig", "Huidig stelsel"), naam("VAB", "Vermogensaanwasbelasting"), naam("Geen", "Zonder belasting")];
-  tabelBlokken(tabelId, kies(koppen), [
+  return [
     { blok: "Inkomsten" },
     [naam("Inleg", "Inleg (onbelast)"), ...gelijk(u.inkomsten + u.ingelegd)],
     ["Dividend", ...bedragen("dividend")],
@@ -129,7 +140,7 @@ function tekenTotalentabel(tabelId, u, inklapbaar) {
     [naam("Uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), ...bedragen("uitgekeerd")],
     [uitklap("kosten", "Kosten", "Fondskosten, rente op schulden, brokerkosten en transactiekosten samen"), ...kostenTotaal],
     ...onderdelen("kosten", kosten.map(([kort, lang, bedrag]) => [naam(`↳ ${kort}`, lang), ...perStelsel(x => euroRond(bedrag(x)))])),
-    ...(u.aflossing > 0 ? [[naam("Aflossing", "Aflossing van de schuld (uit de portefeuille of spaargeld)"), ...gelijk(u.aflossing)]] : []),
+    ...(metAflossing ? [[naam("Aflossing", "Aflossing van de schuld (uit de portefeuille of spaargeld)"), ...gelijk(u.aflossing)]] : []),
     { blok: "Belasting" },
     [uitklap("belasting", "Totaal", "Totaal belasting (na heffingskorting)"), ...belasting],
     ...onderdelen("belasting", [[naam("↳ heffingskortingen", "Heffingskortingen verrekend met box 3"), ...bedragen("kortingen")]]),
@@ -137,8 +148,8 @@ function tekenTotalentabel(tabelId, u, inklapbaar) {
     [naam("Bruto", "Bruto eindvermogen"), ...metHuidig("eind")],
     [naam("Uitgesteld", "Nog te betalen belasting bij alles verkopen"), euroRond(u.nieuw.latent), "€ 0", "€ 0", "€ 0"],
     [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), ...metHuidig("netto")],
-    ...(u.aflossing > 0 ? [[naam("Restschuld", "Schuld die aan het einde nog openstaat; niet van het eindvermogen afgetrokken"), ...gelijk(u.restschuld)]] : []),
-  ].map(kies));
+    ...(metAflossing ? [[naam("Restschuld", "Schuld die aan het einde nog openstaat; niet van het eindvermogen afgetrokken"), ...gelijk(u.restschuld)]] : []),
+  ];
 }
 
 const tekstKans = aandeel => (aandeel * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "%";

@@ -55,7 +55,7 @@ function toonVergelijking() {
     element("vitabs").innerHTML = "";
     element("vt").innerHTML = `<tbody><tr><td>${GEEN_DATA}</td></tr></tbody>`;
     element("grafiek").innerHTML = "";
-    element("vgrafieken").innerHTML = "";
+    element("vgrafieken").innerHTML = element("vm").innerHTML = "";
     return;
   }
   // Alleen de aangevinkte tabbladen doen mee in tabel en grafiek.
@@ -65,7 +65,7 @@ function toonVergelijking() {
     element("vi").innerHTML = "";
     element("vitabs").innerHTML = "";
     element("vt").innerHTML = "<tbody><tr><td>Vink minstens één scenario aan om te vergelijken.</td></tr></tbody>";
-    element("vgrafieken").innerHTML = "";
+    element("vgrafieken").innerHTML = element("vm").innerHTML = "";
     element("grafiek").innerHTML = "";
     return;
   }
@@ -140,6 +140,7 @@ function toonVergelijkSpreiding(resultaten, zichtbaar) {
   const toon = () => {
     resultaten.forEach(x => { x.spreiding = x.vast ? null : spreidingVan(x.p); });
     toonVergelijkResultaten(resultaten, zichtbaar);
+    toonVergelijkMediaan(resultaten, zichtbaar);
     if (resultaten.every(x => x.vast || x.spreiding)) tekenSpreidingVergelijking(resultaten);
   };
   toon();
@@ -222,6 +223,25 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
   const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
   element("vt").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
   voegMaxRijenToe();
+}
+
+// Totalen van de mediane simulatie van elk scenario, met dezelfde regels als bij Scenario's. Elk scenario heeft een eigen mediane simulatie:
+// die met het middelste netto eindvermogen in het eerste gekozen stelsel.
+function toonVergelijkMediaan(resultaten, zichtbaar) {
+  const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id)), [eerste, naam] = systemen[0];
+  const kolommen = systemen.map(([id]) => 1 + ["2029", "huidig", "vab", "geen"].indexOf(id));
+  const metAflossing = resultaten.some(x => x.u.aflossing > 0);
+  const perScenario = resultaten.map(x => {
+    const leeg = x.vast ? "–" : x.spreiding ? null : "…"; // vast rendement, of nog aan het doorrekenen
+    const rijen = totalenRijen(leeg ? x.u : mediaanUitkomst(x.p, x.spreiding, eerste), gekozenStelsels.has("huidig"), false, metAflossing);
+    return rijen.map(rij => rij.blok || kolommen.map(k => leeg || rij[k]));
+  });
+  const rijen = totalenRijen(resultaten[0].u, false, false, metAflossing).map((rij, i) => (rij.blok ? blok(rij.blok, true) : duoRij(rij[0], perScenario.map(cellen => cellen[i]))));
+  const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
+  element("vm").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
+  element("vm").dataset.exporttitel = "Totalen van de mediane simulatie";
+  element("vmtoelichting").textContent = `Per scenario de simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels van dat scenario rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan.`
+    + (resultaten.some(x => x.vast) ? " Een scenario met een vast rendement heeft geen mediane simulatie." : "");
 }
 
 // Dubbelklik op een tabbladnaam in de invoertabel van Vergelijken om het tabblad te hernoemen.

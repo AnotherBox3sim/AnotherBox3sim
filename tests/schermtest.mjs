@@ -41,6 +41,10 @@ try {
       [...document.querySelectorAll("#vitabs button")].find(k => k.textContent === naam).click();
       return [naam, Math.round(element("vi").getBoundingClientRect().bottom)]; })`);
     meld(await f.js(`return !!document.querySelector("#grafiek svg") && document.querySelectorAll("#vgrafieken svg").length === 3`), `${breedte} Vergelijken: grafiek en drie boxplots`);
+    // Het eerste en het laatste scenario (dat ertussen heeft een vast rendement). De mediane simulatie is gekozen op het netto eindvermogen in het eerste stelsel: dat bedrag staat ook bij de resultaten.
+    const medianen = await f.js(`const cel = (tabel, naam, k) => [...element(tabel).rows].find(r => r.cells[0].textContent === naam).cells[k].textContent.split(" (")[0];
+      return [1, 1 + gekozenStelsels.size * (tabbladen.length - 1)].map(k => [cel("vm", "Netto", k), cel("vt", "Mediaan netto eindvermogen", k)]);`);
+    meld(medianen.every(([a, b]) => a === b && a.includes("€")), `${breedte} Vergelijken: totalen van de mediane simulatie kloppen (${medianen.map(m => m[0]).join(", ")})`);
     const teLaag = onderkant.filter(([, onder]) => onder > hoogte).map(([naam, onder]) => `${naam} (${onder})`);
     if (breedte >= 1920) meld(!teLaag.length, `${breedte} Vergelijken: de invoer past onder de grafiek${teLaag.length ? ": niet " + teLaag.join(", ") : ""}`);
     await foto(`${breedte}-vergelijken`);

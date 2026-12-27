@@ -2274,21 +2274,21 @@ body.eenvoudig label[data-uitgebreid] {
   background: #fff1c7;
 }
 
-/* Resultaten bij Vergelijken: de eerste kolom blijft staan terwijl je langs de tabbladen scrolt. */
-#vt {
+/* Resultaten en mediane totalen bij Vergelijken: de eerste kolom blijft staan terwijl je langs de tabbladen scrolt. */
+:is(#vt, #vm) {
   overflow: visible;
 }
-#vt th:first-child,
-#vt td:first-child {
+:is(#vt, #vm) th:first-child,
+:is(#vt, #vm) td:first-child {
   position: sticky;
   left: 0;
   z-index: 2;
   box-shadow: 1px 0 0 var(--lijn), 6px 0 8px -6px rgba(0, 0, 0, 0.25);
 }
-#vt td:first-child {
+:is(#vt, #vm) td:first-child {
   background: var(--vlak);
 }
-#vt tbody tr:nth-child(even) td:first-child {
+:is(#vt, #vm) tbody tr:nth-child(even) td:first-child {
   background: var(--zebra);
 }
 @media (max-width: 700px) {
@@ -3415,6 +3415,14 @@ body #verg > .vouw:first-child {
             Exporteer diagrammen als PNG
           </button>
         </p>
+        <h4 class="tabelkop" data-uitgebreid>Totalen van de mediane simulatie</h4>
+        <p id="vmtoelichting" class="uitleg" data-uitgebreid></p>
+        <div data-uitgebreid>
+          <div class="w"><table id="vm"></table></div>
+          <p class="exportrij">
+            <button type="button" id="exportvm">Exporteer als PNG</button>
+          </p>
+        </div>
       </details>
     </div>
 
@@ -5317,12 +5325,17 @@ function tekenTotalen() {
   });
 }
 
+// De uitkomst van de mediane simulatie, gemeten in één stelsel. Die simulatie wordt opnieuw doorgerekend, want van de simulaties zijn alleen de eindbedragen bewaard.
+function mediaanUitkomst(p, spreiding, stelsel) {
+  const nummer = vanStelsel(spreiding, stelsel).mediaanNummer;
+  return uitCache(`m|${spreidingSleutel(p)}|${nummer}`, () => simuleer(p, maakSimulatieRendementen(p, nummer)));
+}
+
 // Dezelfde totalen voor de mediane simulatie: de simulatie met het middelste netto eindvermogen, gemeten in het eerste stelsel dat getoond wordt.
 // Alle stelsels rekenen met de rendementen van die ene simulatie, zodat ze eerlijk te vergelijken zijn. leeg: tekst in plaats van de bedragen.
 function toonMediaan(spreiding, leeg) {
   const [id, naam] = STELSELS.find(([stelsel]) => stelselsVan(invoer).has(stelsel));
-  const nummer = leeg ? null : vanStelsel(spreiding, id).mediaanNummer;
-  const u = leeg ? uitkomst : uitCache(`m|${spreidingSleutel(invoer)}|${nummer}`, () => simuleer(invoer, maakSimulatieRendementen(invoer, nummer)));
+  const u = leeg ? uitkomst : mediaanUitkomst(invoer, spreiding, id);
   tekenTotalentabel("mcTotalen", u, false);
   if (leeg) element("mcTotalen").querySelectorAll("td:not(:first-child)").forEach(cel => { cel.textContent = leeg; }); // zelfde regels, zodat er niets verspringt
   element("mcTotalen").dataset.exporttitel = `Totalen van de mediane simulatie (van ${simulatieTekst(invoer)})`;
@@ -5332,14 +5345,21 @@ function toonMediaan(spreiding, leeg) {
 
 // Tabel met totalen, geordend van inkomsten via uitgaven en belasting naar eindvermogen. inklapbaar: de onderdelen zijn in te klappen.
 function tekenTotalentabel(tabelId, u, inklapbaar) {
+  const st = stelselsVan(invoer);
+  const kies = ([label, ...cellen]) => [label, ...cellen.filter((cel, i) => st.has(["2029", "huidig", "vab", "geen"][i]))];
+  element(tabelId).classList.toggle("vierstelsels", st.size > 3);
+  const koppen = ["", ...[["2029", "2029-stelsel"], ["Huidig", "Huidig stelsel"], ["VAB", "Vermogensaanwasbelasting"], ["Geen", "Zonder belasting"]].map(([kort, lang]) => `<span title="${lang}">${kort}</span>`)];
+  tabelBlokken(tabelId, kies(koppen), totalenRijen(u, st.has("huidig"), inklapbaar).map(rij => (rij.blok ? rij : kies(rij))));
+}
+
+// De regels van de tabel met totalen: { blok: "Titel" } of [naam, 2029, huidig, VAB, geen]. metH: met het verschil ten opzichte van het huidige stelsel.
+// metAflossing: ook de regels over het aflossen van de schuld.
+function totalenRijen(u, metH, inklapbaar, metAflossing = u.aflossing > 0) {
   const geen = "–";
-  const st = stelselsVan(invoer), metH = st.has("huidig");
   // Het verschil met het huidige stelsel staat achter het bedrag, of eronder bij vier stelsels op een smaller scherm (zie css/stijl.css).
   const mv = (bedrag, nieuw, huidig, laagIsGoed) => (metH ? `${bedrag} <span class="erbij">(${verschilSpan(nieuw, huidig, laagIsGoed)})</span>` : bedrag);
-  element(tabelId).classList.toggle("vierstelsels", st.size > 3);
   // De tabel staat tussen de grafiek en de boxplot: korte namen, met de volledige omschrijving als je de muis erop houdt.
   const naam = (kort, lang) => `<span title="${lang}">${kort}</span>`;
-  const kies = rij => (rij.blok ? rij : [rij[0], ...[1, 2, 3, 4].filter(i => st.has(["2029", "huidig", "vab", "geen"][i - 1])).map(i => rij[i])]);
   // Een regel met onderdelen heeft een knop als naam; de onderdelen staan er alleen onder als de regel openstaat.
   const uitklap = (sleutel, kort, lang) => !inklapbaar ? naam(kort, lang) : `<button type="button" class="uitklapknop" data-uitklap="${sleutel}" aria-expanded="${totalenOpen.has(sleutel)}" title="${lang}">${kort}</button>`;
   const onderdelen = (sleutel, rijen) => (!inklapbaar || totalenOpen.has(sleutel) ? rijen : []);
@@ -5360,8 +5380,7 @@ function tekenTotalentabel(tabelId, u, inklapbaar) {
   // Bij belasting is een lager bedrag gunstig; de percentages zijn ten opzichte van het huidige stelsel.
   const belasting = [mv(nadruk(euroRond(u.nieuw.belasting)), u.nieuw.belasting, u.huidig.belasting, true), euroRond(u.huidig.belasting),
     mv(euroRond(u.vab.belasting), u.vab.belasting, u.huidig.belasting, true), euroRond(u.geen.belasting)];
-  const koppen = ["", naam("2029", "2029-stelsel"), naam("Huidig", "Huidig stelsel"), naam("VAB", "Vermogensaanwasbelasting"), naam("Geen", "Zonder belasting")];
-  tabelBlokken(tabelId, kies(koppen), [
+  return [
     { blok: "Inkomsten" },
     [naam("Inleg", "Inleg (onbelast)"), ...gelijk(u.inkomsten + u.ingelegd)],
     ["Dividend", ...bedragen("dividend")],
@@ -5377,7 +5396,7 @@ function tekenTotalentabel(tabelId, u, inklapbaar) {
     [naam("Uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), ...bedragen("uitgekeerd")],
     [uitklap("kosten", "Kosten", "Fondskosten, rente op schulden, brokerkosten en transactiekosten samen"), ...kostenTotaal],
     ...onderdelen("kosten", kosten.map(([kort, lang, bedrag]) => [naam(`↳ ${kort}`, lang), ...perStelsel(x => euroRond(bedrag(x)))])),
-    ...(u.aflossing > 0 ? [[naam("Aflossing", "Aflossing van de schuld (uit de portefeuille of spaargeld)"), ...gelijk(u.aflossing)]] : []),
+    ...(metAflossing ? [[naam("Aflossing", "Aflossing van de schuld (uit de portefeuille of spaargeld)"), ...gelijk(u.aflossing)]] : []),
     { blok: "Belasting" },
     [uitklap("belasting", "Totaal", "Totaal belasting (na heffingskorting)"), ...belasting],
     ...onderdelen("belasting", [[naam("↳ heffingskortingen", "Heffingskortingen verrekend met box 3"), ...bedragen("kortingen")]]),
@@ -5385,8 +5404,8 @@ function tekenTotalentabel(tabelId, u, inklapbaar) {
     [naam("Bruto", "Bruto eindvermogen"), ...metHuidig("eind")],
     [naam("Uitgesteld", "Nog te betalen belasting bij alles verkopen"), euroRond(u.nieuw.latent), "€ 0", "€ 0", "€ 0"],
     [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), ...metHuidig("netto")],
-    ...(u.aflossing > 0 ? [[naam("Restschuld", "Schuld die aan het einde nog openstaat; niet van het eindvermogen afgetrokken"), ...gelijk(u.restschuld)]] : []),
-  ].map(kies));
+    ...(metAflossing ? [[naam("Restschuld", "Schuld die aan het einde nog openstaat; niet van het eindvermogen afgetrokken"), ...gelijk(u.restschuld)]] : []),
+  ];
 }
 
 const tekstKans = aandeel => (aandeel * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "%";
@@ -6341,7 +6360,7 @@ function toonVergelijking() {
     element("vitabs").innerHTML = "";
     element("vt").innerHTML = `<tbody><tr><td>${GEEN_DATA}</td></tr></tbody>`;
     element("grafiek").innerHTML = "";
-    element("vgrafieken").innerHTML = "";
+    element("vgrafieken").innerHTML = element("vm").innerHTML = "";
     return;
   }
   // Alleen de aangevinkte tabbladen doen mee in tabel en grafiek.
@@ -6351,7 +6370,7 @@ function toonVergelijking() {
     element("vi").innerHTML = "";
     element("vitabs").innerHTML = "";
     element("vt").innerHTML = "<tbody><tr><td>Vink minstens één scenario aan om te vergelijken.</td></tr></tbody>";
-    element("vgrafieken").innerHTML = "";
+    element("vgrafieken").innerHTML = element("vm").innerHTML = "";
     element("grafiek").innerHTML = "";
     return;
   }
@@ -6426,6 +6445,7 @@ function toonVergelijkSpreiding(resultaten, zichtbaar) {
   const toon = () => {
     resultaten.forEach(x => { x.spreiding = x.vast ? null : spreidingVan(x.p); });
     toonVergelijkResultaten(resultaten, zichtbaar);
+    toonVergelijkMediaan(resultaten, zichtbaar);
     if (resultaten.every(x => x.vast || x.spreiding)) tekenSpreidingVergelijking(resultaten);
   };
   toon();
@@ -6508,6 +6528,25 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
   const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
   element("vt").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
   voegMaxRijenToe();
+}
+
+// Totalen van de mediane simulatie van elk scenario, met dezelfde regels als bij Scenario's. Elk scenario heeft een eigen mediane simulatie:
+// die met het middelste netto eindvermogen in het eerste gekozen stelsel.
+function toonVergelijkMediaan(resultaten, zichtbaar) {
+  const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id)), [eerste, naam] = systemen[0];
+  const kolommen = systemen.map(([id]) => 1 + ["2029", "huidig", "vab", "geen"].indexOf(id));
+  const metAflossing = resultaten.some(x => x.u.aflossing > 0);
+  const perScenario = resultaten.map(x => {
+    const leeg = x.vast ? "–" : x.spreiding ? null : "…"; // vast rendement, of nog aan het doorrekenen
+    const rijen = totalenRijen(leeg ? x.u : mediaanUitkomst(x.p, x.spreiding, eerste), gekozenStelsels.has("huidig"), false, metAflossing);
+    return rijen.map(rij => rij.blok || kolommen.map(k => leeg || rij[k]));
+  });
+  const rijen = totalenRijen(resultaten[0].u, false, false, metAflossing).map((rij, i) => (rij.blok ? blok(rij.blok, true) : duoRij(rij[0], perScenario.map(cellen => cellen[i]))));
+  const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
+  element("vm").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
+  element("vm").dataset.exporttitel = "Totalen van de mediane simulatie";
+  element("vmtoelichting").textContent = `Per scenario de simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels van dat scenario rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan.`
+    + (resultaten.some(x => x.vast) ? " Een scenario met een vast rendement heeft geen mediane simulatie." : "");
 }
 
 // Dubbelklik op een tabbladnaam in de invoertabel van Vergelijken om het tabblad te hernoemen.
@@ -8134,13 +8173,14 @@ element("exportpng").onclick = () => exporteerPng("grafiek", "waardeontwikkeling
 element("exportpng2").onclick = () => exporteerPng("grafiek2", "waardeontwikkeling-scenario.png");
 
 element("exportvt").onclick = () => exporteerTabelPng(element("vt"), "vergelijking.png");
+element("exportvm").onclick = () => exporteerTabelPng(element("vm"), "vergelijking-mediane-simulatie.png");
 
 document.addEventListener("click", gebeurtenis => {
   const knop = gebeurtenis.target.closest("[data-staafgroep]");
   if (knop) exporteerStaafGroep(element(knop.dataset.staafgroep), knop.dataset.bestand);
 });
 
-maakRedditKnoppen(["vt", "tot", "mcBelasting", "mcVermogen", "mcTotalen"]);
+maakRedditKnoppen(["vt", "vm", "tot", "mcBelasting", "mcVermogen", "mcTotalen"]);
 
 element("exportjarencompact").onclick = () => exporteerJarenCompact(element("jaren"), "resultaten-per-jaar-compact.png");
 
