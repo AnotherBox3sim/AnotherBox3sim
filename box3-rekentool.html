@@ -5093,8 +5093,8 @@ function tekenTotalen() {
     ]),
     [naam("Uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), euroRond(u.uitgekeerd2029), euroRond(u.uitgekeerdHuidig), euroRond(u.uitgekeerdVab), euroRond(u.uitgekeerdGeen)],
     [uitklap("kosten", "Kosten", "Fondskosten, rente op schulden, brokerkosten en transactiekosten samen"), ...kostenTotaal.map(euroRond)],
-    ...(u.aflossing > 0 ? [[naam("Aflossing", "Aflossing van de schuld (uit de portefeuille of spaargeld)"), ...Array(4).fill(euroRond(u.aflossing))]] : []),
     ...onderdelen("kosten", kosten.map(([kort, lang, ...bedragen]) => [naam(`↳ ${kort}`, lang), ...bedragen.map(euroRond)])),
+    ...(u.aflossing > 0 ? [[naam("Aflossing", "Aflossing van de schuld (uit de portefeuille of spaargeld)"), ...Array(4).fill(euroRond(u.aflossing))]] : []),
     { blok: "Belasting" },
     [uitklap("belasting", "Totaal", "Totaal belasting (na heffingskorting)"), mv(nadruk(euroRond(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euroRond(u.belastingHuidig), mv(euroRond(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euroRond(u.belastingGeen)],
     ...onderdelen("belasting", [
