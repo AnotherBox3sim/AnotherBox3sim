@@ -281,7 +281,7 @@ function voegTussenrijToe(kolommen) {
 function toonJaren() {
   const st = stelselsVan(invoer);
   // Kolommen van een stelsel dat niet getoond wordt verdwijnen uit de tabel.
-  const stelselVanKolom = { belasting2029: "2029", vermogen2029: "2029", spaarEind: "2029", korting: "2029", extraOnttrokken: "2029", pctUitgevoerd: "2029", opnieuwBelegd: "2029",
+  const stelselVanKolom = { pensioenGebruikt: "2029", pensioenHuidig: "huidig", pensioenVab: "vab", belasting2029: "2029", vermogen2029: "2029", spaarEind: "2029", korting: "2029", extraOnttrokken: "2029", pctUitgevoerd: "2029", opnieuwBelegd: "2029",
     belastingHuidig: "huidig", vermogenHuidig: "huidig", vabToename: "vab", belastingVab: "vab", vermogenVab: "vab", vermogenGeen: "geen" };
   const kolommen = JAARKOLOMMEN.filter(k => zichtbareKolommen.has(k.id) && (!stelselVanKolom[k.id] || st.has(stelselVanKolom[k.id])));
   element("kolomsamenvatting").textContent = `Kolommen kiezen (${kolommen.length} van ${JAARKOLOMMEN.length} zichtbaar)`;
@@ -364,9 +364,13 @@ function toonBerekening() {
 
 function berekeningTekst() {
   const p = invoer;
-  const { jaar, rendement, onttrekking, pensioenGebruikt, eenmalig, inleg, inkomsten, groeiInleg, groeiOnttrek, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
+  const { jaar, rendement, eenmalig, inleg, inkomsten, groeiInleg, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
   const personen = aantalPersonen(p);
   const vrij = p.vrij * personen;
+  const { onttrekking, pensioenGebruikt, groeiOnttrek } = n; // van het 2029-stelsel
+  // Nettopensioen van een stelsel: box 3 inkomen verlaagt de heffingskortingen en daarmee het nettopensioen.
+  const pensioenRegel = u => u.pensioenNetto > 0
+    ? [`Nettopensioen: ${euro(u.pensioenNetto)}${g.pensioenNetto - u.pensioenNetto >= 0.5 ? ` (${euro(g.pensioenNetto - u.pensioenNetto)} lager doordat box 3 inkomen de heffingskortingen verlaagt)` : ""}, gebruikt voor de gewenste onttrekking: ${euro(u.pensioenGebruikt)}`] : [];
 
   const regels = [
     `Jaar ${jaar}`,
@@ -396,6 +400,7 @@ function berekeningTekst() {
     `Belastbaar: max(0, ${euro(n.resultaat)} − ${euro(n.verliesVooraf)} − ${euro(vrij)}) = ${euro(Math.max(0, n.resultaat - n.verliesVooraf - vrij))}`,
     `Belasting box 3: ${p.t1}% tot ${euro(p.grens * personen)}, daarboven ${p.t2}% = ${euro(n.belastingVoorKorting)}`,
     ...kortingRegels(p, n.korting, n.belastingVoorKorting, n.belasting),
+    ...pensioenRegel(n),
     ...(n.tekort > 1 ? [`Let op: vermogen is op, tekort ${euro(n.tekort)}`] : []),
     "",
     "Huidig stelsel",
@@ -410,6 +415,7 @@ function berekeningTekst() {
     `Werkelijk (tegenbewijs): beleggingen ${euro(h.start)} × totaalrendement ${procent(rendement)}${p.S0 > 0 ? ` + rente spaargeld ${euro(h.rente)}` : ""}${p.D0 > 0 ? ` − rente schulden ${euro(h.schuldRente)}` : ""} = ${euro(h.werkelijk)}`,
     `Belasting box 3: ${p.th}% × max(0, laagste van beide) = ${euro(h.belastingVoorKorting)}`,
     ...kortingRegels(p, h.korting, h.belastingVoorKorting, h.belasting),
+    ...pensioenRegel(h),
     `Eindwaarde: na totaalrendement, min onttrekking, plus inleg en inkomsten${p.uit ? ", min belasting" : ""}, min brokerkosten ${euro(h.kosten)}${p.tk > 0 ? " en transactiekosten " + euro(h.transactie) : ""} (niet aftrekbaar) = ${euro(h.eind)}`,
     "",
     "VAB (vermogensaanwasbelasting)",
@@ -417,6 +423,7 @@ function berekeningTekst() {
     `Verlies uit eerdere jaren: ${euro(v.verliesVooraf)}; toename na verlies: max(0, ${euro(v.toename)} − ${euro(v.verliesVooraf)}); vrijstelling ${euro(v.vrijstelling)}; belastbaar: ${euro(v.belastbaar)}; verlies daarna: ${euro(v.verliesNa)}`,
     `Belasting: ${p.vab}% × ${euro(v.belastbaar)} = ${euro(v.belastingVoorKorting)}`,
     ...kortingRegels(p, v.korting, v.belastingVoorKorting, v.belasting),
+    ...pensioenRegel(v),
     `Eindwaarde beleggingen: ${euro(v.eind)}${v.spaarEind > 0 || p.S0 > 0 ? `, spaargeld ${euro(v.spaarEind)}` : ""}`,
     "",
     "Zonder belasting",
