@@ -2267,21 +2267,21 @@ body.eenvoudig label[data-uitgebreid] {
   background: #fff1c7;
 }
 
-/* Resultaten bij Vergelijken: de eerste kolom blijft staan terwijl je langs de tabbladen scrolt. */
-#vt {
+/* Resultaten en mediane totalen bij Vergelijken: de eerste kolom blijft staan terwijl je langs de tabbladen scrolt. */
+:is(#vt, #vm) {
   overflow: visible;
 }
-#vt th:first-child,
-#vt td:first-child {
+:is(#vt, #vm) th:first-child,
+:is(#vt, #vm) td:first-child {
   position: sticky;
   left: 0;
   z-index: 2;
   box-shadow: 1px 0 0 var(--lijn), 6px 0 8px -6px rgba(0, 0, 0, 0.25);
 }
-#vt td:first-child {
+:is(#vt, #vm) td:first-child {
   background: var(--vlak);
 }
-#vt tbody tr:nth-child(even) td:first-child {
+:is(#vt, #vm) tbody tr:nth-child(even) td:first-child {
   background: var(--zebra);
 }
 @media (max-width: 700px) {

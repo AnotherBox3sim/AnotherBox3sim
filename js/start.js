@@ -411,13 +411,14 @@ element("exportpng").onclick = () => exporteerPng("grafiek", "waardeontwikkeling
 element("exportpng2").onclick = () => exporteerPng("grafiek2", "waardeontwikkeling-scenario.png");
 
 element("exportvt").onclick = () => exporteerTabelPng(element("vt"), "vergelijking.png");
+element("exportvm").onclick = () => exporteerTabelPng(element("vm"), "vergelijking-mediane-simulatie.png");
 
 document.addEventListener("click", gebeurtenis => {
   const knop = gebeurtenis.target.closest("[data-staafgroep]");
   if (knop) exporteerStaafGroep(element(knop.dataset.staafgroep), knop.dataset.bestand);
 });
 
-maakRedditKnoppen(["vt", "tot", "mcBelasting", "mcVermogen", "mcTotalen"]);
+maakRedditKnoppen(["vt", "vm", "tot", "mcBelasting", "mcVermogen", "mcTotalen"]);
 
 element("exportjarencompact").onclick = () => exporteerJarenCompact(element("jaren"), "resultaten-per-jaar-compact.png");
 
