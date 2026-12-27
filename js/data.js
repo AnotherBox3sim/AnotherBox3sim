@@ -120,7 +120,9 @@ function bewaarDataset(naam, bron, { rendementen }) {
 const herkomst = d => (d.bron === "bestand" ? "uit een map" : "zelf geüpload of geplakt");
 
 function toonDatasets() {
-  element("datasets").innerHTML = datasets.map((d, i) => `<div class="dataset"><label class="vink"><input type="radio" name="dataset" value="${i}"${i === datasetKeuze ? " checked" : ""}> <span><b>${veilig(d.naam)}</b> <span class="zacht">${d.rendementen.length} maanden, ${herkomst(d)}</span></span></label>` +
+  element("datasets").innerHTML = datasets.map((d, i) =>
+    `<div class="dataset"><label class="vink"><input type="radio" name="dataset" value="${i}"${i === datasetKeuze ? " checked" : ""}> ` +
+    `<span><b>${veilig(d.naam)}</b> <span class="zacht">${d.rendementen.length} maanden, ${herkomst(d)}</span></span></label>` +
     `<button type="button" class="wegkruis" data-wis="${i}" title="Dataset verwijderen" aria-label="${veilig(d.naam)} verwijderen">×</button></div>`).join("");
   element("datasets").querySelectorAll("input").forEach(knop => {
     knop.onchange = () => { kiesDataset(+knop.value); element("datasets").querySelector("input:checked").focus(); };
@@ -137,7 +139,8 @@ function vraagWissen(wat) {
   element("wisvraag").hidden = !wat;
   if (!wat) return;
   const lijst = wat === "alles" ? datasets : [wat];
-  element("wistekst").textContent = (wat === "alles" ? `Weet je zeker dat je alle koersdata wilt verwijderen (${datasets.length === 1 ? "1 dataset" : datasets.length + " datasets"})?` : `Weet je zeker dat je "${wat.naam}" wilt verwijderen?`) +
+  const watWeg = wat === "alles" ? `alle koersdata wilt verwijderen (${datasets.length === 1 ? "1 dataset" : datasets.length + " datasets"})` : `"${wat.naam}" wilt verwijderen`;
+  element("wistekst").textContent = `Weet je zeker dat je ${watWeg}?` +
     (lijst.some(d => d.bron === "bestand") ? " De bestanden in de map blijven gewoon staan." : "");
   element("wisJa").textContent = wat === "alles" ? "Ja, alles verwijderen" : "Ja, verwijderen";
   element("wisNee").focus();
@@ -167,10 +170,14 @@ function toonDataStatus() {
   const gemiddelde = maanden.reduce((s, r) => s + r, 0) / n;
   const afwijking = Math.sqrt(maanden.reduce((s, r) => s + (r - gemiddelde) ** 2, 0) / (n - 1));
   const jaarlijks = maanden.reduce((v, r) => v * (1 + r), 1) ** (12 / n) - 1;
+  const dividend = huidigDividend();
+  const metDividend = koersData ? maandenVoor(dividend).reduce((v, r) => v * (1 + r), 1) ** (12 / n) - 1 : 0;
+  const koersUitleg = koersData ? `<p><b>Koersen na dividenduitkering:</b> bij het rekenen wordt het dividend van het scenario erbij opgeteld (nu ${dividend}% per jaar), `
+    + `zodat het totaalrendement ${procent(metDividend)} per jaar is (samengesteld).${dividend > 0 ? "" : " Het dividend staat op 0%: er wordt dus niets bij opgeteld."}</p>` : "";
   status.innerHTML = `<p>In gebruik: <b>${veilig(datasets[datasetKeuze].naam)}</b>, ${n} maanden (circa ${(n / 12).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} jaar).</p>
     <p>Gemiddeld rendement per jaar (samengesteld): ${procent(jaarlijks)}. Standaardafwijking per jaar: ${procent(afwijking * Math.sqrt(12))}.
     Beste maand: ${procent(Math.max(...maanden))}, slechtste maand: ${procent(Math.min(...maanden))}.</p>
-    ${koersData ? `<p><b>Koersen na dividenduitkering:</b> bij het rekenen wordt het dividend van het scenario erbij opgeteld (nu ${huidigDividend()}% per jaar), zodat het totaalrendement ${procent((maandenVoor(huidigDividend()).reduce((v, r) => v * (1 + r), 1)) ** (12 / n) - 1)} per jaar is (samengesteld).${huidigDividend() > 0 ? "" : " Het dividend staat op 0%: er wordt dus niets bij opgeteld."}</p>` : ""}<p>Controleer deze cijfers met de bron. Lijken ze niet te kloppen (bijvoorbeeld dagcijfers in plaats van maandcijfers), laad dan de juiste data.</p>${melding}`;
+    ${koersUitleg}<p>Controleer deze cijfers met de bron. Lijken ze niet te kloppen (bijvoorbeeld dagcijfers in plaats van maandcijfers), laad dan de juiste data.</p>${melding}`;
 }
 
 // De gekozen bestandsnamen uit de instellingen: een lijst, of null als er niets is gekozen en de standaardnamen gelden.

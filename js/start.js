@@ -99,6 +99,8 @@ function wijzigCel(tabNummer, veldId) {
   veld.select();
 }
 
+const LIJSTEN = { "@eenmalig": EENMALIG_UITLEG, "@inleg": INLEG_UITLEG, "@aflossing": AFLOSSING_UITLEG }; // lijsten met een knop Toevoegen
+
 // Elke groep bestaat uit subgroepen (kopjes beginnen met #); die staan naast elkaar als er ruimte is, de velden onder elkaar.
 element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
   const subs = [];
@@ -106,8 +108,10 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
     if (id.startsWith("#")) subs.push({ titel: id.slice(1), ids: [] });
     else (subs.length ? subs : subs.push({ titel: "", ids: [] }) && subs)[subs.length - 1].ids.push(id);
   });
-  return `<fieldset class="groep${NAAST_GROEPEN.includes(titel) ? " naast" : ""}"><legend>${titel}</legend><div class="subgroepen"${KOLOMBREEDTES[titel] ? ` style="--kolommen:${KOLOMBREEDTES[titel]}"` : ""}>${subs.map(sub => `<div class="sub" data-sub="${sub.titel}">${sub.titel ? `<h4>${sub.titel}</h4>` : ""}
-<div class="velden stapel">${maakVelden(sub.ids.filter(id => !id.startsWith("@")).map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.includes("@eenmalig") ? EENMALIG_UITLEG : ""}${sub.ids.includes("@inleg") ? INLEG_UITLEG : ""}${sub.ids.includes("@aflossing") ? AFLOSSING_UITLEG : ""}</div>`).join("")}</div></fieldset>`;
+  const subgroep = sub => `<div class="sub" data-sub="${sub.titel}">${sub.titel ? `<h4>${sub.titel}</h4>` : ""}
+<div class="velden stapel">${maakVelden(sub.ids.filter(id => !LIJSTEN[id]).map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.map(id => LIJSTEN[id] || "").join("")}</div>`;
+  const kolommen = KOLOMBREEDTES[titel] ? ` style="--kolommen:${KOLOMBREEDTES[titel]}"` : "";
+  return `<fieldset class="groep naast"><legend>${titel}</legend><div class="subgroepen"${kolommen}>${subs.map(subgroep).join("")}</div></fieldset>`;
 }).join("");
 
 // Uitgebreide weergave: de groepen staan als tabbladen in één blok. De titels in de rand zijn de knoppen; de gekozen groep wordt bewaard.
@@ -167,7 +171,10 @@ function voegInlegEnOnttrekkingSamen(eenvoudig) {
           if (veld.type !== "checkbox") {
             const isJaar = id === jaar;
             veld.placeholder = isJaar ? "startjaar" : "bedrag";
-            if (isJaar) { td.className = "jaarcel"; veld.title = `Startjaar: de ${bedrag === "Km" ? "inleg" : "onttrekking"} per maand begint in dit jaar`; } // alleen in de simpele weergave else { td.className = "bedragcel"; veld.dataset.leegbij0 = ""; if (+veld.value === 0) veld.value = ""; } // bedrag: leeg met voorbeeldtekst zolang er niets is ingevuld (de waarde is dan 0)
+            if (isJaar) {
+              td.className = "jaarcel";
+              veld.title = `Startjaar: de ${bedrag === "Km" ? "inleg" : "onttrekking"} per maand begint in dit jaar`; // alleen in de simpele weergave
+            }
           }
           td.appendChild(veld);
         }
@@ -183,8 +190,9 @@ function voegInlegEnOnttrekkingSamen(eenvoudig) {
   } else if (!eenvoudig && inlegTabel) {
     inlegTabel.verhuisd.forEach(v => {
       if (v.veld) {
-        if (v.veld.type !== "checkbox") { v.veld.placeholder = v.placeholder; v.veld.title = v.titel || ""; if ("leegbij0" in v.veld.dataset) { delete v.veld.dataset.leegbij0; if (v.veld.value === "") v.veld.value = "0"; } }
-        if (v.veld.type === "checkbox") v.label.prepend(v.veld); else v.label.appendChild(v.veld); }
+        if (v.veld.type === "checkbox") v.label.prepend(v.veld);
+        else { v.veld.placeholder = v.placeholder; v.veld.title = v.titel || ""; v.label.appendChild(v.veld); }
+      }
       else { v.ouder.appendChild(v.knop); if (v.tekst !== undefined) v.knop.dataset.tip = v.tekst; }
     });
     inlegTabel.tabel.remove();
@@ -446,10 +454,17 @@ element("eenmaligToevoegen").onclick = () => {
 
 try {
   const bewaard = JSON.parse(localStorage.getItem(REEKSOPSLAG));
-  if (bewaard) { zaad = bewaard.zaad || 1; simulatieZaad = bewaard.simulatieZaad || 1; element("bron").value = bewaard.bron || (bewaard.vast ?? String(bewaard.reeks) === "0" ? "data-gemiddeld" : "historisch");
+  if (bewaard) {
+    zaad = bewaard.zaad || 1;
+    simulatieZaad = bewaard.simulatieZaad || 1;
+    element("bron").value = bewaard.bron || (bewaard.vast ?? String(bewaard.reeks) === "0" ? "data-gemiddeld" : "historisch");
     if (bewaard.vastRend) element("vastRend").value = bewaard.vastRend;
-    verdelingBewerkt = !!bewaard.verdelingBewerkt; bronHandmatig = !!bewaard.bronHandmatig;
-    if (verdelingBewerkt) { element("mu").value = bewaard.mu; element("sigma").value = bewaard.sigma; element("nu").value = bewaard.nu; } if (bewaard.sims) element("sims").value = Math.min(4000, bewaard.sims); /* bij het openen nooit meer dan 4.000, zodat het laden snel blijft */ if (bewaard.blok) element("blok").value = bewaard.blok; }
+    bronHandmatig = !!bewaard.bronHandmatig;
+    verdelingBewerkt = !!bewaard.verdelingBewerkt;
+    if (verdelingBewerkt) ["mu", "sigma", "nu"].forEach(id => { element(id).value = bewaard[id]; });
+    if (bewaard.sims) element("sims").value = Math.min(4000, bewaard.sims); // bij het openen nooit meer dan 4.000, zodat het laden snel blijft
+    if (bewaard.blok) element("blok").value = bewaard.blok;
+  }
 } catch (e) { /* standaardwaarden houden */ }
 
 // Knoppen in de kopjes trekken nieuwe rendementen of simulaties zonder het blok in of uit te klappen.

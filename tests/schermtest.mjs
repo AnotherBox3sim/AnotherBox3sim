@@ -1,0 +1,54 @@
+// Opent de tool in Firefox (zonder venster) en controleert het scherm. Nodig: Firefox en Node 22 of nieuwer.
+//   node tests/schermtest.mjs                       op 1920, 1440 en 700 breed
+//   node tests/schermtest.mjs 2560 3840             op andere breedtes (voor weergave-4k)
+//   node tests/schermtest.mjs --fotos=map 1920      bewaart ook schermafbeeldingen in die map
+import { startFirefox } from "./firefox.mjs";
+
+const PROJECT = new URL("../", import.meta.url);
+const fotos = process.argv.find(a => a.startsWith("--fotos="))?.slice(8);
+const breedtes = process.argv.slice(2).filter(a => /^\d+$/.test(a)).map(Number);
+let mislukt = 0;
+const meld = (goed, wat) => { if (!goed) mislukt++; console.log(goed ? "goed   " : "FOUT   ", wat); };
+
+const f = await startFirefox();
+const foto = async naam => { if (fotos) await f.foto(`${fotos}/${naam}.png`, false); };
+try {
+  for (const breedte of breedtes.length ? breedtes : [1920, 1440, 700]) {
+    const hoogte = Math.max(940, Math.round(breedte * 940 / 1920));
+    await f.maat(breedte, hoogte);
+    await f.ga(new URL("index.html", PROJECT).href);
+    await f.js(`localStorage.clear(); element("databanner")?.remove(); element("sims").value = 50; zetWeergave("eenvoudig"); kies(0)`);
+    await f.klaar();
+    const breed = `document.documentElement.scrollWidth <= innerWidth`;
+    const simpel = await f.js(`return { hoog: document.documentElement.scrollHeight, breed: ${breed}, svg: !!document.querySelector("#grafiek2 svg") }`);
+    meld(simpel.svg, `${breedte} Simpel: de grafiek staat er`);
+    if (breedte >= 1920) meld(simpel.hoog <= hoogte, `${breedte} Simpel: past op het scherm (${simpel.hoog} van ${hoogte})`);
+    await foto(`${breedte}-simpel`);
+
+    await f.js(`zetWeergave("uitgebreid"); Object.assign(tabbladen[0].waarden, { V0: 600000, D0: 90000, S0: 40000, afMaand: 600, W0: "30000", ws: 2030 }); kies(0)`);
+    await f.klaar();
+    const uitgebreid = await f.js(`element("jaren").querySelector("tr[data-rij]").click();
+      return { breed: ${breed}, rijen: element("jaren").querySelectorAll("tr[data-rij]").length, jaren: invoer.n, plots: document.querySelectorAll("#mcgrafieken svg").length,
+        uitleg: element("jaren").querySelector("pre")?.textContent || "", fout: /NaN|undefined|Infinity/.test(document.body.innerText) }`);
+    meld(uitgebreid.rijen === uitgebreid.jaren && uitgebreid.plots === 2, `${breedte} Uitgebreid: alle jaren en beide boxplots`);
+    meld(uitgebreid.uitleg.includes("2029-stelsel") && !uitgebreid.fout, `${breedte} Uitgebreid: de berekening van een jaar opent, geen lege of kapotte getallen`);
+    if (breedte >= 1440) meld(uitgebreid.breed, `${breedte} Uitgebreid: niet breder dan het scherm`);
+    await foto(`${breedte}-uitgebreid`);
+
+    await f.js(`tabbladen.push({ ...kopie(tabbladen[0]), naam: "Tweede" }); tabbladen.at(-1).waarden.W0 = "4%"; kies(tabbladen.length)`);
+    await f.klaar();
+    const onderkant = await f.js(`return [...document.querySelectorAll("#vitabs button")].map(k => k.textContent).map(naam => {
+      [...document.querySelectorAll("#vitabs button")].find(k => k.textContent === naam).click();
+      return [naam, Math.round(element("vi").getBoundingClientRect().bottom)]; })`);
+    meld(await f.js(`return !!document.querySelector("#grafiek svg") && document.querySelectorAll("#vgrafieken svg").length === 3`), `${breedte} Vergelijken: grafiek en drie boxplots`);
+    const teLaag = onderkant.filter(([, onder]) => onder > hoogte).map(([naam, onder]) => `${naam} (${onder})`);
+    if (breedte >= 1920) meld(!teLaag.length, `${breedte} Vergelijken: de invoer past onder de grafiek${teLaag.length ? ": niet " + teLaag.join(", ") : ""}`);
+    await foto(`${breedte}-vergelijken`);
+  }
+  await f.ga(new URL("box3-rekentool.html", PROJECT).href);
+  meld(await f.js(`return typeof uitkomst === "object" && HOOFDTABS.length === document.querySelectorAll("#hoofdtabs button").length`), "box3-rekentool.html werkt");
+  meld(!f.fouten.length, `geen JavaScript-fouten${f.fouten.length ? ": " + f.fouten.join(" | ") : ""}`);
+} catch (fout) {
+  meld(false, fout.message);
+}
+process.exit(mislukt ? 1 : 0);

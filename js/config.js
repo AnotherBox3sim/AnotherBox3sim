@@ -1,8 +1,10 @@
 // Copyright (c) 2026 AnotherBox3sim. MIT-licentie, zie het bestand LICENSE.
-const STARTJAAR = Math.max(2027, new Date().getFullYear()); // standaard startjaar: het huidige jaar, minimaal 2027 (instelbaar per tabblad)
 // Standaardwaarden en constanten: invoervelden met standaardwaarden, groepering, sleutels voor localStorage, kleuren, tabnamen en vaste teksten.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
+const STARTJAAR = Math.max(2027, new Date().getFullYear()); // standaard startjaar: het huidige jaar, minimaal 2027 (instelbaar per tabblad)
+
+// De invoervelden: [id, naam, standaardwaarde, soort (checkbox, jaar of tekst; anders een getal), voorbeeldtekst].
 const VELDEN = [
   ["V0", "Startvermogen aandelen (€)", 0],
   ["S0", "Spaargeld bij de start (€, naast het beleggingsvermogen)", 0],
@@ -99,19 +101,56 @@ const VELDEN = [
 
 const REGELINGSJAAR = 2029; // vanaf dit jaar gelden het 2029-stelsel en de VAB; daarvoor alleen het huidige stelsel
 
-const TARIEVEN = ["t1", "t2", "grens", "vrij", "th", "f", "hvv", "fs", "fd", "sdr", "vab", "vabvrij", "b1t1", "b1g1", "b1t2", "b1g2", "b1t3", "ahkmax", "ahkpunt", "ahkperc", "b1ta1", "ahkamax", "ahkaperc", "okmax", "okpunt", "okperc", "aokmax"];
+// Deze velden staan op het tabblad Belastingtarieven en gelden voor alle scenario's.
+const TARIEVEN = [
+  "t1", "t2", "grens", "vrij", // 2029-stelsel
+  "th", "f", "hvv", "fs", "fd", "sdr", // huidig stelsel
+  "vab", "vabvrij", // VAB
+  "b1t1", "b1g1", "b1t2", "b1g2", "b1t3", "ahkmax", "ahkpunt", "ahkperc", // box 1 en heffingskorting
+  "b1ta1", "ahkamax", "ahkaperc", "okmax", "okpunt", "okperc", "aokmax", // vanaf de AOW-leeftijd
+];
 
 const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
 
-// Indeling van de invoervelden in groepen. Velden die hier niet in staan komen in de laatste groep.
+// Indeling van de invoervelden in groepen (de tabbladen van het invoerblok). Een naam met # is een kopje, een naam met @ is een lijst met
+// knop Toevoegen (zie start.js). Velden die hier niet in staan komen in de laatste groep.
 const GROEPEN = [
-  ["Vermogen, inkomen en inleg", ["#Vermogen", "V0", "S0", "D0", "#Dividend en rente", "dy", "rs", "rd", "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
-  ["Eenmalige inleg en onttrekking", ["#Eenmalige inleg", "@inleg", "eiinf", "#Eenmalige onttrekking", "@eenmalig", "eoinf"]],
-  ["Box 1 inkomen", ["#Inkomen", "b1", "b1stop", "#Pensioen", "pens", "pstart", "pensA", "#Indexering en heffingskorting", "b1inf", "b1index", "ahkaan"]],
-  ["Schuld aflossen", ["#Per maand", "afMaand", "afStart", "afEind", "afMaandSpaar", "#Afgelost in een gekozen jaar", "afKlaar", "afVan", "afKlaarSpaar", "#In één keer", "afJaar", "afIneensSpaar", "#Extra aflossingen", "@aflossing"]],
-  ["Onttrekking", ["#Onttrekking per maand", "Wm", "wms", "wme", "#Onttrekking per jaar", "W0", "ws", "we", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin"]],
-  ["Kosten en belasting", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen"]],
-  ["Looptijd en inflatie", ["#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
+  ["Vermogen, inkomen en inleg", [
+    "#Vermogen", "V0", "S0", "D0",
+    "#Dividend en rente", "dy", "rs", "rd",
+    "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf",
+    "#Inleg per jaar (onbelast)", "I0", "is", "ie",
+  ]],
+  ["Eenmalige inleg en onttrekking", [
+    "#Eenmalige inleg", "@inleg", "eiinf",
+    "#Eenmalige onttrekking", "@eenmalig", "eoinf",
+  ]],
+  ["Box 1 inkomen", [
+    "#Inkomen", "b1", "b1stop",
+    "#Pensioen", "pens", "pstart", "pensA",
+    "#Indexering en heffingskorting", "b1inf", "b1index", "ahkaan",
+  ]],
+  ["Schuld aflossen", [
+    "#Per maand", "afMaand", "afStart", "afEind", "afMaandSpaar",
+    "#Afgelost in een gekozen jaar", "afKlaar", "afVan", "afKlaarSpaar",
+    "#In één keer", "afJaar", "afIneensSpaar",
+    "#Extra aflossingen", "@aflossing",
+  ]],
+  ["Onttrekking", [
+    "#Onttrekking per maand", "Wm", "wms", "wme",
+    "#Onttrekking per jaar", "W0", "ws", "we",
+    "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin",
+  ]],
+  ["Kosten en belasting", [
+    "#Kosten", "fonds", "kosten", "tk", "aftrek",
+    "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij",
+    "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen",
+  ]],
+  ["Looptijd en inflatie", [
+    "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel",
+    "#Leeftijd", "leeftijd", "aow",
+    "#Rekenen met vast rendement", "gemrend", "gemmu",
+  ]],
 ];
 {
   const ingedeeld = GROEPEN.flatMap(([, ids]) => ids);
@@ -198,7 +237,8 @@ const VELDUITLEG = {
 // Korte namen voor velden die onder een eigen kopje staan (Inleg per maand, Onttrekking per jaar enzovoort); het kopje zegt al waar het over gaat.
 const KORTE_NAMEN = {
   afMaand: "Bedrag (€)", afStart: "Start in (jaartal)", afEind: "Tot en met (jaartal)",
-  afKlaar: "Afgelost eind (jaartal)", afVan: "Start in (jaartal)", afJaar: "Aflossen in (jaartal)", afIneensSpaar: "Uit spaargeld (€ of %)", afMaandSpaar: "Uit spaargeld (€ of %)", afKlaarSpaar: "Uit spaargeld (€ of %)",
+  afKlaar: "Afgelost eind (jaartal)", afVan: "Start in (jaartal)", afJaar: "Aflossen in (jaartal)",
+  afIneensSpaar: "Uit spaargeld (€ of %)", afMaandSpaar: "Uit spaargeld (€ of %)", afKlaarSpaar: "Uit spaargeld (€ of %)",
   Km: "Bedrag (€)", ks: "Start in (jaartal)", ke: "Tot en met (jaartal)", iinf: "Inflatie meerekenen (maand en jaar)",
   I0: "Bedrag (€)", is: "Start in (jaartal)", ie: "Tot en met (jaartal)",
   Wm: "Bedrag (€, ex box 1, inc. pensioen)", wms: "Start in (jaartal)", wme: "Tot en met (jaartal)",
@@ -206,11 +246,7 @@ const KORTE_NAMEN = {
 };
 Object.entries(KORTE_NAMEN).forEach(([id, label]) => { VELDUITLEG[id] = { ...VELDUITLEG[id], label }; });
 
-// Groepen waarin het invoerveld naast de tekst staat (label links, veld rechts in een vaste kolom).
-// Alle andere groepen tonen het label boven het veld.
-// Breedte van de subgroepen per groep (CSS grid-template-columns), voor groepen die niet gelijk verdeeld zijn.
-// Bij Onttrekkingen staan de eenmalige onttrekkingen onder elkaar in de derde kolom.
-// Uitleg bij de velden van een eenmalige onttrekking (achter het vraagtekenicoon).
+// Uitleg bij de velden van eenmalige inleg, eenmalige onttrekking en extra aflossingen (achter het vraagtekenicoon).
 const EENMALIG_TIPS = {
   aflossing: "Een extra bedrag dat je aan het einde van het gekozen jaar aflost. Is de schuld lager, dan los je alleen af wat nog openstaat.",
   aflosSpaar: "Hoeveel van deze aflossing uit spaargeld komt. Leeg: alles uit de portefeuille. Een bedrag (bijvoorbeeld 5000) of een percentage; met 100% komt alles uit spaargeld. Je minimale spaargeld (in te vullen bij Onttrekking) blijft staan: is dat bereikt, dan komt de rest uit de portefeuille.",
@@ -219,9 +255,10 @@ const EENMALIG_TIPS = {
   herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
 };
 
-const KOLOMBREEDTES = { "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekking": "1fr 1fr 1fr", "Kosten en belasting": "1fr 1fr 1fr", "Looptijd en inflatie": "1fr 1fr 1fr" };
+// Breedte van de subgroepen per groep (CSS grid-template-columns); andere groepen verdelen de ruimte zelf.
+const DRIE_KOLOMMEN = "1fr 1fr 1fr";
+const KOLOMBREEDTES = { "Box 1 inkomen": DRIE_KOLOMMEN, "Onttrekking": DRIE_KOLOMMEN, "Kosten en belasting": DRIE_KOLOMMEN, "Looptijd en inflatie": DRIE_KOLOMMEN };
 
-const NAAST_GROEPEN = ["Vermogen, inkomen en inleg", "Schuld aflossen", "Box 1 inkomen", "Eenmalige inleg en onttrekking", "Onttrekking", "Kosten en belasting", "Looptijd en inflatie"];
 
 const VERLIESDREMPEL = 500;
 
@@ -246,7 +283,7 @@ const JAARKOLOMMEN = [
   { id: "inleg", kop: "Inleg", waarde: r => euro(r.inleg) },
   { id: "inkomsten", kop: "Inleg per maand", waarde: r => euro(r.inkomsten) },
   { id: "box1", kop: "Box 1 inkomen", waarde: r => euro(r.box1) },
-  { id: "extraOnttrokken", kop: "Extra onttrokken 2029", waarde: r => euro(r.extraOnttrokken) },
+  { id: "extraOnttrokken", kop: "Extra onttrokken 2029", waarde: r => euro(r.nieuw.extraOnttrokken) },
   { id: "verkoop", kop: "Verkoop (− = aankoop)", waarde: r => euro(r.nieuw.verkoop), standaard: true },
   { id: "winst", kop: "Belaste winst", waarde: r => euro(r.nieuw.winst), standaard: true },
   { id: "geoogst", kop: "Geoogste winst", waarde: r => euro(r.nieuw.geoogst) },
@@ -270,19 +307,19 @@ const JAARKOLOMMEN = [
 
 const KOLOMOPSLAG = "box3-kolommen";
 
-// Een tabblad bewaart de ingevoerde waarden. Zaad en reekscnummer zijn voor alle tabbladen gelijk, dus ook de rendementen.
+// Een tabblad bewaart de ingevoerde waarden. Zaad en reeksnummer zijn voor alle tabbladen gelijk, dus ook de rendementen.
 const OPSLAG = "box3-tabbladen";
 
 // Bovenste rij: Scenario's, Vergelijken, Belastingtarieven, Historische data, Rendementen en simulaties.
 const HOOFDTABS = ["Scenario's", "Vergelijken", "Belastingtarieven", "Historische data", "Rendementen en simulaties", "Aannames", "Opslaan en laden"];
 
-// Vinkjes om tabbladen wel of niet in de vergelijking te tonen.
-// Welke stelsels in de vergelijking staan; minimaal één. Bij één stelsel vergelijk je de tabbladen met elkaar.
+// De stelsels: [id, naam], in de volgorde waarin ze op het scherm staan.
 const STELSELS = [["2029", "2029-stelsel"], ["huidig", "Huidig stelsel"], ["vab", "VAB"], ["geen", "Zonder belasting"]];
+// De uitkomsten van een stelsel uit een simulatie, een jaar of een spreiding; daar heet het 2029-stelsel nieuw.
+const vanStelsel = (uitkomst, id) => uitkomst[id === "2029" ? "nieuw" : id];
 
 // Weergave van de scenario-tabbladen (geldt voor alle tabbladen): "eenvoudig" of "uitgebreid".
 const WEERGAVEOPSLAG = "box3-weergave";
-// Invoervelden die in de simpele weergave zichtbaar zijn; de invoertabel op het tabblad Vergelijken toont in die weergave alleen deze velden.
 // Vergelijken: de indeling van de invoertabel in de simpele weergave.
 const SIMPELE_GROEPEN = [
   ["Vermogen en inkomen", ["V0", "S0", "D0", "dy", "rs", "rd"]],

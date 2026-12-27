@@ -50,7 +50,8 @@ function leesStaatBestand(bestand) {
       ingelezenStaat = gegevens;
       const delen = Object.keys(gegevens).map(s => STAAT_NAMEN[s] + (s === OPSLAG ? ` (${gegevens[s].length})` : ""));
       const datum = staat.opgeslagen ? new Date(staat.opgeslagen).toLocaleString("nl-NL") : "onbekende datum";
-      status.textContent = `Bestand van ${datum} met: ${delen.join(", ")}. Klik op "Gegevens toepassen" om je huidige gegevens te vervangen.${houdtHistorie ? " Er zit geen historische data in het bestand; de data die je nu hebt geladen, blijft staan." : ""}`;
+      status.textContent = `Bestand van ${datum} met: ${delen.join(", ")}. Klik op "Gegevens toepassen" om je huidige gegevens te vervangen.`
+        + `${houdtHistorie ? " Er zit geen historische data in het bestand; de data die je nu hebt geladen, blijft staan." : ""}`;
       toepassen.hidden = false;
     } catch (fout) {
       status.textContent = fout.message.startsWith("Dit is") || fout.message.startsWith("De ") || fout.message.startsWith("Het ") ? fout.message : "Het bestand is geen geldig JSON-bestand.";
