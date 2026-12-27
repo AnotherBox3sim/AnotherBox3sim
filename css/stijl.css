@@ -230,6 +230,12 @@ h3.rand::before {
   float: none;
   flex: none;
 }
+/* Op een telefoon passen er geen twee knoppen naast de titel; dezelfde knop staat dan nog bij het blok eronder. */
+@media (max-width: 640px) {
+  .trek.tweede {
+    display: none;
+  }
+}
 .vouw > .kaartrij {
   display: flex;
   gap: 0;

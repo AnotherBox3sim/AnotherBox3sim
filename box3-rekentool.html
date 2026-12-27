@@ -237,6 +237,12 @@ h3.rand::before {
   float: none;
   flex: none;
 }
+/* Op een telefoon passen er geen twee knoppen naast de titel; dezelfde knop staat dan nog bij het blok eronder. */
+@media (max-width: 640px) {
+  .trek.tweede {
+    display: none;
+  }
+}
 .vouw > .kaartrij {
   display: flex;
   gap: 0;
@@ -3182,6 +3188,14 @@ body #verg > .vouw:first-child {
           >
             Trek nieuwe rendementen
           </button>
+          <button
+            type="button"
+            class="trek tweede"
+            data-trek="nieuwesims"
+            title="Trek een nieuwe set simulaties voor alle scenario's"
+          >
+            Voer nieuwe simulaties uit
+          </button>
         </summary>
         <div class="w"><table id="vt"></table></div>
         <p class="exportrij">
@@ -5828,9 +5842,9 @@ function voegMaxRijenToe() {
     `<tr class="blok maxuitkomst"><th>Maximale netto onttrekking per jaar (slagingskans ${tekstKans(vergelijkMaxDoel)})</th>${kopStelsels}</tr>` +
     rij("Per jaar, netto"));
 }
-// De uitkomst hoort bij de invoer van de tabbladen en de gekozen stelsels; bij een wijziging verdwijnt hij.
+// De uitkomst hoort bij de invoer van de tabbladen, de gekozen stelsels en de set simulaties; bij een wijziging verdwijnt hij.
 let vergelijkMaxSleutel = null, vergelijkMaxDoel = 0.95;
-const vergelijkSleutel = () => JSON.stringify([tabbladen, [...gekozenStelsels]]);
+const vergelijkSleutel = () => JSON.stringify([tabbladen, [...gekozenStelsels], simulatieZaad]);
 function wisVergelijkMax() {
   if (vergelijkMaxSleutel === vergelijkSleutel()) return;
   vergelijkMaxSleutel = null;

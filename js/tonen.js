@@ -792,9 +792,9 @@ function voegMaxRijenToe() {
     `<tr class="blok maxuitkomst"><th>Maximale netto onttrekking per jaar (slagingskans ${tekstKans(vergelijkMaxDoel)})</th>${kopStelsels}</tr>` +
     rij("Per jaar, netto"));
 }
-// De uitkomst hoort bij de invoer van de tabbladen en de gekozen stelsels; bij een wijziging verdwijnt hij.
+// De uitkomst hoort bij de invoer van de tabbladen, de gekozen stelsels en de set simulaties; bij een wijziging verdwijnt hij.
 let vergelijkMaxSleutel = null, vergelijkMaxDoel = 0.95;
-const vergelijkSleutel = () => JSON.stringify([tabbladen, [...gekozenStelsels]]);
+const vergelijkSleutel = () => JSON.stringify([tabbladen, [...gekozenStelsels], simulatieZaad]);
 function wisVergelijkMax() {
   if (vergelijkMaxSleutel === vergelijkSleutel()) return;
   vergelijkMaxSleutel = null;
