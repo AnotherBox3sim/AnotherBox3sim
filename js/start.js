@@ -107,7 +107,7 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
     else (subs.length ? subs : subs.push({ titel: "", ids: [] }) && subs)[subs.length - 1].ids.push(id);
   });
   return `<fieldset class="groep${NAAST_GROEPEN.includes(titel) ? " naast" : ""}"><legend>${titel}</legend><div class="subgroepen"${KOLOMBREEDTES[titel] ? ` style="--kolommen:${KOLOMBREEDTES[titel]}"` : ""}>${subs.map(sub => `<div class="sub" data-sub="${sub.titel}">${sub.titel ? `<h4>${sub.titel}</h4>` : ""}
-<div class="velden stapel">${maakVelden(sub.ids.filter(id => id !== "@eenmalig" && id !== "@inleg").map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.includes("@eenmalig") ? EENMALIG_UITLEG : ""}${sub.ids.includes("@inleg") ? INLEG_UITLEG : ""}</div>`).join("")}</div></fieldset>`;
+<div class="velden stapel">${maakVelden(sub.ids.filter(id => !id.startsWith("@")).map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.includes("@eenmalig") ? EENMALIG_UITLEG : ""}${sub.ids.includes("@inleg") ? INLEG_UITLEG : ""}${sub.ids.includes("@aflossing") ? AFLOSSING_UITLEG : ""}</div>`).join("")}</div></fieldset>`;
 }).join("");
 
 // Uitgebreide weergave: de groepen staan als tabbladen in één blok. De titels in de rand zijn de knoppen; de gekozen groep wordt bewaard.
@@ -375,6 +375,26 @@ element("inleggen").onclick = gebeurtenis => {
 element("inlegToevoegen").onclick = () => {
   inleggen.push({ jaar: STARTJAAR, bedrag: "" });
   tekenInleggen();
+  wijzig();
+};
+
+element("aflossingen").onchange = gebeurtenis => {
+  const { i, k } = gebeurtenis.target.dataset;
+  if (i === undefined) return;
+  aflossingen[+i][k] = k === "jaar" ? +gebeurtenis.target.value : gebeurtenis.target.value;
+};
+
+element("aflossingen").onclick = gebeurtenis => {
+  const weg = gebeurtenis.target.dataset.weg;
+  if (weg === undefined) return;
+  aflossingen.splice(+weg, 1);
+  tekenAflossingen();
+  wijzig();
+};
+
+element("aflossingToevoegen").onclick = () => {
+  aflossingen.push({ jaar: STARTJAAR, bedrag: "", uit: "" });
+  tekenAflossingen();
   wijzig();
 };
 

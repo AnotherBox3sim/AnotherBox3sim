@@ -77,7 +77,7 @@ function toonVergelijking() {
     ...(eenvoudig ? SIMPELE_GROEPEN : VERGELIJKGROEPEN).flatMap(([titel, alleIds]) => {
       const ids = alleIds.filter(id => !id.startsWith("#") && vastRendementRelevant(id));
       // Uitgebreid: bij inleg en onttrekkingen staan dezelfde kopjes en korte namen als in het invoerformulier.
-      const metKopjes = !eenvoudig && ids.some(id => id in KORTE_NAMEN);
+      const metKopjes = !eenvoudig && alleIds.some(id => id.startsWith("#")) && ids.some(id => id in KORTE_NAMEN);
       const inhoud = metKopjes ? alleIds.filter((id, i) => {
         if (!id.startsWith("#")) return ids.includes(id);
         const einde = alleIds.findIndex((v, k) => k > i && v.startsWith("#"));
@@ -88,6 +88,10 @@ function toonVergelijking() {
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>
             veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")));
+        }
+        if (id === "@aflossing") {
+          return invoerRij("Extra aflossingen", zichtbaar.map(({ tab }) =>
+            veilig(aflossingenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${e.uit ? " (" + e.uit + " uit spaargeld)" : ""}`).join("; ") || "geen")));
         }
         if (id === "@eenmalig") {
           return invoerRij("Eenmalige onttrekking", zichtbaar.map(({ tab }) =>
@@ -171,6 +175,7 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
       ["Totaal belasting", x => ({ "2029": x.u.belasting2029, huidig: x.u.belastingHuidig, vab: x.u.belastingVab, geen: x.u.belastingGeen }), null, true],
       ["Bruto eindvermogen", x => ({ "2029": x.u.eind2029, huidig: x.u.eindHuidig, vab: x.u.eindVab, geen: x.u.eindGeen }), null, false],
       ["Netto eindvermogen (na uitgestelde belasting)", x => ({ "2029": x.u.eind2029 - x.u.latent, huidig: x.u.eindHuidig, vab: x.u.eindVab, geen: x.u.eindGeen }), null, false],
+      ...(resultaten.some(x => x.u.aflossing > 0) ? ["RESTSCHULD"] : []),
       "MEDIAAN",
       ["Mediaan belasting", x => ({ "2029": x.spreiding[0], huidig: x.spreiding[1], vab: x.spreiding[5], geen: x.spreiding[12] }), "m", true],
       ["Mediaan bruto eindvermogen", x => ({ "2029": x.spreiding[2], huidig: x.spreiding[4], vab: x.spreiding[6], geen: x.spreiding[13] }), "m", false],
@@ -181,6 +186,7 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
         element("vgspreidingkop").textContent = `Spreiding over ${aantallen.join(" / ")} simulaties`;
         return [blok(`Mediaan over alle simulaties (${aantallen.join(" / ")} simulaties)`, true)];
       }
+      if (def === "RESTSCHULD") return [duoRij("Restschuld (niet van het eindvermogen afgetrokken)", resultaten.map(x => systemen.map(() => euroRond(x.u.restschuld))))];
       const [label, waarden, soort, laagIsGoed] = def;
       return [duoRij(label, resultaten.map(x => {
         if (soort === "m" && x.vast) return systemen.map(() => "–"); // vast rendement: geen spreiding

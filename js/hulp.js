@@ -32,6 +32,11 @@ function leesEenmalig(tekst) {
 
 const inleggenVanTab = tab => (Array.isArray(tab.waarden.inleggen) ? tab.waarden.inleggen : []);
 
+// Deel van een aflossing dat uit spaargeld komt: een bedrag of een percentage (hoogstens 100%).
+const leesUitSpaar = tekst => { const x = leesEenmalig(tekst); return x.pct ? { pct: Math.min(1, x.pct) } : x; };
+
+const aflossingenVanTab = tab => (Array.isArray(tab.waarden.aflossingen) ? tab.waarden.aflossingen : []);
+
 // Tabbladen uit een oudere versie hadden één eenmalige onttrekking in twee losse velden.
 function eenmaligenVanTab(tab) {
   if (Array.isArray(tab.waarden.eenmalige)) return tab.waarden.eenmalige;
@@ -55,6 +60,12 @@ function leesInvoer() {
     .map(e => ({ jaar: Math.round(+e.jaar) || 0, herbeleg: Math.min(100, Math.max(0, +e.herbeleg || 0)) / 100, ...leesEenmalig(e.bedrag) }))
     .filter(e => e.jaar && (e.bedrag > 0 || e.pct > 0));
   p.eenmaligeInleg = inleggen.map(e => ({ jaar: Math.round(+e.jaar) || 0, bedrag: leesEenmalig(e.bedrag).bedrag || 0 })).filter(e => e.jaar && e.bedrag > 0);
+  p.afMaandUit = leesUitSpaar(p.afMaandSpaar = leesVeld("afMaandSpaar"));
+  p.afKlaarUit = leesUitSpaar(p.afKlaarSpaar = leesVeld("afKlaarSpaar"));
+  p.afIneensUit = leesUitSpaar(p.afIneensSpaar = leesVeld("afIneensSpaar"));
+  p.aflossingen = aflossingen
+    .map(e => ({ jaar: Math.round(+e.jaar) || 0, bedrag: leesEenmalig(e.bedrag).bedrag || 0, uit: leesUitSpaar(e.uit) }))
+    .filter(e => e.jaar && e.bedrag > 0);
   p.bron = element("bron").value; // historisch | data-gemiddeld | vast | normaal | student; geldt voor alle tabbladen
   p.reeks = p.bron === "data-gemiddeld" ? 0 : 1; // 0 = vast gemiddelde uit de data, 1 = een getrokken reeks
   p.vastRend = p.bron === "vast" ? +element("vastRend").value || 0 : 0;
@@ -74,14 +85,14 @@ function leesInvoer() {
 const heeftVastRendement = p => p.bron === "vast" || p.bron === "data-gemiddeld" || p.gemmu >= 1;
 
 const maakVelden = velden => velden
-  .map(([id, label, waarde, soort]) => {
+  .map(([id, label, waarde, soort, voorbeeld]) => {
     const uitleg = VELDUITLEG[id];
     const knop = uitleg?.tip
       ? `<button type="button" class="vraag" data-tip="${uitleg.tip}" aria-label="Uitleg bij ${uitleg.label}">?</button>`
       : "";
     const tekst = uitleg ? `<span class="lt">${uitleg.label}${knop}</span>` : label;
     if (soort === "jaar") return `<label>${tekst}<input id="${id}" type="number" step="1" value="" placeholder="geen" data-leegbij0></label>`;
-    if (soort === "tekst") return `<label>${tekst}<input id="${id}" type="text" inputmode="decimal" value="${waarde}" placeholder="10000 of 4%"></label>`;
+    if (soort === "tekst") return `<label>${tekst}<input id="${id}" type="text" inputmode="decimal" value="${waarde}" placeholder="${voorbeeld || "10000 of 4%"}"></label>`;
     return soort === "checkbox"
       ? `<label style="flex-direction:row;align-items:center;gap:8px"><input id="${id}" type="checkbox" ${waarde ? "checked" : ""}> ${tekst}</label>`
       : `<label>${tekst}<input id="${id}" type="number" step="any" value="${waarde}"></label>`;

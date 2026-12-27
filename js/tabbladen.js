@@ -2,7 +2,7 @@
 // Scenario-tabbladen: opslaan, kiezen, hernoemen, verplaatsen en de hoofdtabs.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
-const leesVelden = () => ({ ...Object.fromEntries(SIMVELDEN.map(([id]) => [id, leesVeld(id)])), eenmalige: kopie(eenmaligen), inleggen: kopie(inleggen) });
+const leesVelden = () => ({ ...Object.fromEntries(SIMVELDEN.map(([id]) => [id, leesVeld(id)])), eenmalige: kopie(eenmaligen), inleggen: kopie(inleggen), aflossingen: kopie(aflossingen) });
 
 const kopie = x => JSON.parse(JSON.stringify(x));
 
@@ -19,6 +19,14 @@ function tekenInleggen() {
     <button type="button" class="wegkruis" data-weg="${i}" title="Verwijderen" aria-label="Verwijderen">×</button></div>`).join("");
 }
 
+function tekenAflossingen() {
+  element("aflossingen").innerHTML = aflossingen.map((e, i) => `<div class="eenrij">
+    <label>Jaar<input type="number" step="1" data-i="${i}" data-k="jaar" value="${veilig(e.jaar)}"></label>
+    <label><span class="lt">Bedrag (€)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.aflossing}" aria-label="Uitleg bij bedrag">?</button></span><input type="text" data-i="${i}" data-k="bedrag" value="${veilig(e.bedrag)}" placeholder="10000"></label>
+    <label><span class="lt">Uit spaargeld (€ of %)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.aflosSpaar}" aria-label="Uitleg bij uit spaargeld">?</button></span><input type="text" data-i="${i}" data-k="uit" value="${veilig(e.uit ?? "")}" placeholder="100%"></label>
+    <button type="button" class="wegkruis" data-weg="${i}" title="Verwijderen" aria-label="Verwijderen">×</button></div>`).join("");
+}
+
 function tekenEenmalige() {
   const kaartje = (e, i) => `<div class="eenrij">
     <label>Jaar<input type="number" step="1" data-i="${i}" data-k="jaar" value="${veilig(e.jaar)}"></label>
@@ -28,11 +36,24 @@ function tekenEenmalige() {
   element("eenmalige").innerHTML = eenmaligen.map(kaartje).join("");
 }
 
+// Een eerdere versie had een percentage en een vinkje voor aflossen uit spaargeld.
+function zetAflossenOm(w) {
+  const oud = x => (w.afSpaarEerst >= 1 ? "100%" : +x > 0 ? `${x}%` : "");
+  if (w.afSpaarEerst === undefined && w.afSpaar === undefined) return;
+  Object.assign(w, { afMaandSpaar: oud(0), afKlaarSpaar: oud(0), afIneensSpaar: oud(w.afSpaar) });
+  (w.aflossingen || []).forEach(e => { e.uit = oud(e.spaar); delete e.spaar; });
+  delete w.afSpaarEerst;
+  delete w.afSpaar;
+}
+
 function vulVelden(tab) {
+  zetAflossenOm(tab.waarden);
   eenmaligen = kopie(eenmaligenVanTab(tab));
   inleggen = kopie(inleggenVanTab(tab));
+  aflossingen = kopie(aflossingenVanTab(tab));
   tekenEenmalige();
   tekenInleggen();
+  tekenAflossingen();
   // Oudere tabbladen hadden "Inkomsten per jaar" (K0); dat wordt omgerekend naar een maandbedrag.
   if (tab.waarden.Km === undefined && tab.waarden.K0 !== undefined) tab.waarden.Km = Math.round((+tab.waarden.K0 || 0) / 12);
   SIMVELDEN.forEach(([id, , standaard]) => zetVeld(id, tab.waarden[id] ?? standaard));
