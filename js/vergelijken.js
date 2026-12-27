@@ -5,8 +5,11 @@
 function toonTabkeuze() {
   const stelsels = STELSELS.map(([id, naam]) =>
     `<label><input type="checkbox" data-stelsel="${id}" ${gekozenStelsels.has(id) ? "checked" : ""} ${gekozenStelsels.size <= 1 && gekozenStelsels.has(id) ? "disabled" : ""}> ${naam}</label>`).join("");
-  const tabs = tabbladen.map((tab, i) =>
-    `<span class="vgtab" draggable="true" data-pos="${i}">${i > 0 ? `<span class="pijl" data-van="${i}" data-r="-1" title="Naar voren verplaatsen">◀</span>` : ""}<label><input type="checkbox" data-i="${i}" ${tab.inVergelijking === false ? "" : "checked"}> ${veilig(tab.naam)}</label>${i < tabbladen.length - 1 ? `<span class="pijl" data-van="${i}" data-r="1" title="Naar achteren verplaatsen">▶</span>` : ""}</span>`).join("");
+  const pijl = (i, richting, titel, teken) => `<span class="pijl" data-van="${i}" data-r="${richting}" title="${titel}">${teken}</span>`;
+  const tabs = tabbladen.map((tab, i) => `<span class="vgtab" draggable="true" data-pos="${i}">`
+    + (i > 0 ? pijl(i, -1, "Naar voren verplaatsen", "◀") : "")
+    + `<label><input type="checkbox" data-i="${i}" ${tab.inVergelijking === false ? "" : "checked"}> ${veilig(tab.naam)}</label>`
+    + (i < tabbladen.length - 1 ? pijl(i, 1, "Naar achteren verplaatsen", "▶") : "") + "</span>").join("");
   element("tabkeuze").innerHTML = `<b>Stelsels</b><div class="vgkeuzes">${stelsels}</div><b>Scenario's</b><div class="vgkeuzes">${tabs}</div>`;
   [...element("tabkeuze").querySelectorAll(".pijl[data-van]")].forEach(pijl => {
     pijl.onclick = () => verplaats(+pijl.dataset.van, +pijl.dataset.van + +pijl.dataset.r);
@@ -151,35 +154,39 @@ const duoRij = (label, paren) => ({ label, paren });
 // Zet de rijen om naar HTML; de kolommen zijn de tabbladen, met per tabblad één kolom per gekozen stelsel.
 function vergelijkRijen(rijen, zichtbaar, systemen) {
   const kolommen = 1 + systemen.length * zichtbaar.length;
-  const kopStelsels = zichtbaar.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
-  const cellen = rij => rij.titel && rij.metStelsels ? `<tr class="blok"><th>${rij.titel}</th>${kopStelsels}</tr>` : rij.titel ? `<tr class="blok${rij.sub ? " sub" : ""}${rij.invoer ? " invoer" : ""}"><th colspan="${kolommen}">${rij.titel}</th></tr>`
-    : rij.waarden ? `<tr class="${rij.anders ? "anders " : ""}invoer"><td>${rij.label}</td>${rij.waarden.map((w, k) => rij.veld
-      ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Klik om te wijzigen">${w === "" ? "0" : w}</td>`
-      : `<td colspan="${systemen.length}" class="scheid">${w}</td>`).join("")}</tr>`
-    : `<tr><td>${rij.label}</td>${rij.paren.map(cellenVan => cellenVan.map((c, k) => `<td${k === 0 ? ' class="scheid"' : ""}>${c}</td>`).join("")).join("")}</tr>`;
+  const scheid = k => (k === 0 ? ' class="scheid"' : ""); // een lijn vóór elk scenario
+  const kopStelsels = zichtbaar.map(() => systemen.map(([, naam], k) => `<th${scheid(k)}>${naam}</th>`).join("")).join("");
+  const invoerCel = (rij, w, k) => rij.veld
+    ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Klik om te wijzigen">${w === "" ? "0" : w}</td>`
+    : `<td colspan="${systemen.length}" class="scheid">${w}</td>`;
+  const cellen = rij => {
+    if (rij.titel && rij.metStelsels) return `<tr class="blok"><th>${rij.titel}</th>${kopStelsels}</tr>`;
+    if (rij.titel) return `<tr class="blok${rij.sub ? " sub" : ""}${rij.invoer ? " invoer" : ""}"><th colspan="${kolommen}">${rij.titel}</th></tr>`;
+    if (rij.waarden) return `<tr class="${rij.anders ? "anders " : ""}invoer"><td>${rij.label}</td>${rij.waarden.map((w, k) => invoerCel(rij, w, k)).join("")}</tr>`;
+    return `<tr><td>${rij.label}</td>${rij.paren.map(paar => paar.map((c, k) => `<td${scheid(k)}>${c}</td>`).join("")).join("")}</tr>`;
+  };
   return rijen.map(cellen).join("");
 }
 
 function toonVergelijkResultaten(resultaten, zichtbaar) {
-  // Rijen van vatSpreidingSamen: 0 belasting 2029, 1 belasting huidig, 2 bruto 2029, 3 netto 2029, 4 eindvermogen huidig,
-  // 5 belasting VAB, 6 eindvermogen VAB. Huidig stelsel en VAB kennen geen uitgestelde belasting: bruto en netto zijn gelijk.
+  // Alleen het 2029-stelsel kent uitgestelde belasting; bij de andere stelsels zijn bruto en netto gelijk.
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   const MAX_TABBLADEN_MET_PERCENTAGE = 2; // bij 3 of meer tabbladen geen procentuele verschillen
   const tabbladenVergelijken = zichtbaar.length >= 2 && zichtbaar.length <= MAX_TABBLADEN_MET_PERCENTAGE;
   const referentie = gekozenStelsels.has("huidig") ? "huidig" : systemen[0][0];
   const rijen = [
     blok("Gekozen reeks rendementen", true),
-    // Per rij: de waarde per stelsel. Het verschil in procenten is ten opzichte van het huidige stelsel,
+    // Per rij: het label, de post in de uitkomsten van een stelsel, "m" bij een mediaan en of een lager bedrag gunstig is. Het verschil in procenten is ten opzichte van het huidige stelsel,
     // of van het eerste gekozen stelsel als het huidige stelsel niet is gekozen.
     ...[
-      ["Totaal belasting", x => ({ "2029": x.u.belasting2029, huidig: x.u.belastingHuidig, vab: x.u.belastingVab, geen: x.u.belastingGeen }), null, true],
-      ["Bruto eindvermogen", x => ({ "2029": x.u.eind2029, huidig: x.u.eindHuidig, vab: x.u.eindVab, geen: x.u.eindGeen }), null, false],
-      ["Netto eindvermogen (na uitgestelde belasting)", x => ({ "2029": x.u.eind2029 - x.u.latent, huidig: x.u.eindHuidig, vab: x.u.eindVab, geen: x.u.eindGeen }), null, false],
+      ["Totaal belasting", "belasting", null, true],
+      ["Bruto eindvermogen", "eind", null, false],
+      ["Netto eindvermogen (na uitgestelde belasting)", "netto", null, false],
       ...(resultaten.some(x => x.u.aflossing > 0) ? ["RESTSCHULD"] : []),
       "MEDIAAN",
-      ["Mediaan belasting", x => ({ "2029": x.spreiding[0], huidig: x.spreiding[1], vab: x.spreiding[5], geen: x.spreiding[12] }), "m", true],
-      ["Mediaan bruto eindvermogen", x => ({ "2029": x.spreiding[2], huidig: x.spreiding[4], vab: x.spreiding[6], geen: x.spreiding[13] }), "m", false],
-      ["Mediaan netto eindvermogen", x => ({ "2029": x.spreiding[3], huidig: x.spreiding[4], vab: x.spreiding[6], geen: x.spreiding[13] }), "m", false],
+      ["Mediaan belasting", "belasting", "m", true],
+      ["Mediaan bruto eindvermogen", "bruto", "m", false],
+      ["Mediaan netto eindvermogen", "netto", "m", false],
     ].flatMap(def => {
       if (def === "MEDIAAN") {
         const aantallen = [...new Set(resultaten.map(x => x.p.sims))].map(n => n.toLocaleString("nl-NL")); // meestal voor alle tabbladen gelijk
@@ -187,19 +194,17 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
         return [blok(`Mediaan over alle simulaties (${aantallen.join(" / ")} simulaties)`, true)];
       }
       if (def === "RESTSCHULD") return [duoRij("Restschuld (niet van het eindvermogen afgetrokken)", resultaten.map(x => systemen.map(() => euroRond(x.u.restschuld))))];
-      const [label, waarden, soort, laagIsGoed] = def;
+      const [label, post, soort, laagIsGoed] = def;
       return [duoRij(label, resultaten.map(x => {
         if (soort === "m" && x.vast) return systemen.map(() => "–"); // vast rendement: geen spreiding
         if (soort === "m" && !x.spreiding) return systemen.map(() => "…"); // nog aan het doorrekenen
         const eerste = resultaten[0], metEerste = eerste !== x && tabbladenVergelijken && !(soort === "m" && !eerste.spreiding);
-        const w = waarden(x), w0 = metEerste ? waarden(eerste) : null;
-        const getal = s => (soort === "m" ? w[s].mediaan : w[s]);
-        const getal0 = s => (soort === "m" ? w0[s].mediaan : w0[s]);
-        const tekst = s => (soort === "m" ? w[s][2] : euroRond(w[s]));
+        const waarde = (van, s) => (soort === "m" ? vanStelsel(van.spreiding, s)[post].mediaan : vanStelsel(van.u, s)[post]);
+        const getal = s => waarde(x, s), tekst = s => euroRond(getal(s));
         return systemen.map(([s]) => {
           const t = s === "2029" && laagIsGoed ? nadruk(tekst(s)) : tekst(s); // belasting in het 2029-stelsel valt extra op
           if (systemen.length === 1) { // één stelsel: de tabbladen vergelijken met het eerste tabblad
-            return !metEerste ? t : metVerschil(t, getal(s), getal0(s), laagIsGoed);
+            return !metEerste ? t : metVerschil(t, getal(s), waarde(eerste, s), laagIsGoed);
           }
           return s === referentie ? t : metVerschil(t, getal(s), getal(referentie), laagIsGoed);
         });
@@ -208,7 +213,7 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
     duoRij("Kans op eindvermogen van €0 of minder", resultaten.map(x => systemen.map(([s]) => {
       if (x.vast) return "–";
       if (!x.spreiding) return "…";
-      const k = x.spreiding[{ "2029": 7, huidig: 8, vab: 9, geen: 14 }[s]];
+      const k = vanStelsel(x.spreiding, s).kansNetto;
       return k.kans > 0 ? `<b class="neg">${tekstKans(k.kans)}</b>` : tekstKans(k.kans);
     }))),
   ];
@@ -249,15 +254,15 @@ function tekenSpreidingVergelijking(alle) {
     element("vgrafieken").innerHTML = `<p class="zacht">Alle scenario's rekenen met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>`;
     return;
   }
-  const balken = (s, a, b, c, d, metBruto, brutoRij = 2, naamBruto = "2029 bruto (vóór uitgestelde belasting)", naamNetto = "2029 netto (na uitgestelde belasting)") => [
-    ...(metBruto && gekozenStelsels.has("2029") ? [{ naam: naamBruto, kleur: STELSELKLEUR.bruto2029, waarden: s[brutoRij].waarden }] : []),
-    ...(gekozenStelsels.has("2029") ? [{ naam: metBruto ? naamNetto : "2029-stelsel", kleur: STELSELKLEUR["2029"], waarden: s[a].waarden }] : []),
-    ...(gekozenStelsels.has("huidig") ? [{ naam: "Huidig stelsel", kleur: STELSELKLEUR.huidig, waarden: s[b].waarden }] : []),
-    ...(gekozenStelsels.has("vab") ? [{ naam: "VAB", kleur: STELSELKLEUR.vab, waarden: s[c].waarden }] : []),
-    ...(gekozenStelsels.has("geen") ? [{ naam: "Zonder belasting", kleur: STELSELKLEUR.geen, waarden: s[d].waarden }] : [])];
+  // Per scenario de gekozen stelsels naast elkaar; het 2029-stelsel met en zonder uitgestelde belasting.
+  const groepen = (post2029, post2029Met, naam2029, naam2029Met) => resultaten.map(x => ({ naam: x.naam,
+    balken: STELSELS.filter(([id]) => gekozenStelsels.has(id)).flatMap(([id, naam]) => id === "2029" ? [
+      { naam: naam2029, kleur: STELSELKLEUR.bruto2029, waarden: x.spreiding.nieuw[post2029].waarden },
+      { naam: naam2029Met, kleur: STELSELKLEUR["2029"], waarden: x.spreiding.nieuw[post2029Met].waarden },
+    ] : [{ naam, kleur: STELSELKLEUR[id], waarden: x.spreiding[id][post2029].waarden }]) }));
   const diagrammen = [
-    ["Belasting over de hele periode", resultaten.map(x => ({ naam: x.naam, balken: balken(x.spreiding, 11, 1, 5, 12, true, 0, "2029 (zonder uitgestelde belasting)", "2029 incl. uitgestelde belasting") }))],
-    ["Eindvermogen", resultaten.map(x => ({ naam: x.naam, balken: balken(x.spreiding, 3, 4, 6, 13, true) }))],
+    ["Belasting over de hele periode", groepen("belasting", "belastingMetUitgesteld", "2029 (zonder uitgestelde belasting)", "2029 incl. uitgestelde belasting")],
+    ["Eindvermogen", groepen("bruto", "netto", "2029 bruto (vóór uitgestelde belasting)", "2029 netto (na uitgestelde belasting)")],
     ["Bruto en netto eindvermogen naast elkaar", brutoNettoGroepen(resultaten)],
   ];
   // Bij meer dan 10 staven worden alle diagrammen breder, zodat er minder naast elkaar staan.
@@ -270,19 +275,18 @@ function tekenSpreidingVergelijking(alle) {
 // Eén tabblad: per bruto en netto de stelsels naast elkaar.
 // Meerdere tabbladen: per stelsel (2029 apart bruto en netto) de tabbladen naast elkaar.
 function brutoNettoGroepen(resultaten) {
-  const stelsels = [["2029", "2029-stelsel", 2, 3], ["huidig", "Huidig stelsel", 4, 4], ["vab", "VAB", 6, 6], ["geen", "Zonder belasting", 13, 13]].filter(x => gekozenStelsels.has(x[0]));
+  const stelsels = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   // Bij meerdere stelsels alleen het 2029-stelsel (het enige met een verschil tussen bruto en netto), als dat gekozen is.
   if (stelsels.length > 1 && stelsels[0][0] === "2029") stelsels.length = 1;
   if (resultaten.length === 1) {
-    const s = resultaten[0].spreiding;
-    return [["bruto", 2], ["netto", 3]].map(([soort, rij]) => ({ naam: soort,
-      balken: stelsels.map(x => ({ naam: x[1], kleur: STELSELKLEUR[x[0]], waarden: s[x[rij]].waarden })) }));
+    return ["bruto", "netto"].map(soort => ({ naam: soort,
+      balken: stelsels.map(([id, naam]) => ({ naam, kleur: STELSELKLEUR[id], waarden: vanStelsel(resultaten[0].spreiding, id)[soort].waarden })) }));
   }
   const groepen = [];
-  stelsels.forEach(([sleutel, naam, bruto, netto]) => {
-    const maak = (titel, rij) => ({ naam: titel, balken: resultaten.map((r, i) => ({ naam: r.naam, kleur: KLEUREN[i % KLEUREN.length], waarden: r.spreiding[rij].waarden })) });
-    if (bruto === netto) groepen.push(maak(naam, netto));
-    else { groepen.push(maak(naam + " – bruto", bruto)); groepen.push(maak(naam + " – netto", netto)); }
+  stelsels.forEach(([id, naam]) => {
+    const maak = (titel, soort) => ({ naam: titel, balken: resultaten.map((r, i) => ({ naam: r.naam, kleur: KLEUREN[i % KLEUREN.length], waarden: vanStelsel(r.spreiding, id)[soort].waarden })) });
+    if (id === "2029") groepen.push(maak(naam + " – bruto", "bruto"), maak(naam + " – netto", "netto"));
+    else groepen.push(maak(naam, "netto"));
   });
   return groepen;
 }

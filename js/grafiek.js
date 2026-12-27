@@ -47,17 +47,19 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   // Extra lijn bij het 2029-stelsel: van het één-na-laatste naar het laatste jaar, maar dan met het nettobedrag
   // (na aftrek van de uitgestelde belasting over de nog niet gerealiseerde winst).
   const nettoLijnen = [];
+  const STREPEN = { huidig: "7 5", geen: "10 3 2 3", vab: "1.5 5" };
   resultaten.forEach(res => {
-    const kleur = KLEUREN[res.index % KLEUREN.length]; // kleur blijft per tabblad gelijk
-    const naam = res.naam;
+    const basis = { tab: res.naam, kleur: KLEUREN[res.index % KLEUREN.length] }; // kleur blijft per tabblad gelijk
+    const puntenVan = stelsel => [res.V0, ...res.u.jaren.map(j => j[stelsel].eindTotaal)];
     if (stelsels.has("2029")) {
-      const punten = [res.V0, ...res.u.jaren.map(j => j.nieuw.eindTotaal)];
-      lijnen.push({ naam: naam + " (2029)", tab: naam, stelsel: "2029-stelsel", kleur, streep: "", punten, belasting: res.u.belasting2029 });
-      if (punten.length >= 2) nettoLijnen.push({ naam: naam + " (2029, netto na uitgestelde belasting)", tab: naam, stelsel: "2029-stelsel netto", kleur, van: punten[punten.length - 2], bruto: punten[punten.length - 1], naar: res.u.eind2029 - res.u.latent, belasting: res.u.belasting2029 + res.u.latent, i: punten.length - 1 });
+      const punten = puntenVan("nieuw"), { belasting, latent, netto } = res.u.nieuw;
+      lijnen.push({ ...basis, naam: `${res.naam} (2029)`, stelsel: "2029-stelsel", streep: "", punten, belasting });
+      if (punten.length >= 2) nettoLijnen.push({ ...basis, naam: `${res.naam} (2029, netto na uitgestelde belasting)`, stelsel: "2029-stelsel netto",
+        van: punten[punten.length - 2], bruto: punten[punten.length - 1], naar: netto, belasting: belasting + latent, i: punten.length - 1 });
     }
-    if (stelsels.has("huidig")) lijnen.push({ naam: naam + " (huidig)", tab: naam, stelsel: "Huidig stelsel", kleur, streep: "7 5", punten: [res.V0, ...res.u.jaren.map(j => j.huidig.eindTotaal)], belasting: res.u.belastingHuidig });
-    if (stelsels.has("geen")) lijnen.push({ naam: naam + " (zonder belasting)", tab: naam, stelsel: "Zonder belasting", kleur, streep: "10 3 2 3", punten: [res.V0, ...res.u.jaren.map(j => j.geen.eindTotaal)], belasting: 0 });
-    if (stelsels.has("vab")) lijnen.push({ naam: naam + " (VAB)", tab: naam, stelsel: "VAB", kleur, streep: "1.5 5", punten: [res.V0, ...res.u.jaren.map(j => j.vab.eindTotaal)], belasting: res.u.belastingVab });
+    [["huidig", "huidig", "Huidig stelsel"], ["geen", "zonder belasting", "Zonder belasting"], ["vab", "VAB", "VAB"]].forEach(([id, kort, stelsel]) => {
+      if (stelsels.has(id)) lijnen.push({ ...basis, naam: `${res.naam} (${kort})`, stelsel, streep: STREPEN[id], punten: puntenVan(id), belasting: res.u[id].belasting });
+    });
   });
 
   // Bij Scenario's wordt de grafiek op de echte breedte getekend, zodat de cijfers groter blijven dan bij een verkleinde tekening.
@@ -67,7 +69,8 @@ function tekenGrafiek(resultaten = laatsteResultaten, ids = { grafiek: "grafiek"
   const sl = o => (metNaam ? ` data-s="${veilig(o.tab)}"` : "");
   // De legenda komt eerst: de hoogte van de grafiek houdt rekening met het aantal regels ervan.
   legendaPerGrafiek[ids.grafiek] = [...lijnen, ...nettoLijnen].map(l => ({ naam: l.naam, kleur: l.kleur, streep: l.streep === undefined ? "9 4 2 4" : l.streep }));
-  const lijnStijl = l => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${l.streep === undefined ? "9 4 2 4" : l.streep}"/></svg>${veilig(l.naam)}</span>`;
+  const lijnStijl = l => `<span><svg width="30" height="8"><line x1="1" x2="29" y1="4" y2="4" stroke="${l.kleur}" stroke-width="2.6" stroke-linecap="round" `
+    + `stroke-dasharray="${l.streep === undefined ? "9 4 2 4" : l.streep}"/></svg>${veilig(l.naam)}</span>`;
   if (ids.legenda) element(ids.legenda).innerHTML = [...lijnen, ...nettoLijnen].map(lijnStijl).join(""); // bij Vergelijken staan de namen naast de eindbedragen
 
   const naamTekst = l => (metNaam ? ` ${l.stelsel}` : "");
@@ -264,10 +267,12 @@ function staafGrafiek(titel, groepen, metLegenda, altijdWaarde, legendaFilter = 
         `<line x1="${xm - kap}" x2="${xm + kap}" y1="${y(hoog)}" y2="${y(hoog)}" style="stroke:var(--tekst)" stroke-width="1.6"/>` +
         `<rect x="${x0}" y="${y(q3)}" width="${breedte}" height="${Math.max(1, y(q1) - y(q3))}" rx="2" fill="${b.kleur}" fill-opacity="${b.licht ? ".4" : ".88"}" style="stroke:var(--tekst)" stroke-width="1.2"/>` +
         `<line x1="${x0}" x2="${x0 + breedte}" y1="${y(mediaan)}" y2="${y(mediaan)}" style="stroke:var(--tekst)" stroke-width="2.4"/>` +
-        (breedte >= 46 || altijdWaarde ? `<text x="${xm}" y="${y(hoog) - 6}" text-anchor="middle" style="fill:var(--tekst);font-weight:600${breedte < 46 && !compact ? ";font-size:10.5px" : ""}">${breedte < 46 || compact ? kortBedrag(mediaan).replace("€ ", "") : kortBedrag(mediaan)}</text>` : "") + `</g>`;
+        (breedte >= 46 || altijdWaarde ? `<text x="${xm}" y="${y(hoog) - 6}" text-anchor="middle" style="fill:var(--tekst);font-weight:600${breedte < 46 && !compact ? ";font-size:10.5px" : ""}">`
+          + `${breedte < 46 || compact ? kortBedrag(mediaan).replace("€ ", "") : kortBedrag(mediaan)}</text>` : "") + `</g>`;
     });
     const regels = compact ? g.naam.split(/ – | |(?<=-)/) : g.naam.split(" – "); // smalle diagrammen: elk woord op een eigen regel, zodat de namen niet overlappen
-    svg += `<text x="${midden}" y="${H - 26 + (regels.length > 1 ? 0 : 8)}" text-anchor="middle"${compact ? ' style="font-size:12px"' : ""}>${regels.map((r, i) => `<tspan x="${midden}" dy="${i ? 14 : 0}">${veilig(r)}</tspan>`).join("")}</text>`;
+    const regelTekst = regels.map((r, i) => `<tspan x="${midden}" dy="${i ? 14 : 0}">${veilig(r)}</tspan>`).join("");
+    svg += `<text x="${midden}" y="${H - 26 + (regels.length > 1 ? 0 : 8)}" text-anchor="middle"${compact ? ' style="font-size:12px"' : ""}>${regelTekst}</text>`;
   });
   // Legenda: bij "alle" de unieke staven van alle groepen, anders de staven van de eerste groep.
   const legendaBalken = metLegenda === "alle"
@@ -277,23 +282,25 @@ function staafGrafiek(titel, groepen, metLegenda, altijdWaarde, legendaFilter = 
   return `<div class="w"><h3>${veilig(titel)}</h3>${svg}</svg>${legenda}</div>`;
 }
 
-// Rijen van vatSpreidingSamen in de volgorde van toonSpreiding: belasting 2029, belasting huidig, netto 2029, eind huidig, belasting VAB, eind VAB.
-function tekenSpreidingTab([bel2029, belHuidig, netto, eindHuidig, belVab, eindVab, bruto, belNetto, belGeen, eindGeen], st = new Set(["2029", "huidig", "vab"])) {
-  const groep = (naam, kleur, rij) => ({ naam, balken: [{ naam, kleur, waarden: rij.waarden }] });
-  const groep2029 = { naam: "2029-stelsel", balken: [
-    { naam: "2029 bruto (vóór uitgestelde belasting)", kleur: STELSELKLEUR.bruto2029, waarden: bruto.waarden },
-    { naam: "2029 netto (na uitgestelde belasting)", kleur: STELSELKLEUR["2029"], waarden: netto.waarden }] };
+// Boxplots van één scenario; spreiding komt uit vatSpreidingSamen.
+function tekenSpreidingTab(spreiding, st) {
+  const { nieuw } = spreiding;
+  // Het 2029-stelsel heeft twee staven (met en zonder uitgestelde belasting), de andere stelsels één.
+  const groepen = (staven2029, post) => STELSELS.filter(([id]) => st.has(id)).map(([id, naam]) => ({ naam,
+    balken: id === "2029" ? staven2029 : [{ naam, kleur: STELSELKLEUR[id], waarden: spreiding[id][post].waarden }] }));
+  const eindGroepen = groepen([
+    { naam: "2029 bruto (vóór uitgestelde belasting)", kleur: STELSELKLEUR.bruto2029, waarden: nieuw.bruto.waarden },
+    { naam: "2029 netto (na uitgestelde belasting)", kleur: STELSELKLEUR["2029"], waarden: nieuw.netto.waarden }], "netto");
+  const belastingGroepen = groepen([
+    { naam: "2029 (zonder uitgestelde belasting)", kleur: STELSELKLEUR.bruto2029, waarden: nieuw.belasting.waarden },
+    { naam: "2029 incl. uitgestelde belasting", kleur: STELSELKLEUR["2029"], waarden: nieuw.belastingMetUitgesteld.waarden }], "belasting");
   const zonderEigenNaam = b => b.naam !== "Huidig stelsel" && b.naam !== "VAB" && b.naam !== "Zonder belasting"; // staan al onder de staaf
-  const belasting2029 = { naam: "2029-stelsel", balken: [
-    { naam: "2029 (zonder uitgestelde belasting)", kleur: STELSELKLEUR.bruto2029, waarden: bel2029.waarden },
-    { naam: "2029 incl. uitgestelde belasting", kleur: STELSELKLEUR["2029"], waarden: belNetto.waarden }] };
   const eenvoudig = document.body.classList.contains("eenvoudig");
   const breedteVan = id => (element(id).clientWidth || 370) - 34;
-  const eindGroepen = [[groep2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, eindHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, eindVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, eindGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x);
   // Uitgebreid staan de boxplots naast de tabellen: ze worden getekend op de echte breedte van hun kolom.
   const mcBreedte = (eenvoudig ? element("mcgrafieken").clientWidth : parseFloat(getComputedStyle(element("mcgrafieken")).gridTemplateColumns)) || 370;
   element("mcgrafieken").innerHTML =
-    staafGrafiek("Belasting over de hele periode", [[belasting2029, "2029"], [groep("Huidig stelsel", STELSELKLEUR.huidig, belHuidig), "huidig"], [groep("VAB", STELSELKLEUR.vab, belVab), "vab"], [groep("Zonder belasting", STELSELKLEUR.geen, belGeen), "geen"]].filter(([, id]) => st.has(id)).map(([x]) => x), "alle", true, zonderEigenNaam, eenvoudig ? 0 : mcBreedte - 2) +
+    staafGrafiek("Belasting over de hele periode", belastingGroepen, "alle", true, zonderEigenNaam, eenvoudig ? 0 : mcBreedte - 2) +
     staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, mcBreedte - 2, 0, eenvoudig ? Math.min(300, scenarioHoogte() - 26) : 300);
   // Uitgebreide weergave: dezelfde boxplot staat ook naast de grafiek met de waardeontwikkeling.
   const eindplot = hoogte => { element("eindgrafiek").innerHTML = staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, breedteVan("eindgrafiek"), 0, hoogte); };

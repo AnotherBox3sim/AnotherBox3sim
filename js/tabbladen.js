@@ -12,28 +12,30 @@ function bewaar() {
   try { localStorage.setItem(OPSLAG, JSON.stringify(tabbladen)); } catch (e) { /* alleen in geheugen */ }
 }
 
+// De lijsten met eenmalige bedragen. Een veld van een regel: het label (met uitleg achter het vraagteken) en het invoervakje.
+// data-i en data-k zeggen bij welke regel en welk gegeven het hoort (zie start.js).
+const lijstVeld = (naam, tip, hoortBij, i, k, waarde, rest) => `
+    <label><span class="lt">${naam}<button type="button" class="vraag" data-tip="${tip}" aria-label="Uitleg bij ${hoortBij}">?</button></span>`
+  + `<input data-i="${i}" data-k="${k}" value="${veilig(waarde)}" ${rest}></label>`;
+const lijstRegel = (e, i, velden) => `<div class="eenrij">
+    <label>Jaar<input type="number" step="1" data-i="${i}" data-k="jaar" value="${veilig(e.jaar)}"></label>${velden}
+    <button type="button" class="wegkruis" data-weg="${i}" title="Verwijderen" aria-label="Verwijderen">×</button></div>`;
+
 function tekenInleggen() {
-  element("inleggen").innerHTML = inleggen.map((e, i) => `<div class="eenrij">
-    <label>Jaar<input type="number" step="1" data-i="${i}" data-k="jaar" value="${veilig(e.jaar)}"></label>
-    <label><span class="lt">Bedrag (€)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.inleg}" aria-label="Uitleg bij bedrag">?</button></span><input type="text" data-i="${i}" data-k="bedrag" value="${veilig(e.bedrag)}" placeholder="50000"></label>
-    <button type="button" class="wegkruis" data-weg="${i}" title="Verwijderen" aria-label="Verwijderen">×</button></div>`).join("");
+  element("inleggen").innerHTML = inleggen.map((e, i) => lijstRegel(e, i,
+    lijstVeld("Bedrag (€)", EENMALIG_TIPS.inleg, "bedrag", i, "bedrag", e.bedrag, 'type="text" placeholder="50000"'))).join("");
 }
 
 function tekenAflossingen() {
-  element("aflossingen").innerHTML = aflossingen.map((e, i) => `<div class="eenrij">
-    <label>Jaar<input type="number" step="1" data-i="${i}" data-k="jaar" value="${veilig(e.jaar)}"></label>
-    <label><span class="lt">Bedrag (€)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.aflossing}" aria-label="Uitleg bij bedrag">?</button></span><input type="text" data-i="${i}" data-k="bedrag" value="${veilig(e.bedrag)}" placeholder="10000"></label>
-    <label><span class="lt">Uit spaargeld (€ of %)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.aflosSpaar}" aria-label="Uitleg bij uit spaargeld">?</button></span><input type="text" data-i="${i}" data-k="uit" value="${veilig(e.uit ?? "")}" placeholder="100%"></label>
-    <button type="button" class="wegkruis" data-weg="${i}" title="Verwijderen" aria-label="Verwijderen">×</button></div>`).join("");
+  element("aflossingen").innerHTML = aflossingen.map((e, i) => lijstRegel(e, i,
+    lijstVeld("Bedrag (€)", EENMALIG_TIPS.aflossing, "bedrag", i, "bedrag", e.bedrag, 'type="text" placeholder="10000"') +
+    lijstVeld("Uit spaargeld (€ of %)", EENMALIG_TIPS.aflosSpaar, "uit spaargeld", i, "uit", e.uit ?? "", 'type="text" placeholder="100%"'))).join("");
 }
 
 function tekenEenmalige() {
-  const kaartje = (e, i) => `<div class="eenrij">
-    <label>Jaar<input type="number" step="1" data-i="${i}" data-k="jaar" value="${veilig(e.jaar)}"></label>
-    <label><span class="lt">Bedrag (€ of %)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.bedrag}" aria-label="Uitleg bij bedrag of percentage">?</button></span><input type="text" data-i="${i}" data-k="bedrag" value="${veilig(e.bedrag)}" placeholder="50000"></label>
-    <label><span class="lt">Herbeleggen (%)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.herbeleg}" aria-label="Uitleg bij herbeleggen">?</button></span><input type="number" min="0" max="100" step="any" data-i="${i}" data-k="herbeleg" value="${veilig(e.herbeleg ?? 0)}"></label>
-    <button type="button" class="wegkruis" data-weg="${i}" title="Verwijderen" aria-label="Verwijderen">×</button></div>`;
-  element("eenmalige").innerHTML = eenmaligen.map(kaartje).join("");
+  element("eenmalige").innerHTML = eenmaligen.map((e, i) => lijstRegel(e, i,
+    lijstVeld("Bedrag (€ of %)", EENMALIG_TIPS.bedrag, "bedrag of percentage", i, "bedrag", e.bedrag, 'type="text" placeholder="50000"') +
+    lijstVeld("Herbeleggen (%)", EENMALIG_TIPS.herbeleg, "herbeleggen", i, "herbeleg", e.herbeleg ?? 0, 'type="number" min="0" max="100" step="any"'))).join("");
 }
 
 // Een eerdere versie had een percentage en een vinkje voor aflossen uit spaargeld.
@@ -72,12 +74,18 @@ function toonTabs() {
   element("scenariorij").classList.toggle("alleenweergave", actief === tabbladen.length);
   element("weergaverij").hidden = actief > tabbladen.length;
   const namen = tabbladen.map(t => t.naam);
-  element("tabs").innerHTML = namen
-    .map((naam, i) => `<button class="${i === actief ? "aan" : ""}"${i < tabbladen.length ? ' draggable="true" title="Dubbelklik om de naam te wijzigen, sleep om de volgorde te wijzigen"' : ""}>${i === actief && i < tabbladen.length && tabbladen.length > 1
-      ? `${i > 0 ? '<span class="pijl" data-r="-1" title="Naar links verplaatsen">◀</span>' : ""}${veilig(naam)}${i < tabbladen.length - 1 ? '<span class="pijl" data-r="1" title="Naar rechts verplaatsen">▶</span>' : ""}${tabbladen.length > 1 ? (wisBevestigen ? '<span class="kruis bevestig" title="Nogmaals klikken om te verwijderen">Verwijderen?</span>' : '<span class="kruis" title="Scenario verwijderen">×</span>') : ""}`
-      : veilig(naam)}</button>`).join("");
+  const meer = tabbladen.length > 1;
+  const pijl = (richting, titel, teken) => `<span class="pijl" data-r="${richting}" title="${titel}">${teken}</span>`;
+  const kruis = wisBevestigen ? '<span class="kruis bevestig" title="Nogmaals klikken om te verwijderen">Verwijderen?</span>'
+    : '<span class="kruis" title="Scenario verwijderen">×</span>';
+  // Alleen het gekozen scenario heeft pijltjes en een kruis, en alleen als er meer dan één is.
+  element("tabs").innerHTML = namen.map((naam, i) => {
+    const inhoud = i === actief && meer
+      ? (i > 0 ? pijl(-1, "Naar links verplaatsen", "◀") : "") + veilig(naam) + (i < tabbladen.length - 1 ? pijl(1, "Naar rechts verplaatsen", "▶") : "") + kruis
+      : veilig(naam);
+    return `<button class="${i === actief ? "aan" : ""}" draggable="true" title="Dubbelklik om de naam te wijzigen, sleep om de volgorde te wijzigen">${inhoud}</button>`;
+  }).join("");
   [...element("tabs").children].forEach((knop, i) => {
-    if (i >= tabbladen.length) return; // alleen simulatietabbladen zijn verplaatsbaar
     knop.ondragstart = gebeurtenis => gebeurtenis.dataTransfer.setData("text/plain", String(i));
     knop.ondragover = gebeurtenis => gebeurtenis.preventDefault();
     knop.ondrop = gebeurtenis => {

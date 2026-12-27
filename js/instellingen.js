@@ -8,8 +8,11 @@ function bewaarTarieven() {
 }
 
 function bewaarReeks() {
-  try { localStorage.setItem(REEKSOPSLAG, JSON.stringify({ zaad, simulatieZaad, bron: element("bron").value, bronHandmatig, vastRend: element("vastRend").value, mu: element("mu").value, sigma: element("sigma").value, nu: element("nu").value, verdelingBewerkt, sims: element("sims").value, blok: element("blok").value }));
-  element("trekstatus").textContent = `Huidige trekking: reeks-set ${zaad}, simulatie-set ${simulatieZaad}.`; } catch (e) { /* alleen in geheugen */ }
+  const velden = Object.fromEntries(["bron", "vastRend", "mu", "sigma", "nu", "sims", "blok"].map(id => [id, element(id).value]));
+  try {
+    localStorage.setItem(REEKSOPSLAG, JSON.stringify({ zaad, simulatieZaad, bronHandmatig, verdelingBewerkt, ...velden }));
+    element("trekstatus").textContent = `Huidige trekking: reeks-set ${zaad}, simulatie-set ${simulatieZaad}.`;
+  } catch (e) { /* alleen in geheugen */ }
 }
 
 function toonBronvelden() {
@@ -27,7 +30,8 @@ function toonVerdelingInfo() {
   if (!heeftData()) { info.textContent = "Laad historische data om de parameters hieruit te laten schatten. Zonder data zijn dit eigen aannames (standaard 8% en 15%, grofweg een wereldwijde aandelenindex)."; return; }
   const f = schatVerdeling();
   const nf = (x, d) => x.toLocaleString("nl-NL", { maximumFractionDigits: d });
-  info.textContent = `Uit je data geschat: gemiddeld ${nf(f.mu, 2)}% per jaar (samengesteld), standaardafwijking ${nf(f.sigma, 2)}% per jaar, overtollige kurtosis ${nf(f.kurtosis, 2)} van de maandrendementen (0 = normaal; hoger = zwaardere staarten), ν ≈ ${nf(f.nu, 1)}. `
+  info.textContent = `Uit je data geschat: gemiddeld ${nf(f.mu, 2)}% per jaar (samengesteld), standaardafwijking ${nf(f.sigma, 2)}% per jaar, `
+    + `overtollige kurtosis ${nf(f.kurtosis, 2)} van de maandrendementen (0 = normaal; hoger = zwaardere staarten), ν ≈ ${nf(f.nu, 1)}. `
     + (f.kurtosis > 0.5 ? "De normale verdeling onderschat extreme maanden; Student-t past beter." : "De maandrendementen lijken dicht bij normaal verdeeld.");
 }
 

@@ -57,10 +57,22 @@ index.html            de pagina (laadt css/ en js/)
 box3-rekentool.html   dezelfde tool als één bestand
 css/stijl.css         opmaak
 js/                   de code: configuratie, berekening, grafieken, export, opslag
+hulpmiddelen/         script dat box3-rekentool.html bouwt
+tests/                controle van de berekening en van het scherm
 LICENSE               MIT-licentie
 ```
 
 De scripts zijn gewone scripts (geen modules), zodat de tool ook vanaf `file://` werkt. De volgorde waarin ze in `index.html` staan, is belangrijk: `config.js` eerst, `start.js` laatst.
+
+### Zelf aanpassen
+
+Gebruiken kan zonder installatie. Pas je de code aan, dan heb je Python 3 en Node 22 of nieuwer nodig, zonder extra pakketten:
+
+```
+python3 hulpmiddelen/bouw.py     bouwt box3-rekentool.html opnieuw uit de losse bestanden (met --check alleen controleren)
+node tests/rekentest.cjs         controleert de berekening
+node tests/schermtest.mjs        controleert het scherm in Firefox
+```
 
 ## Opslag en privacy
 

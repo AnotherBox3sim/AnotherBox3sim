@@ -17,7 +17,11 @@ const aantalPersonen = p => (p.partner ? 2 : 1);
 // Invoervelden zijn getallen of vinkjes (die tellen als 1 of 0).
 const leesVeld = id => (element(id).type === "checkbox" ? (element(id).checked ? 1 : 0) : element(id).value);
 
-const zetVeld = (id, waarde) => { if (element(id).type === "checkbox") element(id).checked = +waarde >= 1; else element(id).value = (element(id).type === "text" || "leegbij0" in element(id).dataset) && +waarde === 0 ? "" : waarde; }; // een 0 uit een oude versie wordt weer een leeg vakje met voorbeeld
+function zetVeld(id, waarde) {
+  const veld = element(id);
+  if (veld.type === "checkbox") veld.checked = +waarde >= 1;
+  else veld.value = (veld.type === "text" || "leegbij0" in veld.dataset) && +waarde === 0 ? "" : waarde; // een 0 uit een oude versie wordt weer een leeg vakje met voorbeeld
+}
 
 // Leest "50000", "50.000" of "€ 50.000,50" als bedrag, of "25%" als percentage van het totale vermogen.
 function leesEenmalig(tekst) {
