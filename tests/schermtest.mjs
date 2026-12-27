@@ -45,6 +45,39 @@ try {
     if (breedte >= 1920) meld(!teLaag.length, `${breedte} Vergelijken: de invoer past onder de grafiek${teLaag.length ? ": niet " + teLaag.join(", ") : ""}`);
     await foto(`${breedte}-vergelijken`);
   }
+  // Meerdere processorkernen geven precies hetzelfde als de pagina alleen, ook met reële waarden en met eigen koersdata.
+  const kernen = await f.js(`
+    stopSimulaties();
+    const p = { ...leesInvoer(), sims: 1200, reeel: 1, ahkaan: 1, pensA: 25000, tk: 0.1 }, uit = {};
+    const reken = async p => {
+      rekenCache.clear(); halfKlaar.clear();
+      let voorlopig = 0;
+      await new Promise(klaar => rekenSimulaties([p], "mcbezig", () => { voorlopig = spreidingVan(p).aantal; }, klaar));
+      return [voorlopig, JSON.stringify(spreidingVan(p))];
+    };
+    for (const [naam, bron, data] of [["verdeling", "student", []], ["data", "historisch", Array.from({ length: 60 }, (_, i) => 0.03 * Math.sin(i) + 0.005)]]) {
+      maanden = data; koersData = data.length > 0;
+      const q = { ...p, bron, mu: 8, sigma: 15, nu: 5 };
+      kernen = null;
+      const met = await reken(q), aantal = kernen?.length || 0;
+      kernen?.forEach(kern => kern.stop());
+      kernen = [];
+      const zonder = await reken(q);
+      kernen = null;
+      uit[naam] = { aantal, voorlopig: met[0], gelijk: met[1] === zonder[1] };
+    }
+    return uit;`);
+  Object.entries(kernen).forEach(([naam, k]) => meld(k.aantal > 0 && k.gelijk && k.voorlopig === 500, `rekenkernen (${naam}): ${k.aantal} kernen, zelfde uitkomst, eerst voorlopig na ${k.voorlopig}`));
+  // Maximale onttrekking: apart nagerekend met alle simulaties. Het gevonden bedrag haalt de slagingskans, € 100 meer niet.
+  const max = await f.js(`
+    stopSimulaties(); maanden = []; koersData = false;
+    const p = { ...leesInvoer(), V0: 500000, ws: 2030, n: 20, sims: 800, bron: "student", mu: 8, sigma: 15, nu: 5 };
+    const uit = await zoekMaxOnttrekking(p, 0.9, new Set(["2029", "huidig", "vab", "geen"]), () => true, () => {});
+    return Object.entries(uit).map(([id, { bedrag, kans }]) => {
+      const kansBij = w => Array.from({ length: p.sims }, (_, i) => vanStelsel(simuleer({ ...p, W0: w, Wp: 0 }, maakSimulatieRendementen(p, i)), id).eind > 0.5).filter(Boolean).length / p.sims;
+      return { id, bedrag, goed: Math.abs(kansBij(bedrag) - kans) < 1e-9 && kans >= 0.9 && kansBij(bedrag + 100) < 0.9 };
+    });`);
+  meld(max.length === 4 && max.every(m => m.bedrag > 0 && m.goed), `maximale onttrekking klopt per stelsel: ${max.map(m => m.bedrag).join(", ")}`);
   await f.ga(new URL("box3-rekentool.html", PROJECT).href);
   meld(await f.js(`return typeof uitkomst === "object" && HOOFDTABS.length === document.querySelectorAll("#hoofdtabs button").length`), "box3-rekentool.html werkt");
   meld(!f.fouten.length, `geen JavaScript-fouten${f.fouten.length ? ": " + f.fouten.join(" | ") : ""}`);
