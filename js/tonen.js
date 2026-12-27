@@ -79,7 +79,7 @@ function toonMediaan(spreiding, leeg) {
   if (leeg) element("mcTotalen").querySelectorAll("td:not(:first-child)").forEach(cel => { cel.textContent = leeg; }); // zelfde regels, zodat er niets verspringt
   element("mcTotalen").dataset.exporttitel = `Totalen van de mediane simulatie (van ${simulatieTekst(invoer)})`;
   element("mediaantoelichting").textContent = heeftVastRendement(invoer) ? "Dit scenario rekent met een vast rendement. Dan is er geen mediane simulatie."
-    : `De simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan hierboven.`;
+    : `De simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan bij Eindvermogen.`;
 }
 
 // Tabel met totalen, geordend van inkomsten via uitgaven en belasting naar eindvermogen. inklapbaar: de onderdelen zijn in te klappen.
@@ -211,7 +211,7 @@ function toonSpreiding() {
   const koppen = ["", "Laag (10%)", "Mediaan", "Hoog (90%)"];
   // Per percentiel: bedrag gevolgd door het procentuele verschil met hetzelfde percentiel van het huidige stelsel.
   const rij = (label, bron, referentie, laagIsGoed = false) => leeg ? [label, leeg, leeg, leeg] :
-    [label, ...bron.teksten.map((tekst, i) => (referentie ? metVerschil(tekst, bron.waarden[i], referentie.waarden[i], laagIsGoed) : tekst))];
+    [label, ...bron.teksten.map((tekst, i) => (referentie ? `${tekst} <span class="erbij">(${verschilSpan(bron.waarden[i], referentie.waarden[i], laagIsGoed)})</span>` : tekst))];
 
   // Titels voor de export (Reddit-tabel): in de lege eerste cel van de kopregel, met het aantal simulaties.
   const aantalSims = simulatieTekst(invoer);

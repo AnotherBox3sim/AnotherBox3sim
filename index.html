@@ -520,47 +520,56 @@
           </button>
         </div>
         <p id="spreidingtoelichting" class="zacht alleen-eenvoudig"></p>
-        <!-- Uitgebreid: links de tabellen, rechts de boxplots. Simpel: alleen de boxplot van het eindvermogen. -->
+        <!-- Uitgebreid: links de totalen van de mediane simulatie, rechts de boxplots met elk hun tabel eronder. Simpel: alleen de boxplot van het eindvermogen. -->
         <div class="spreidingrij">
           <div class="spreidingtabellen" data-uitgebreid>
-            <h4 class="tabelkop">Belasting over de hele periode</h4>
-            <div class="w"><table id="mcBelasting"></table></div>
-            <h4 class="tabelkop">Eindvermogen</h4>
-            <div class="w"><table id="mcVermogen"></table></div>
-            <h4 class="tabelkop">Slagingskans (meer dan € 0 over)</h4>
-            <div class="w"><table id="mcKans"></table></div>
-          </div>
-          <div class="spreidingplots">
-            <div class="simvak">
-              <div id="mcgrafieken" class="grafieken"></div>
-              <div id="mcbezig" class="simbezig" hidden>
-                <b role="status">Simulaties worden doorgerekend…</b>
-                <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
-                <span class="aantal"></span>
-              </div>
-            </div>
-            <p class="uitleg" data-uitgebreid>
-              Boxplot: de streep en het getal zijn de mediaan, het vak loopt van
-              het 25e tot 75e percentiel en de lijnen van het 10e tot 90e.
-              Netto is met uitgestelde belasting, bruto zonder.
-            </p>
-            <p class="exportrij">
-              <button
-                type="button"
-                data-staafgroep="mcgrafieken"
-                data-bestand="staafdiagrammen-simulatie.png"
-              >
-                Exporteer als PNG
-              </button>
-            </p>
-          </div>
-        </div>
-        <!-- Links de totalen van de mediane simulatie, rechts de maximale onttrekking. -->
-        <div class="spreidingrij" data-uitgebreid>
-          <div class="spreidingtabellen">
             <h4 class="tabelkop">Totalen van de mediane simulatie</h4>
             <p id="mediaantoelichting" class="uitleg"></p>
             <div class="w"><table id="mcTotalen"></table></div>
+          </div>
+          <div class="spreidingplots">
+            <h4 class="tabelkop" data-uitgebreid>Boxplots van belasting en eindvermogen</h4>
+            <div class="plotkop">
+              <p class="uitleg" data-uitgebreid>
+                De streep en het getal zijn de mediaan, het vak loopt van
+                het 25e tot 75e percentiel en de lijnen van het 10e tot 90e.
+                Netto is met uitgestelde belasting, bruto zonder.
+              </p>
+              <p class="exportrij">
+                <button
+                  type="button"
+                  data-staafgroep="mcgrafieken"
+                  data-bestand="staafdiagrammen-simulatie.png"
+                >
+                  Exporteer als PNG
+                </button>
+              </p>
+            </div>
+            <div class="plotraster">
+              <div class="simvak">
+                <div id="mcgrafieken" class="grafieken"></div>
+                <div id="mcbezig" class="simbezig" hidden>
+                  <b role="status">Simulaties worden doorgerekend…</b>
+                  <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
+                  <span class="aantal"></span>
+                </div>
+              </div>
+              <div class="spreidingtabellen" data-uitgebreid>
+                <h4 class="tabelkop">Belasting over de hele periode</h4>
+                <div class="w"><table id="mcBelasting"></table></div>
+              </div>
+              <div class="spreidingtabellen" data-uitgebreid>
+                <h4 class="tabelkop">Eindvermogen</h4>
+                <div class="w"><table id="mcVermogen"></table></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Eronder: de slagingskans en de maximale onttrekking die daarbij hoort. -->
+        <div class="spreidingrij" data-uitgebreid>
+          <div class="spreidingtabellen">
+            <h4 class="tabelkop">Slagingskans (meer dan € 0 over)</h4>
+            <div class="w"><table id="mcKans"></table></div>
           </div>
           <div>
             <h4 class="tabelkop">

@@ -1717,7 +1717,7 @@ body:not(.eenvoudig) #sim:not([hidden]) {
     grid-column: 3;
   }
 }
-/* Uitgebreid: de tabellen van de simulaties links, de boxplots rechts ernaast. */
+/* Uitgebreid: links de totalen van de mediane simulatie, rechts de boxplots met hun tabellen; daaronder slagingskans en maximale onttrekking. */
 body:not(.eenvoudig) .spreidingrij {
   display: grid;
   gap: 0 24px;
@@ -1726,8 +1726,54 @@ body:not(.eenvoudig) .spreidingrij {
 .spreidingrij > * {
   min-width: 0;
 }
-body:not(.eenvoudig) #mcgrafieken {
+/* De boxplots en de tabellen staan samen in één raster: elke tabel komt onder de eigen boxplot, ook als de boxplots onder elkaar staan. */
+body:not(.eenvoudig) .plotraster {
+  position: relative; /* het vlak met de voortgang ligt over het hele raster */
+  display: grid;
+  gap: 10px 16px;
+  align-items: start;
   grid-template-columns: minmax(0, 1fr);
+}
+body:not(.eenvoudig) .plotraster:has(.simvak.bezig) {
+  min-height: 480px;
+}
+body:not(.eenvoudig) .plotraster > .simvak,
+body:not(.eenvoudig) #mcgrafieken {
+  display: contents;
+}
+#mcgrafieken > p {
+  grid-column: 1 / -1;
+}
+.plotraster #mcgrafieken > .w {
+  align-self: stretch; /* even hoog, ook als één legenda over twee regels loopt */
+}
+#mcgrafieken > .w:nth-child(2) {
+  order: 2;
+}
+.plotraster > .spreidingtabellen {
+  order: 1;
+  container-type: inline-size;
+}
+/* De titel staat al bij de boxplot; alleen zonder boxplot (vast rendement) heeft de tabel een eigen kop. */
+.plotraster:not(:has(#mcgrafieken > p)) .tabelkop {
+  display: none;
+}
+.plotraster > .spreidingtabellen:last-child {
+  order: 3;
+}
+/* Een smalle kolom: het percentage staat onder het bedrag. */
+@container (max-width: 540px) {
+  .plotraster .erbij {
+    display: block;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+}
+@container (max-width: 380px) {
+  .plotraster .spreidingtabellen :is(th, td) {
+    padding-left: 5px;
+    padding-right: 5px;
+  }
 }
 .spreidingrij > div > .tabelkop:first-child {
   margin-top: 4px;
@@ -1748,33 +1794,78 @@ body:not(.eenvoudig) #spreidingvak .exportrij button {
 }
 #maxPensioen,
 .spreidingtabellen > .uitleg {
-  margin: 0 0 8px;
+  margin: 6px 0 8px;
   font-size: 13px;
   color: var(--zacht);
+}
+body:not(.eenvoudig) .spreidingrij {
+  row-gap: 18px; /* als de blokken onder elkaar staan */
 }
 body:not(.eenvoudig) .spreidingrij + .spreidingrij {
   margin-top: 18px;
-  row-gap: 18px; /* als de blokken onder elkaar staan */
 }
-.spreidingplots > .uitleg {
-  margin: 10px 0 8px;
+/* Boven de boxplots: de uitleg met de exportknop ernaast. In Simpel staat de knop eronder. */
+body:not(.eenvoudig) .plotkop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 6px 0 10px;
+}
+.plotkop > .uitleg {
+  flex: 1 1 320px;
+  margin: 0;
   font-size: 13px;
   color: var(--zacht);
+}
+body:not(.eenvoudig) .plotkop > .exportrij {
+  margin: 0;
+}
+/* Bij een vast rendement zijn er geen boxplots om uit te leggen. */
+body:not(.eenvoudig) .spreidingplots:has(#mcgrafieken > p) > .plotkop {
+  display: none;
+}
+body.eenvoudig .spreidingplots {
+  display: flex;
+  flex-direction: column;
+}
+body.eenvoudig .plotkop {
+  order: 1;
 }
 body:not(.eenvoudig) #mcgrafieken .w svg text {
   font-size: 13px;
 }
 @media (min-width: 1000px) {
   body:not(.eenvoudig) .spreidingrij {
-    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+    grid-template-columns: minmax(min-content, 2fr) minmax(0, 3fr); /* 40% en 60%, zolang de tabel links past */
   }
-  body:not(.eenvoudig) #mcgrafieken {
-    margin-top: 4px;
+  /* Even breed zolang er nog geen bedragen staan, zodat de boxplots niet verspringen. */
+  .spreidingtabellen #mcTotalen {
+    min-width: 376px;
+  }
+  .spreidingtabellen #mcTotalen.vierstelsels {
+    min-width: 472px;
+  }
+  #mediaantoelichting {
+    width: 0;
+    min-width: 100%; /* de tabel bepaalt de breedte van de kolom, niet deze tekst */
   }
 }
 @media (min-width: 1340px) {
-  body:not(.eenvoudig) #mcgrafieken {
+  body:not(.eenvoudig) .plotraster {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #mcgrafieken > .w:nth-child(2) {
+    order: 0;
+  }
+}
+@media (min-width: 1400px) {
+  /* Vier stelsels met het percentage achter het bedrag; de rij eronder krijgt dezelfde kolommen. */
+  .spreidingtabellen #mcTotalen.vierstelsels {
+    min-width: 612px;
+  }
+  body:not(.eenvoudig) .spreidingrij:has(.vierstelsels) + .spreidingrij {
+    grid-template-columns: minmax(614px, 2fr) minmax(0, 3fr);
   }
 }
 #eindgrafiek h3 {
@@ -2060,7 +2151,7 @@ body.eenvoudig label[data-uitgebreid] {
 }
 /* Vier stelsels op een smaller scherm: de percentages passen niet achter de bedragen en staan eronder. */
 @media (max-width: 1499.98px) {
-  :is(#tot, #mcTotalen).vierstelsels .erbij {
+  #tot.vierstelsels .erbij {
     display: block;
     font-size: 11px;
     line-height: 1.2;
@@ -2068,6 +2159,21 @@ body.eenvoudig label[data-uitgebreid] {
 }
 #mcTotalen {
   width: 100%;
+}
+/* Naast de boxplots is minder ruimte: kleinere percentages, en alleen op smallere schermen onder de bedragen. */
+#mcTotalen.vierstelsels .erbij {
+  font-size: 11px;
+}
+#mcTotalen.vierstelsels th,
+#mcTotalen.vierstelsels td {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+@media (max-width: 639.98px), (min-width: 1000px) and (max-width: 1399.98px) {
+  #mcTotalen.vierstelsels .erbij {
+    display: block;
+    line-height: 1.2;
+  }
 }
 /* Breed genoeg voor de langste naam (↳ heffingskortingen), zodat de tabel en de grafiek niet verspringen bij het uitklappen. */
 :is(#tot, #mcTotalen) td:first-child {
@@ -3093,47 +3199,56 @@ body #verg > .vouw:first-child {
           </button>
         </div>
         <p id="spreidingtoelichting" class="zacht alleen-eenvoudig"></p>
-        <!-- Uitgebreid: links de tabellen, rechts de boxplots. Simpel: alleen de boxplot van het eindvermogen. -->
+        <!-- Uitgebreid: links de totalen van de mediane simulatie, rechts de boxplots met elk hun tabel eronder. Simpel: alleen de boxplot van het eindvermogen. -->
         <div class="spreidingrij">
           <div class="spreidingtabellen" data-uitgebreid>
-            <h4 class="tabelkop">Belasting over de hele periode</h4>
-            <div class="w"><table id="mcBelasting"></table></div>
-            <h4 class="tabelkop">Eindvermogen</h4>
-            <div class="w"><table id="mcVermogen"></table></div>
-            <h4 class="tabelkop">Slagingskans (meer dan € 0 over)</h4>
-            <div class="w"><table id="mcKans"></table></div>
-          </div>
-          <div class="spreidingplots">
-            <div class="simvak">
-              <div id="mcgrafieken" class="grafieken"></div>
-              <div id="mcbezig" class="simbezig" hidden>
-                <b role="status">Simulaties worden doorgerekend…</b>
-                <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
-                <span class="aantal"></span>
-              </div>
-            </div>
-            <p class="uitleg" data-uitgebreid>
-              Boxplot: de streep en het getal zijn de mediaan, het vak loopt van
-              het 25e tot 75e percentiel en de lijnen van het 10e tot 90e.
-              Netto is met uitgestelde belasting, bruto zonder.
-            </p>
-            <p class="exportrij">
-              <button
-                type="button"
-                data-staafgroep="mcgrafieken"
-                data-bestand="staafdiagrammen-simulatie.png"
-              >
-                Exporteer als PNG
-              </button>
-            </p>
-          </div>
-        </div>
-        <!-- Links de totalen van de mediane simulatie, rechts de maximale onttrekking. -->
-        <div class="spreidingrij" data-uitgebreid>
-          <div class="spreidingtabellen">
             <h4 class="tabelkop">Totalen van de mediane simulatie</h4>
             <p id="mediaantoelichting" class="uitleg"></p>
             <div class="w"><table id="mcTotalen"></table></div>
+          </div>
+          <div class="spreidingplots">
+            <h4 class="tabelkop" data-uitgebreid>Boxplots van belasting en eindvermogen</h4>
+            <div class="plotkop">
+              <p class="uitleg" data-uitgebreid>
+                De streep en het getal zijn de mediaan, het vak loopt van
+                het 25e tot 75e percentiel en de lijnen van het 10e tot 90e.
+                Netto is met uitgestelde belasting, bruto zonder.
+              </p>
+              <p class="exportrij">
+                <button
+                  type="button"
+                  data-staafgroep="mcgrafieken"
+                  data-bestand="staafdiagrammen-simulatie.png"
+                >
+                  Exporteer als PNG
+                </button>
+              </p>
+            </div>
+            <div class="plotraster">
+              <div class="simvak">
+                <div id="mcgrafieken" class="grafieken"></div>
+                <div id="mcbezig" class="simbezig" hidden>
+                  <b role="status">Simulaties worden doorgerekend…</b>
+                  <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
+                  <span class="aantal"></span>
+                </div>
+              </div>
+              <div class="spreidingtabellen" data-uitgebreid>
+                <h4 class="tabelkop">Belasting over de hele periode</h4>
+                <div class="w"><table id="mcBelasting"></table></div>
+              </div>
+              <div class="spreidingtabellen" data-uitgebreid>
+                <h4 class="tabelkop">Eindvermogen</h4>
+                <div class="w"><table id="mcVermogen"></table></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Eronder: de slagingskans en de maximale onttrekking die daarbij hoort. -->
+        <div class="spreidingrij" data-uitgebreid>
+          <div class="spreidingtabellen">
+            <h4 class="tabelkop">Slagingskans (meer dan € 0 over)</h4>
+            <div class="w"><table id="mcKans"></table></div>
           </div>
           <div>
             <h4 class="tabelkop">
@@ -5194,7 +5309,7 @@ function toonMediaan(spreiding, leeg) {
   if (leeg) element("mcTotalen").querySelectorAll("td:not(:first-child)").forEach(cel => { cel.textContent = leeg; }); // zelfde regels, zodat er niets verspringt
   element("mcTotalen").dataset.exporttitel = `Totalen van de mediane simulatie (van ${simulatieTekst(invoer)})`;
   element("mediaantoelichting").textContent = heeftVastRendement(invoer) ? "Dit scenario rekent met een vast rendement. Dan is er geen mediane simulatie."
-    : `De simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan hierboven.`;
+    : `De simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan bij Eindvermogen.`;
 }
 
 // Tabel met totalen, geordend van inkomsten via uitgaven en belasting naar eindvermogen. inklapbaar: de onderdelen zijn in te klappen.
@@ -5326,7 +5441,7 @@ function toonSpreiding() {
   const koppen = ["", "Laag (10%)", "Mediaan", "Hoog (90%)"];
   // Per percentiel: bedrag gevolgd door het procentuele verschil met hetzelfde percentiel van het huidige stelsel.
   const rij = (label, bron, referentie, laagIsGoed = false) => leeg ? [label, leeg, leeg, leeg] :
-    [label, ...bron.teksten.map((tekst, i) => (referentie ? metVerschil(tekst, bron.waarden[i], referentie.waarden[i], laagIsGoed) : tekst))];
+    [label, ...bron.teksten.map((tekst, i) => (referentie ? `${tekst} <span class="erbij">(${verschilSpan(bron.waarden[i], referentie.waarden[i], laagIsGoed)})</span>` : tekst))];
 
   // Titels voor de export (Reddit-tabel): in de lege eerste cel van de kopregel, met het aantal simulaties.
   const aantalSims = simulatieTekst(invoer);
@@ -6745,8 +6860,8 @@ function tekenSpreidingTab(spreiding, st) {
   const zonderEigenNaam = b => b.naam !== "Huidig stelsel" && b.naam !== "VAB" && b.naam !== "Zonder belasting"; // staan al onder de staaf
   const eenvoudig = document.body.classList.contains("eenvoudig");
   const breedteVan = id => (element(id).clientWidth || 370) - 34;
-  // Uitgebreid staan de boxplots naast de tabellen: ze worden getekend op de echte breedte van hun kolom.
-  const mcBreedte = (eenvoudig ? element("mcgrafieken").clientWidth : parseFloat(getComputedStyle(element("mcgrafieken")).gridTemplateColumns)) || 370;
+  // Uitgebreid staan de boxplots in een raster met hun tabellen: ze worden getekend op de echte breedte van hun kolom.
+  const mcBreedte = (eenvoudig ? element("mcgrafieken").clientWidth : parseFloat(getComputedStyle(document.querySelector(".plotraster")).gridTemplateColumns)) || 370;
   element("mcgrafieken").innerHTML =
     staafGrafiek("Belasting over de hele periode", belastingGroepen, "alle", true, zonderEigenNaam, eenvoudig ? 0 : mcBreedte - 2) +
     staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, mcBreedte - 2, 0, eenvoudig ? Math.min(300, scenarioHoogte() - 26) : 300);
