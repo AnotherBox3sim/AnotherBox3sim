@@ -1832,6 +1832,24 @@ body:not(.eenvoudig) #mcgrafieken .w svg text {
   body:not(.eenvoudig) .spreidingrij {
     grid-template-columns: minmax(min-content, 2fr) minmax(0, 3fr); /* 40% en 60%, zolang de tabel links past */
   }
+  /* Titel, uitleg en inhoud delen hun rijen, zodat de tabel en de boxplots op dezelfde hoogte beginnen, hoe lang de uitleg ook is. */
+  body:not(.eenvoudig) .spreidingrij:has(> .spreidingplots) {
+    grid-template-rows: auto auto auto 1fr;
+    row-gap: 0;
+  }
+  body:not(.eenvoudig) .spreidingrij:has(> .spreidingplots) > div {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(min-content, 1fr);
+    align-items: start;
+  }
+  body:not(.eenvoudig) .spreidingplots > .plotraster {
+    grid-row: 3 / -1;
+  }
+  body:not(.eenvoudig) .spreidingplots:has(#mcgrafieken > p) > .plotraster {
+    grid-row: 2 / -1; /* vast rendement: geen uitleg boven de tabellen */
+  }
   /* Even breed zolang er nog geen bedragen staan, zodat de boxplots niet verspringen. */
   .spreidingtabellen #mcTotalen {
     min-width: 376px;
