@@ -142,7 +142,7 @@ function totalenRijen(u, metH, inklapbaar, metAflossing = u.aflossing > 0) {
     ...onderdelen("kosten", kosten.map(([kort, lang, bedrag]) => [naam(`↳ ${kort}`, lang), ...perStelsel(x => euroRond(bedrag(x)))])),
     ...(metAflossing ? [[naam("Aflossing", "Aflossing van de schuld (uit de portefeuille of spaargeld)"), ...gelijk(u.aflossing)]] : []),
     { blok: "Belasting" },
-    [uitklap("belasting", "Totaal", "Totaal belasting (na heffingskorting)"), ...belasting],
+    [uitklap("belasting", "Totaal (vóór verkoop)", "Totaal betaalde belasting (na heffingskorting), zonder de uitgestelde belasting die je bij verkoop van de portefeuille nog betaalt"), ...belasting],
     ...onderdelen("belasting", [[naam("↳ heffingskortingen", "Heffingskortingen verrekend met box 3"), ...bedragen("kortingen")]]),
     [naam("Uitgesteld", "Nog te betalen belasting bij alles verkopen; niet meegeteld in het totaal"), euroRond(u.nieuw.latent), "€ 0", "€ 0", "€ 0"],
     { blok: "Eindvermogen" },
