@@ -48,6 +48,12 @@ function zetAflossenOm(w) {
   delete w.afSpaar;
 }
 
+// Scenario's uit een oudere versie onttrokken altijd aan het einde van het jaar; dat blijft zo, zodat hun uitkomsten niet veranderen.
+// Een scenario zonder ingevulde waarden is nieuw en krijgt de standaard (1 januari).
+function zetOnttrekmomentOm(w) {
+  if (w.wbegin === undefined && w.W0 !== undefined) w.wbegin = 0;
+}
+
 function vulVelden(tab) {
   zetAflossenOm(tab.waarden);
   eenmaligen = kopie(eenmaligenVanTab(tab));

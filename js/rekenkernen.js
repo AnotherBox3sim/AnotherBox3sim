@@ -21,7 +21,7 @@ function rekenStuk(p, van, tot, nummers = null, klaarVoor = Infinity) {
 // Gebruikt de berekening een nieuwe functie of constante, dan moet die in deze lijst staan (tests/schermtest.mjs controleert dat).
 function kernCode() {
   const functies = { heffing2029, maandFactor, schuldJaar, gemisteOpbrengst, box1Belasting, heffingskorting, betaalOnttrekking, renteOver,
-    vermogenVoorOnttrekking, jaar2029, kasstroom, jaarHuidig, jaarVAB, deflateer, inPeriode, telOp, inkomenInJaar, onttrekkingInJaar, inlegInJaar,
+    vermogenVoorOnttrekking, beginOnttrekking, jaar2029, kasstroom, jaarHuidig, jaarVAB, deflateer, inPeriode, telOp, inkomenInJaar, onttrekkingInJaar, inlegInJaar,
     metPensioen, totalenVan, simuleer, aantalPersonen, maakToeval, maandenVoor, heeftData, maakHistorischeRendementen, normaalGetal, gammaGetal,
     studentGetal, maakVerdelingRendementen, maakSimulatieRendementen, rekenStuk };
   const vast = { STARTJAAR, REGELINGSJAAR, VERLIESDREMPEL, MINIMUM_MAANDEN, BEWAARD };

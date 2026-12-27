@@ -16,6 +16,7 @@ const TARIEVEN = { t1: 35.5, t2: 38.5, grens: 60000, vrij: 1800, th: 36, f: 6.38
   b1t1: 35.84, b1g1: 39337, b1t2: 38.02, b1g2: 80819, b1t3: 49.5, ahkmax: 3164, ahkpunt: 30910, ahkperc: 6.34,
   b1ta1: 17.94, ahkamax: 1584, ahkaperc: 3.174, okmax: 2100, okpunt: 46718, okperc: 15, aokmax: 549 };
 const basis = VELDEN => ({ ...Object.fromEntries(VELDEN.map(([id, , waarde]) => [id, +waarde || 0])), ...TARIEVEN,
+  wbegin: 0, // onttrekken aan het einde van het jaar; de tests voor 1 januari zetten hem aan
   startjaar: 2029, is: 2029, ks: 2029, ws: 2029, wms: 2029, afStart: 2029, Wp: 0, eenmalige: [], eenmaligeInleg: [], aflossingen: [] });
 
 function willekeur(zaad) { // mulberry32: een kleine reeks die bij hetzelfde zaad altijd gelijk is
