@@ -1710,7 +1710,7 @@ body:not(.eenvoudig) #sim:not([hidden]) {
     grid-column: 3;
   }
 }
-/* Uitgebreid: de tabellen van de simulaties links, de boxplots rechts ernaast. */
+/* Uitgebreid: links de totalen van de mediane simulatie, rechts de boxplots met hun tabellen; daaronder slagingskans en maximale onttrekking. */
 body:not(.eenvoudig) .spreidingrij {
   display: grid;
   gap: 0 24px;
@@ -1719,10 +1719,56 @@ body:not(.eenvoudig) .spreidingrij {
 .spreidingrij > * {
   min-width: 0;
 }
-body:not(.eenvoudig) #mcgrafieken {
+/* De boxplots en de tabellen staan samen in één raster: elke tabel komt onder de eigen boxplot, ook als de boxplots onder elkaar staan. */
+body:not(.eenvoudig) .plotraster {
+  position: relative; /* het vlak met de voortgang ligt over het hele raster */
+  display: grid;
+  gap: 10px 16px;
+  align-items: start;
   grid-template-columns: minmax(0, 1fr);
 }
-.spreidingtabellen .tabelkop:first-child {
+body:not(.eenvoudig) .plotraster:has(.simvak.bezig) {
+  min-height: 480px;
+}
+body:not(.eenvoudig) .plotraster > .simvak,
+body:not(.eenvoudig) #mcgrafieken {
+  display: contents;
+}
+#mcgrafieken > p {
+  grid-column: 1 / -1;
+}
+.plotraster #mcgrafieken > .w {
+  align-self: stretch; /* even hoog, ook als één legenda over twee regels loopt */
+}
+#mcgrafieken > .w:nth-child(2) {
+  order: 2;
+}
+.plotraster > .spreidingtabellen {
+  order: 1;
+  container-type: inline-size;
+}
+/* De titel staat al bij de boxplot; alleen zonder boxplot (vast rendement) heeft de tabel een eigen kop. */
+.plotraster:not(:has(#mcgrafieken > p)) .tabelkop {
+  display: none;
+}
+.plotraster > .spreidingtabellen:last-child {
+  order: 3;
+}
+/* Een smalle kolom: het percentage staat onder het bedrag. */
+@container (max-width: 540px) {
+  .plotraster .erbij {
+    display: block;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+}
+@container (max-width: 380px) {
+  .plotraster .spreidingtabellen :is(th, td) {
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+}
+.spreidingrij > div > .tabelkop:first-child {
   margin-top: 4px;
 }
 .spreidingtabellen table {
@@ -1739,25 +1785,98 @@ body:not(.eenvoudig) #spreidingvak .exportrij button {
   padding: 5px 10px;
   font-size: 13px;
 }
-.spreidingplots > .uitleg {
-  margin: 10px 0 8px;
+#maxPensioen,
+.spreidingtabellen > .uitleg {
+  margin: 6px 0 8px;
   font-size: 13px;
   color: var(--zacht);
+}
+body:not(.eenvoudig) .spreidingrij {
+  row-gap: 18px; /* als de blokken onder elkaar staan */
+}
+body:not(.eenvoudig) .spreidingrij + .spreidingrij {
+  margin-top: 18px;
+}
+/* Boven de boxplots: de uitleg met de exportknop ernaast. In Simpel staat de knop eronder. */
+body:not(.eenvoudig) .plotkop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 6px 0 10px;
+}
+.plotkop > .uitleg {
+  flex: 1 1 320px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--zacht);
+}
+body:not(.eenvoudig) .plotkop > .exportrij {
+  margin: 0;
+}
+/* Bij een vast rendement zijn er geen boxplots om uit te leggen. */
+body:not(.eenvoudig) .spreidingplots:has(#mcgrafieken > p) > .plotkop {
+  display: none;
+}
+body.eenvoudig .spreidingplots {
+  display: flex;
+  flex-direction: column;
+}
+body.eenvoudig .plotkop {
+  order: 1;
 }
 body:not(.eenvoudig) #mcgrafieken .w svg text {
   font-size: 13px;
 }
 @media (min-width: 1000px) {
   body:not(.eenvoudig) .spreidingrij {
-    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+    grid-template-columns: minmax(min-content, 2fr) minmax(0, 3fr); /* 40% en 60%, zolang de tabel links past */
   }
-  body:not(.eenvoudig) #mcgrafieken {
-    margin-top: 4px;
+  /* Titel, uitleg en inhoud delen hun rijen, zodat de tabel en de boxplots op dezelfde hoogte beginnen, hoe lang de uitleg ook is. */
+  body:not(.eenvoudig) .spreidingrij:has(> .spreidingplots) {
+    grid-template-rows: auto auto auto 1fr;
+    row-gap: 0;
+  }
+  body:not(.eenvoudig) .spreidingrij:has(> .spreidingplots) > div {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(min-content, 1fr);
+    align-items: start;
+  }
+  body:not(.eenvoudig) .spreidingplots > .plotraster {
+    grid-row: 3 / -1;
+  }
+  body:not(.eenvoudig) .spreidingplots:has(#mcgrafieken > p) > .plotraster {
+    grid-row: 2 / -1; /* vast rendement: geen uitleg boven de tabellen */
+  }
+  /* Even breed zolang er nog geen bedragen staan, zodat de boxplots niet verspringen. */
+  .spreidingtabellen #mcTotalen {
+    min-width: 376px;
+  }
+  .spreidingtabellen #mcTotalen.vierstelsels {
+    min-width: 472px;
+  }
+  #mediaantoelichting {
+    width: 0;
+    min-width: 100%; /* de tabel bepaalt de breedte van de kolom, niet deze tekst */
   }
 }
 @media (min-width: 1340px) {
-  body:not(.eenvoudig) #mcgrafieken {
+  body:not(.eenvoudig) .plotraster {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #mcgrafieken > .w:nth-child(2) {
+    order: 0;
+  }
+}
+@media (min-width: 1400px) {
+  /* Vier stelsels met het percentage achter het bedrag; de rij eronder krijgt dezelfde kolommen. */
+  .spreidingtabellen #mcTotalen.vierstelsels {
+    min-width: 612px;
+  }
+  body:not(.eenvoudig) .spreidingrij:has(.vierstelsels) + .spreidingrij {
+    grid-template-columns: minmax(614px, 2fr) minmax(0, 3fr);
   }
 }
 #eindgrafiek h3 {
@@ -2019,25 +2138,25 @@ body.eenvoudig label[data-uitgebreid] {
 }
 
 /* Totalen van de getoonde reeks: lage regels en kleine letters, zodat de tabel naast de grafiek past. */
-#tot {
+:is(#tot, #mcTotalen) {
   width: auto;
   min-width: 0;
   margin-left: auto;
   margin-right: auto;
   font-size: 12.5px;
 }
-#tot th,
-#tot td {
+:is(#tot, #mcTotalen) th,
+:is(#tot, #mcTotalen) td {
   padding: 3px 9px;
 }
-#tot th {
+:is(#tot, #mcTotalen) th {
   font-size: 12px;
 }
-#tot .erbij {
+:is(#tot, #mcTotalen) .erbij {
   white-space: nowrap;
 }
-#tot.vierstelsels th,
-#tot.vierstelsels td {
+:is(#tot, #mcTotalen).vierstelsels th,
+:is(#tot, #mcTotalen).vierstelsels td {
   padding-left: 7px;
   padding-right: 7px;
 }
@@ -2049,13 +2168,31 @@ body.eenvoudig label[data-uitgebreid] {
     line-height: 1.2;
   }
 }
+#mcTotalen {
+  width: 100%;
+}
+/* Naast de boxplots is minder ruimte: kleinere percentages, en alleen op smallere schermen onder de bedragen. */
+#mcTotalen.vierstelsels .erbij {
+  font-size: 11px;
+}
+#mcTotalen.vierstelsels th,
+#mcTotalen.vierstelsels td {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+@media (max-width: 639.98px), (min-width: 1000px) and (max-width: 1399.98px) {
+  #mcTotalen.vierstelsels .erbij {
+    display: block;
+    line-height: 1.2;
+  }
+}
 /* Breed genoeg voor de langste naam (↳ heffingskortingen), zodat de tabel en de grafiek niet verspringen bij het uitklappen. */
-#tot td:first-child {
+:is(#tot, #mcTotalen) td:first-child {
   min-width: 146px;
   box-sizing: border-box;
 }
 /* Onttrokken, kosten en belasting: één regel die uitklapt naar de onderdelen. */
-#tot .uitklapknop {
+:is(#tot, #mcTotalen) .uitklapknop {
   padding: 0;
   border: 0;
   background: none;
@@ -2063,11 +2200,11 @@ body.eenvoudig label[data-uitgebreid] {
   font: inherit;
   cursor: pointer;
 }
-#tot .uitklapknop::after {
+:is(#tot, #mcTotalen) .uitklapknop::after {
   content: " ▸";
   color: var(--nieuw);
 }
-#tot .uitklapknop[aria-expanded="true"]::after {
+:is(#tot, #mcTotalen) .uitklapknop[aria-expanded="true"]::after {
   content: " ▾";
 }
 #totalenvak .exportrij button {

@@ -56,20 +56,45 @@ function controleerTotalen() {
   if (!volleHoogte || totalenPassen() === totalenInklapbaar) toonTotalen();
 }
 
-// Totalen van de getoonde reeks, geordend van inkomsten via uitgaven en belasting naar eindvermogen.
+// Totalen van de getoonde reeks.
 function tekenTotalen() {
-  const u = uitkomst;
+  tekenTotalentabel("tot", uitkomst, totalenInklapbaar);
+  element("tot").querySelectorAll(".uitklapknop").forEach(knop => {
+    knop.onclick = () => {
+      const sleutel = knop.dataset.uitklap;
+      if (!totalenOpen.delete(sleutel)) totalenOpen.add(sleutel);
+      tekenTotalen();
+      element("tot").querySelector(`[data-uitklap="${sleutel}"]`).focus({ preventScroll: true });
+    };
+  });
+}
+
+// Dezelfde totalen voor de mediane simulatie: de simulatie met het middelste netto eindvermogen, gemeten in het eerste stelsel dat getoond wordt.
+// Alle stelsels rekenen met de rendementen van die ene simulatie, zodat ze eerlijk te vergelijken zijn. leeg: tekst in plaats van de bedragen.
+function toonMediaan(spreiding, leeg) {
+  const [id, naam] = STELSELS.find(([stelsel]) => stelselsVan(invoer).has(stelsel));
+  const nummer = leeg ? null : vanStelsel(spreiding, id).mediaanNummer;
+  const u = leeg ? uitkomst : uitCache(`m|${spreidingSleutel(invoer)}|${nummer}`, () => simuleer(invoer, maakSimulatieRendementen(invoer, nummer)));
+  tekenTotalentabel("mcTotalen", u, false);
+  if (leeg) element("mcTotalen").querySelectorAll("td:not(:first-child)").forEach(cel => { cel.textContent = leeg; }); // zelfde regels, zodat er niets verspringt
+  element("mcTotalen").dataset.exporttitel = `Totalen van de mediane simulatie (van ${simulatieTekst(invoer)})`;
+  element("mediaantoelichting").textContent = heeftVastRendement(invoer) ? "Dit scenario rekent met een vast rendement. Dan is er geen mediane simulatie."
+    : `De simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan bij Eindvermogen.`;
+}
+
+// Tabel met totalen, geordend van inkomsten via uitgaven en belasting naar eindvermogen. inklapbaar: de onderdelen zijn in te klappen.
+function tekenTotalentabel(tabelId, u, inklapbaar) {
   const geen = "–";
   const st = stelselsVan(invoer), metH = st.has("huidig");
   // Het verschil met het huidige stelsel staat achter het bedrag, of eronder bij vier stelsels op een smaller scherm (zie css/stijl.css).
   const mv = (bedrag, nieuw, huidig, laagIsGoed) => (metH ? `${bedrag} <span class="erbij">(${verschilSpan(nieuw, huidig, laagIsGoed)})</span>` : bedrag);
-  element("tot").classList.toggle("vierstelsels", st.size > 3);
+  element(tabelId).classList.toggle("vierstelsels", st.size > 3);
   // De tabel staat tussen de grafiek en de boxplot: korte namen, met de volledige omschrijving als je de muis erop houdt.
   const naam = (kort, lang) => `<span title="${lang}">${kort}</span>`;
   const kies = rij => (rij.blok ? rij : [rij[0], ...[1, 2, 3, 4].filter(i => st.has(["2029", "huidig", "vab", "geen"][i - 1])).map(i => rij[i])]);
   // Een regel met onderdelen heeft een knop als naam; de onderdelen staan er alleen onder als de regel openstaat.
-  const uitklap = (sleutel, kort, lang) => !totalenInklapbaar ? naam(kort, lang) : `<button type="button" class="uitklapknop" data-uitklap="${sleutel}" aria-expanded="${totalenOpen.has(sleutel)}" title="${lang}">${kort}</button>`;
-  const onderdelen = (sleutel, rijen) => (!totalenInklapbaar || totalenOpen.has(sleutel) ? rijen : []);
+  const uitklap = (sleutel, kort, lang) => !inklapbaar ? naam(kort, lang) : `<button type="button" class="uitklapknop" data-uitklap="${sleutel}" aria-expanded="${totalenOpen.has(sleutel)}" title="${lang}">${kort}</button>`;
+  const onderdelen = (sleutel, rijen) => (!inklapbaar || totalenOpen.has(sleutel) ? rijen : []);
   // Eén cel per stelsel (2029, huidig, VAB, geen), met de uitkomsten van dat stelsel.
   const perStelsel = cel => [u.nieuw, u.huidig, u.vab, u.geen].map(cel);
   const bedragen = post => perStelsel(x => euroRond(x[post]));
@@ -88,7 +113,7 @@ function tekenTotalen() {
   const belasting = [mv(nadruk(euroRond(u.nieuw.belasting)), u.nieuw.belasting, u.huidig.belasting, true), euroRond(u.huidig.belasting),
     mv(euroRond(u.vab.belasting), u.vab.belasting, u.huidig.belasting, true), euroRond(u.geen.belasting)];
   const koppen = ["", naam("2029", "2029-stelsel"), naam("Huidig", "Huidig stelsel"), naam("VAB", "Vermogensaanwasbelasting"), naam("Geen", "Zonder belasting")];
-  tabelBlokken("tot", kies(koppen), [
+  tabelBlokken(tabelId, kies(koppen), [
     { blok: "Inkomsten" },
     [naam("Inleg", "Inleg (onbelast)"), ...gelijk(u.inkomsten + u.ingelegd)],
     ["Dividend", ...bedragen("dividend")],
@@ -114,14 +139,6 @@ function tekenTotalen() {
     [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), ...metHuidig("netto")],
     ...(u.aflossing > 0 ? [[naam("Restschuld", "Schuld die aan het einde nog openstaat; niet van het eindvermogen afgetrokken"), ...gelijk(u.restschuld)]] : []),
   ].map(kies));
-  element("tot").querySelectorAll(".uitklapknop").forEach(knop => {
-    knop.onclick = () => {
-      const sleutel = knop.dataset.uitklap;
-      if (!totalenOpen.delete(sleutel)) totalenOpen.add(sleutel);
-      tekenTotalen();
-      element("tot").querySelector(`[data-uitklap="${sleutel}"]`).focus({ preventScroll: true });
-    };
-  });
 }
 
 const tekstKans = aandeel => (aandeel * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "%";
@@ -129,6 +146,7 @@ const tekstKans = aandeel => (aandeel * 100).toLocaleString("nl-NL", { maximumFr
 // Vat de uitkomsten van de eerste aantal simulaties samen (getallen: zie BEWAARD in rekenkernen.js), per stelsel (nieuw, huidig, vab, geen):
 // - belasting (betaald), belastingMetUitgesteld, bruto en netto (eindvermogen vóór en na uitgestelde belasting): elk met .mediaan,
 //   .waarden = [10e, 50e, 90e, 25e, 75e percentiel] als getallen en .teksten = [laag, mediaan, hoog];
+// - mediaanNummer: het nummer van de simulatie met het middelste netto eindvermogen;
 // - kansBruto en kansNetto: het aandeel simulaties waarin het eindvermogen (inclusief spaargeld) op € 0 of minder uitkomt.
 // Alleen het 2029-stelsel kent uitgestelde belasting; bij de andere stelsels is bruto gelijk aan netto.
 function vatSpreidingSamen(getallen, aantal) {
@@ -148,13 +166,13 @@ function vatSpreidingSamen(getallen, aantal) {
   };
   const zonderUitgesteld = stelsel => {
     const belasting = verdeling(reeks(stelsel, "belasting")), eindReeks = reeks(stelsel, "eind"), eind = verdeling(eindReeks), kans = kansOpNul(eindReeks);
-    return { belasting, belastingMetUitgesteld: belasting, bruto: eind, netto: eind, kansBruto: kans, kansNetto: kans };
+    return { belasting, belastingMetUitgesteld: belasting, bruto: eind, netto: eind, kansBruto: kans, kansNetto: kans, mediaanNummer: eindReeks.indexOf(eind.mediaan) };
   };
   const betaald = reeks("nieuw", "belasting"), bruto = reeks("nieuw", "eind"), latent = reeks("nieuw", "latent"), netto = bruto.map((w, i) => w - latent[i]);
   return {
     nieuw: {
       belasting: verdeling(betaald), belastingMetUitgesteld: verdeling(betaald.map((w, i) => w + latent[i])),
-      bruto: verdeling(bruto), netto: verdeling(netto), kansBruto: kansOpNul(bruto), kansNetto: kansOpNul(netto),
+      bruto: verdeling(bruto), netto: verdeling(netto), kansBruto: kansOpNul(bruto), kansNetto: kansOpNul(netto), mediaanNummer: netto.indexOf(verdeling(netto).mediaan),
     },
     huidig: zonderUitgesteld("huidig"), vab: zonderUitgesteld("vab"), geen: zonderUitgesteld("geen"),
   };
@@ -187,12 +205,13 @@ function toonSpreiding() {
   if (vast) element("mcgrafieken").innerHTML = element("eindgrafiek").innerHTML = '<p class="zacht">Dit scenario rekent met een vast rendement. Dan is er geen spreiding en dus geen boxplot.</p>';
   else if (spreiding) tekenSpreidingTab(spreiding, st);
   const leeg = vast ? "–" : spreiding ? null : "…"; // geen getallen: vast rendement, of nog aan het rekenen
+  toonMediaan(spreiding, leeg);
   const opt = (id, regel) => (st.has(id) ? [regel] : []); // rij alleen als het stelsel getoond wordt
   const hBel = st.has("huidig") ? huidig.belasting : null, hEind = st.has("huidig") ? huidig.netto : null; // referentie voor de percentages
   const koppen = ["", "Laag (10%)", "Mediaan", "Hoog (90%)"];
   // Per percentiel: bedrag gevolgd door het procentuele verschil met hetzelfde percentiel van het huidige stelsel.
   const rij = (label, bron, referentie, laagIsGoed = false) => leeg ? [label, leeg, leeg, leeg] :
-    [label, ...bron.teksten.map((tekst, i) => (referentie ? metVerschil(tekst, bron.waarden[i], referentie.waarden[i], laagIsGoed) : tekst))];
+    [label, ...bron.teksten.map((tekst, i) => (referentie ? `${tekst} <span class="erbij">(${verschilSpan(bron.waarden[i], referentie.waarden[i], laagIsGoed)})</span>` : tekst))];
 
   // Titels voor de export (Reddit-tabel): in de lege eerste cel van de kopregel, met het aantal simulaties.
   const aantalSims = simulatieTekst(invoer);
@@ -640,10 +659,11 @@ function herbereken() {
   element("modelmelding").textContent = kanRekenen() ? "" : GEEN_DATA;
   // De uitkomst van de zoekopdracht naar de maximale onttrekking hoort bij de vorige invoer.
   element("mcMax").innerHTML = "";
+  element("maxPensioen").hidden = true;
   element("maxStatus").textContent = "";
   if (!kanRekenen()) {
     stopSimulaties();
-    ["tot", "mcBelasting", "mcVermogen", "mcKans", "jaren", "mcgrafieken", "eindgrafiek", "grafiek2", "legenda2"].forEach(id => (element(id).innerHTML = ""));
+    ["tot", "mcBelasting", "mcVermogen", "mcKans", "mcTotalen", "jaren", "mcgrafieken", "eindgrafiek", "grafiek2", "legenda2"].forEach(id => (element(id).innerHTML = ""));
     return;
   }
   element("reeelmelding").textContent = invoer.reeel >= 1 ? `Alle bedragen in de tabellen en grafieken zijn reële waarden: gecorrigeerd voor ${invoer.inf}% inflatie per jaar, in prijzen van ${invoer.startjaar}.` : "";
@@ -662,12 +682,37 @@ function toonSpreidingOfReken() {
   if (spreidingOntbreekt(invoer)) rekenSimulaties([invoer], "mcbezig", toonSpreiding, toonSpreidingOfReken);
 }
 
+// Welk deel van een onttrekking per jaar (bedrag) is nettopensioen? Per periode (vóór en vanaf de AOW-leeftijd) het gemiddelde
+// per jaar, in prijzen van het startjaar. Het nettopensioen hangt via de heffingskortingen af van het box 3 inkomen en dus van de rendementen;
+// daarom het gemiddelde over een aantal simulaties. Geeft [{ van, tot, pensioen }], of een lege lijst als er geen pensioen is.
+const PENSIOENSIMULATIES = 100;
+function pensioenPerPeriode(p, id, bedrag) {
+  if (!(bedrag > 0) || !(p.pensA > 0)) return [];
+  const q = { ...p, W0: bedrag, Wp: 0 }, aantal = p.ahkaan >= 1 ? Math.min(PENSIOENSIMULATIES, p.sims) : 1;
+  const jaren = Array.from({ length: p.n }, (_, i) => ({ jaar: p.startjaar + i, pensioen: 0 }));
+  for (let nummer = 0; nummer < aantal; nummer++) {
+    simuleer(q, maakSimulatieRendementen(q, nummer)).jarenNominaal.forEach((rij, i) => {
+      const index = (1 + p.inf / 100) ** i, { periodiek } = onttrekkingInJaar(q, rij.jaar, index);
+      // Is er ook een onttrekking per maand, dan telt het pensioen naar verhouding voor beide.
+      if (periodiek > 0) jaren[i].pensioen += vanStelsel(rij, id).pensioenGebruikt * bedrag / periodiek / aantal;
+    });
+  }
+  const perioden = [];
+  jaren.filter(({ jaar }) => inPeriode(jaar, p.ws, p.we)).forEach(({ jaar, pensioen }) => {
+    const met = pensioen >= 0.5, laatste = perioden[perioden.length - 1];
+    if (laatste?.met === met) { laatste.tot = jaar; laatste.lijst.push(pensioen); }
+    else perioden.push({ met, van: jaar, tot: jaar, lijst: [pensioen] });
+  });
+  if (!perioden.some(({ met }) => met)) return [];
+  return perioden.map(({ van, tot, lijst }) => ({ van, tot, pensioen: Math.min(bedrag, Math.round(telOp(lijst, x => x) / lijst.length / 100) * 100) }));
+}
+
 // Zoekt per stelsel de hoogste jaarlijkse onttrekking (in stappen van € 100) waarbij het eindvermogen in minstens
 // het gekozen aandeel van de simulaties boven € 0 blijft. Elke onttrekking gebruikt dezelfde simulaties (zelfde trekkingen).
 // Een simulatie die bij een bedrag op € 0 uitkomt, doet dat ook bij elk hoger bedrag. Per simulatie onthouden we daarom het hoogste bedrag
 // dat goed ging en het laagste dat misging, en rekenen we alleen door wat nog niet vaststaat. Eerst schatten met een deel van de simulaties,
 // dan met alle simulaties iets boven de schatting beginnen: daaronder staat de uitkomst van de meeste simulaties al vast.
-// Geeft per stelsel { bedrag, kans, ofMeer }; bedrag is null als het ook zonder onttrekking niet haalbaar is.
+// Geeft per stelsel { bedrag, kans, ofMeer, perioden (zie pensioenPerPeriode) }; bedrag is null als het ook zonder onttrekking niet haalbaar is.
 // melding(aantal) toont de voortgang. Geeft null als mag() onderweg false wordt.
 const MAXSTAP = 100, MAXPLAFOND = 100000000, SCHATTING = 500;
 async function zoekMaxOnttrekking(p, doel, st, mag, melding) {
@@ -729,6 +774,8 @@ async function zoekMaxOnttrekking(p, doel, st, mag, melding) {
     const begin = ofMeer ? bedrag : Math.ceil((bedrag || 0) * 1.05 / MAXSTAP + 1) * MAXSTAP;
     const gevonden = deel === sims ? meting.schatting : await zoek(meting, sims, begin, ofMeer ? 2 : 1.1);
     uit[meting.id] = { ...gevonden, kans: 1 - fouten(meting, gevonden.bedrag, sims) / sims };
+    if (mag()) uit[meting.id].perioden = pensioenPerPeriode(p, meting.id, gevonden.bedrag);
+    await adempauze();
   }
   return mag() ? uit : null;
 }
@@ -743,10 +790,15 @@ async function berekenMaxOnttrekking() {
     const st = stelselsVan(p), sleutel = spreidingSleutel(p);
     const uitkomsten = await zoekMaxOnttrekking(p, doel, st, () => spreidingSleutel(invoer) === sleutel, n => { status.textContent = `Bezig… (${n} bedragen geprobeerd)`; });
     if (!uitkomsten) { status.textContent = "Gestopt: de invoer is gewijzigd."; return; }
-    tabelBlokken("mcMax", ["", "Maximale netto onttrekking", "Slagingskans daarbij"], STELSELS.filter(([id]) => st.has(id)).map(([id, naam]) => {
-      const { bedrag, ofMeer, kans } = uitkomsten[id];
-      return bedrag === null ? [naam, "Niet haalbaar", `Ook zonder onttrekking is de slagingskans lager dan ${tekstKans(doel)}`]
-        : [naam, `<b>${euro(bedrag)}</b>${ofMeer ? " of meer" : ""} per jaar (netto)`, tekstKans(kans)];
+    // Met pensioen staan onder elk stelsel de perioden, met het deel uit pensioen en het deel uit de portefeuille.
+    const metPensioen = Object.values(uitkomsten).some(({ perioden }) => perioden.length);
+    const kolommen = ([naam, bedrag, kans], pensioen = "", portefeuille = "") => (metPensioen ? [naam, bedrag, pensioen, portefeuille, kans] : [naam, bedrag, kans]);
+    element("maxPensioen").hidden = !metPensioen;
+    tabelBlokken("mcMax", kolommen(["", "Maximale netto onttrekking", "Slagingskans daarbij"], "Waarvan nettopensioen", "Waarvan uit portefeuille"), STELSELS.filter(([id]) => st.has(id)).flatMap(([id, naam]) => {
+      const { bedrag, ofMeer, kans, perioden } = uitkomsten[id];
+      if (bedrag === null) return [kolommen([naam, "Niet haalbaar", `Ook zonder onttrekking is de slagingskans lager dan ${tekstKans(doel)}`])];
+      return [kolommen([naam, `<b>${euro(bedrag)}</b>${ofMeer ? " of meer" : ""} per jaar (netto)`, tekstKans(kans)]),
+        ...perioden.map(({ van, tot, pensioen }) => kolommen([`↳ ${van === tot ? van : `${van} t/m ${tot}`}`, "", ""], euro(pensioen), euro(bedrag - pensioen)))];
     }));
     status.textContent = `Klaar: ${p.sims.toLocaleString("nl-NL")} simulaties, gewenste slagingskans ${tekstKans(doel)}.`;
   } finally {
@@ -798,10 +850,18 @@ function voegMaxRijenToe() {
   if (!tabs.every(x => systemen.every(([id]) => x.perStelsel[id]))) return;
   const kopStelsels = tabs.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
   const tekst = ({ bedrag, ofMeer, kans }) => (bedrag === null ? "Niet haalbaar" : `${euro(bedrag)}${ofMeer ? " of meer" : ""} (${tekstKans(kans)})`);
-  const rij = label => `<tr class="maxuitkomst"><td>${label}</td>${tabs.map(x => systemen.map(([id], k) => `<td${k === 0 ? ' class="scheid"' : ""}>${tekst(x.perStelsel[id])}</td>`).join("")).join("")}</tr>`;
+  // Het pensioen verschilt per periode; hier staat de laatste periode (bij Scenario's staan ze allemaal).
+  const deel = kies => ({ bedrag, perioden = [] }) => {
+    if (bedrag === null) return "–";
+    const laatste = perioden[perioden.length - 1];
+    return laatste ? `${euro(kies(bedrag, laatste.pensioen))} (vanaf ${laatste.van})` : euro(kies(bedrag, 0));
+  };
+  const metPensioen = tabs.some(x => systemen.some(([id]) => x.perStelsel[id].perioden?.length));
+  const rij = (label, tekst) => `<tr class="maxuitkomst"><td>${label}</td>${tabs.map(x => systemen.map(([id], k) => `<td${k === 0 ? ' class="scheid"' : ""}>${tekst(x.perStelsel[id])}</td>`).join("")).join("")}</tr>`;
   tbody.insertAdjacentHTML("beforeend",
     `<tr class="blok maxuitkomst"><th>Maximale netto onttrekking per jaar (slagingskans ${tekstKans(vergelijkMaxDoel)})</th>${kopStelsels}</tr>` +
-    rij("Per jaar, netto"));
+    rij("Per jaar, netto", tekst)
+    + (metPensioen ? rij("↳ waarvan nettopensioen", deel((bedrag, pensioen) => pensioen)) + rij("↳ waarvan uit portefeuille", deel((bedrag, pensioen) => bedrag - pensioen)) : ""));
 }
 // De uitkomst hoort bij de invoer van de tabbladen, de gekozen stelsels en de set simulaties; bij een wijziging verdwijnt hij.
 let vergelijkMaxSleutel = null, vergelijkMaxDoel = 0.95;

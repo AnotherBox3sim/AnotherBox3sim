@@ -417,7 +417,7 @@ document.addEventListener("click", gebeurtenis => {
   if (knop) exporteerStaafGroep(element(knop.dataset.staafgroep), knop.dataset.bestand);
 });
 
-maakRedditKnoppen(["vt", "tot", "mcBelasting", "mcVermogen"]);
+maakRedditKnoppen(["vt", "tot", "mcBelasting", "mcVermogen", "mcTotalen"]);
 
 element("exportjarencompact").onclick = () => exporteerJarenCompact(element("jaren"), "resultaten-per-jaar-compact.png");
 

@@ -297,8 +297,8 @@ function tekenSpreidingTab(spreiding, st) {
   const zonderEigenNaam = b => b.naam !== "Huidig stelsel" && b.naam !== "VAB" && b.naam !== "Zonder belasting"; // staan al onder de staaf
   const eenvoudig = document.body.classList.contains("eenvoudig");
   const breedteVan = id => (element(id).clientWidth || 370) - 34;
-  // Uitgebreid staan de boxplots naast de tabellen: ze worden getekend op de echte breedte van hun kolom.
-  const mcBreedte = (eenvoudig ? element("mcgrafieken").clientWidth : parseFloat(getComputedStyle(element("mcgrafieken")).gridTemplateColumns)) || 370;
+  // Uitgebreid staan de boxplots in een raster met hun tabellen: ze worden getekend op de echte breedte van hun kolom.
+  const mcBreedte = (eenvoudig ? element("mcgrafieken").clientWidth : parseFloat(getComputedStyle(document.querySelector(".plotraster")).gridTemplateColumns)) || 370;
   element("mcgrafieken").innerHTML =
     staafGrafiek("Belasting over de hele periode", belastingGroepen, "alle", true, zonderEigenNaam, eenvoudig ? 0 : mcBreedte - 2) +
     staafGrafiek("Eindvermogen", eindGroepen, "alle", true, zonderEigenNaam, mcBreedte - 2, 0, eenvoudig ? Math.min(300, scenarioHoogte() - 26) : 300);
