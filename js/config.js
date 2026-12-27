@@ -103,7 +103,7 @@ const TARIEVEN = ["t1", "t2", "grens", "vrij", "th", "f", "hvv", "fs", "fd", "sd
 
 const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
 
-// Indeling van de invoervelden in groepen. Velden die hier niet in staan komen onder Instellingen.
+// Indeling van de invoervelden in groepen. Velden die hier niet in staan komen in de laatste groep.
 const GROEPEN = [
   ["Vermogen, inkomen en inleg", ["#Vermogen", "V0", "S0", "D0", "#Dividend en rente", "dy", "rs", "rd", "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
   ["Eenmalige inleg en onttrekking", ["#Eenmalige inleg", "@inleg", "eiinf", "#Eenmalige onttrekking", "@eenmalig", "eoinf"]],
@@ -111,7 +111,7 @@ const GROEPEN = [
   ["Schuld aflossen", ["#Per maand", "afMaand", "afStart", "afEind", "afMaandSpaar", "#Afgelost in een gekozen jaar", "afKlaar", "afVan", "afKlaarSpaar", "#In één keer", "afJaar", "afIneensSpaar", "#Extra aflossingen", "@aflossing"]],
   ["Onttrekking", ["#Onttrekking per maand", "Wm", "wms", "wme", "#Onttrekking per jaar", "W0", "ws", "we", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin"]],
   ["Kosten en belasting", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen"]],
-  ["Instellingen", ["#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
+  ["Looptijd en inflatie", ["#Looptijd en inflatie", "startjaar", "n", "inf", "reeel", "#Leeftijd", "leeftijd", "aow", "#Rekenen met vast rendement", "gemrend", "gemmu"]],
 ];
 {
   const ingedeeld = GROEPEN.flatMap(([, ids]) => ids);
@@ -219,9 +219,9 @@ const EENMALIG_TIPS = {
   herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
 };
 
-const KOLOMBREEDTES = { "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekking": "1fr 1fr 1fr", "Kosten en belasting": "1fr 1fr 1fr", "Instellingen": "1fr 1fr 1fr" };
+const KOLOMBREEDTES = { "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekking": "1fr 1fr 1fr", "Kosten en belasting": "1fr 1fr 1fr", "Looptijd en inflatie": "1fr 1fr 1fr" };
 
-const NAAST_GROEPEN = ["Vermogen, inkomen en inleg", "Schuld aflossen", "Box 1 inkomen", "Eenmalige inleg en onttrekking", "Onttrekking", "Kosten en belasting", "Instellingen"];
+const NAAST_GROEPEN = ["Vermogen, inkomen en inleg", "Schuld aflossen", "Box 1 inkomen", "Eenmalige inleg en onttrekking", "Onttrekking", "Kosten en belasting", "Looptijd en inflatie"];
 
 const VERLIESDREMPEL = 500;
 
