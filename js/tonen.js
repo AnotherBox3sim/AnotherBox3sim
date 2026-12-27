@@ -394,12 +394,14 @@ function berekeningKop(p, rij) {
 
 function berekening2029(p, rij) {
   const { rendement, eenmalig, inleg, inkomsten, groeiInleg, schuld, schuldRente, aflossing, nieuw: n } = rij;
-  const { onttrekking, pensioenGebruikt } = n;
+  const { onttrekking, pensioenGebruikt, begin } = n;
+  const pctEind = n.pctGewenst - begin.pctGewenst, pctEindUitgevoerd = n.pctUitgevoerd - begin.pctUitgevoerd; // percentages aan het einde van het jaar
   const personen = aantalPersonen(p), vrij = p.vrij * personen;
   const groei = n.groeiOnttrek + n.groeiAflos - groeiInleg; // rendement over de maandbedragen
   const onttrokken = onttrekking + n.pctUitgevoerd;
   // Hoe de verkoop is opgebouwd: [teken en omschrijving, bedrag].
   const verkoop = [
+    ...alleenAls(begin.verkocht > 0, [" − al verkocht op 1 januari ", begin.verkocht]),
     ...alleenAls(n.opnieuwBelegd, [" − direct herbelegd ", n.opnieuwBelegd]),
     [" − inleg ", inleg], [" − inkomsten ", inkomsten],
     ...alleenAls(groei, [`${groei > 0 ? " + " : " − "}rendement over maandbedragen `, Math.abs(groei)]),
@@ -413,26 +415,28 @@ function berekening2029(p, rij) {
   return [
     "2029-stelsel",
     `Waarde 1 januari: ${euro(n.start)}`,
+    ...beginRegel(begin, `. Winst op die verkoop: ${euro(begin.winst)}`),
+    ...alleenAls(begin.pctGewenst > 0, `Onttrekking als percentage op 1 januari: vermogen ${euro(n.start + n.spaarStart)} × percentage = ${euro(begin.pctGewenst)} gewenst; uitgevoerd ${euro(begin.pctUitgevoerd)}`),
     `Na koers (totaal ${procent(rendement)} − fondskosten ${p.fonds}% − dividend ${p.dy}% = ${procent(rendement - p.fonds / 100 - p.dy / 100)}): ${euro(n.voorVerkoop)}`,
-    `Dividend (zit in het totaalrendement): ${euro(n.start)} × ${p.dy}% = ${euro(n.dividend)}`,
+    `Dividend (zit in het totaalrendement): ${euro(begin.waarde)} × ${p.dy}% = ${euro(n.dividend)}`,
     `  • naar onttrekking en belasting: ${euro(n.dividendVoorUitgaven)}`,
     `  • herbelegd: ${euro(n.dividendHerbelegd)}`,
     "  • extra onttrokken: gewenste onttrekking "
       + (pensioenGebruikt > 0 ? `${euro(onttrokken + pensioenGebruikt)} − nettopensioen ${euro(pensioenGebruikt)} = onttrekking ` : "")
       + `${euro(onttrokken)} − inleg en inkomsten ${euro(inleg + inkomsten)}${schuld > 0 ? ` + rente schulden ${euro(schuldRente)}` : ""}`
       + ` − dividend ${euro(n.dividend)} = ${euro(n.extraOnttrokken)}`,
-    `  • totaal verkocht (extra onttrekking${aflossing > 0 ? ", aflossing" : ""}${p.uit ? " en belasting" : ""}): ${euro(n.extraVerkoop)}`,
+    `  • totaal verkocht (extra onttrekking${aflossing > 0 ? ", aflossing" : ""}${p.uit ? " en belasting" : ""}): ${euro(begin.verkocht + n.extraVerkoop)}`,
     ...alleenAls(n.uitgekeerd > 0, `Dividend dat niet nodig was en is uitgekeerd (buiten de portefeuille): ${euro(n.uitgekeerd)}`),
-    ...alleenAls(n.pctGewenst > 0, `Onttrekking als percentage: totaal vermogen vóór de onttrekking ${euro(n.vermogenVoor)} × percentage = ${euro(n.pctGewenst)} gewenst; `
-      + `uitgevoerd ${euro(n.pctUitgevoerd)} (belasting komt daar bovenop${n.pctUitgevoerd < n.pctGewenst - 1 ? "; er was niet genoeg, dus minder onttrokken" : ""})`),
+    ...alleenAls(pctEind > 0.005, `Onttrekking als percentage: totaal vermogen vóór de onttrekking ${euro(n.vermogenVoor)} × percentage = ${euro(pctEind)} gewenst; `
+      + `uitgevoerd ${euro(pctEindUitgevoerd)} (belasting komt daar bovenop${pctEindUitgevoerd < pctEind - 1 ? "; er was niet genoeg, dus minder onttrokken" : ""})`),
     ...alleenAls(n.opnieuwBelegd > 0, `Direct herbelegd: ${euro(n.opnieuwBelegd)} van het onttrokken bedrag wordt verkocht en direct teruggekocht; `
       + `de winst daarover is belast en de aankoopprijs stijgt (nu ${euro(n.aankoopNa)})`),
-    ...alleenAls(p.S0 > 0, `Spaargeld: ${euro(n.spaarStart)} × ${p.rs}%${n.renteMinder > 0 ? ` − gemiste rente door maandelijks aflossen ${euro(n.renteMinder)}` : ""}`
+    ...alleenAls(p.S0 > 0, `Spaargeld: ${euro(begin.spaar)} × ${p.rs}%${n.renteMinder > 0 ? ` − gemiste rente door maandelijks aflossen ${euro(n.renteMinder)}` : ""}`
       + ` = rente ${euro(n.rente)} (belast, zoals dividend). Uit spaargeld gebruikt: ${euro(n.spaarGebruikt)}; spaargeld aan het eind: ${euro(n.spaarEind)}`),
     `Verkoop: onttrekking ${euro(onttrokken)}${eenmalig || n.pctUitgevoerd ? ` (waarvan eenmalig of als percentage ${euro(eenmalig + n.pctUitgevoerd)})` : ""}`
       + `${verkoop} → ${euro(n.verkoop)}${n.verkoop < 0 ? " (negatief = aankoop)" : ""}`,
-    `Aankoopprijs vooraf: ${euro(n.aankoopVooraf)}, daarna: ${euro(n.aankoopNa)}`,
-    `Winst: ${n.verkoop > 0 ? `${euro(n.verkoop)} × (1 − ${euro(n.aankoopVooraf)} / ${euro(n.voorVerkoop)}) = ` : ""}${euro(n.winst)}`,
+    `Aankoopprijs vooraf${begin.verkocht > 0 ? " (na de verkoop op 1 januari)" : ""}: ${euro(n.aankoopVooraf)}, daarna: ${euro(n.aankoopNa)}`,
+    `Winst: ${n.verkoop > 0 ? `${euro(n.verkoop)} × (1 − ${euro(n.aankoopVooraf)} / ${euro(n.voorVerkoop)}) = ` : ""}${euro(n.winst - begin.winst)}${begin.verkocht > 0 ? `; samen met de winst van 1 januari ${euro(n.winst)}` : ""}`,
     `Brokerkosten: ${euro(n.start)} × ${p.kosten}% = ${euro(n.kosten)}, uit de portefeuille betaald${aftrek}`,
     ...alleenAls(p.tk > 0, `Transactiekosten: ${p.tk}% × (verkocht en gekocht, direct teruggekocht telt dubbel) = ${euro(n.transactie)}, uit de portefeuille betaald${aftrek}`),
     `Resultaat: dividend + rente + winst${schuld > 0 ? " − rente schulden" : ""}${p.aftrek >= 1 ? " − brokerkosten" : ""}${p.aftrek >= 1 && p.tk > 0 ? " − transactiekosten" : ""} = ${euro(n.resultaat)}`,
@@ -446,6 +450,10 @@ function berekening2029(p, rij) {
   ];
 }
 
+// Wat er op 1 januari is onttrokken; in alle stelsels dezelfde regel, met wat er daarna nog belegd is.
+const beginRegel = (begin, winst = "") => alleenAls(begin.verkocht + begin.uitSpaar > 0,
+  `Op 1 januari onttrokken: ${euro(begin.verkocht)} door verkoop${begin.uitSpaar > 0 ? ` en ${euro(begin.uitSpaar)} uit spaargeld` : ""}; daarna nog belegd ${euro(begin.waarde)}${winst}`);
+
 function berekeningHuidig(p, rij) {
   const { rendement, schuld, huidig: h } = rij;
   const personen = aantalPersonen(p);
@@ -453,6 +461,7 @@ function berekeningHuidig(p, rij) {
   return [
     "Huidig stelsel",
     `Waarde 1 januari: ${euro(h.start)}`,
+    ...beginRegel(h.begin, " (voor de belasting telt de waarde vóór de onttrekking)"),
     ...alleenAls(schuld > 0,
       `Schulden: ${euro(schuld)} − drempel ${euro(p.sdr * personen)} = aftrekbaar ${euro(h.schuldBoven)}`,
       `Rendementsgrondslag: bezittingen ${euro(h.totaal)} − aftrekbare schulden ${euro(h.schuldBoven)} = ${euro(h.rendementsgrondslag)}`),
@@ -460,7 +469,7 @@ function berekeningHuidig(p, rij) {
     `Forfaitair rendement: beleggingen ${euro(h.start)} × ${p.f}%${p.S0 > 0 ? ` + spaargeld ${euro(h.spaar)} × ${p.fs}%` : ""}`
       + `${schuld > 0 ? ` − aftrekbare schulden ${euro(h.schuldBoven)} × ${p.fd}%` : ""} = ${euro(h.forfaitRendement)}`,
     `Forfaitair box 3-inkomen: ${euro(Math.max(0, h.forfaitRendement))} × grondslag ${euro(h.grondslag)} / rendementsgrondslag ${euro(h.rendementsgrondslag)} = ${euro(h.forfait)}`,
-    `Werkelijk (tegenbewijs): beleggingen ${euro(h.start)} × totaalrendement ${procent(rendement)}${p.S0 > 0 ? ` + rente spaargeld ${euro(h.rente)}` : ""}`
+    `Werkelijk (tegenbewijs): beleggingen ${euro(h.begin.waarde)} × totaalrendement ${procent(rendement)}${p.S0 > 0 ? ` + rente spaargeld ${euro(h.rente)}` : ""}`
       + `${schuld > 0 ? ` − rente schulden ${euro(h.schuldRente)}` : ""} = ${euro(h.werkelijk)}`,
     `Belasting box 3: ${p.th}% × max(0, laagste van beide) = ${euro(h.belastingVoorKorting)}`,
     ...kortingRegels(p, h.korting, h.belastingVoorKorting, h.belasting),
@@ -473,7 +482,8 @@ function berekeningVab(p, rij) {
   const { rendement, schuld, schuldRente, vab: v } = rij;
   return [
     "VAB (vermogensaanwasbelasting)",
-    `Toename vermogen: beleggingen ${euro(v.start)} × rendement ${procent(rendement - p.fonds / 100)} + rente ${euro(v.rente)}${schuld > 0 ? ` − rente schulden ${euro(schuldRente)}` : ""}`
+    ...beginRegel(v.begin),
+    `Toename vermogen: beleggingen ${euro(v.begin.waarde)} × rendement ${procent(rendement - p.fonds / 100)} + rente ${euro(v.rente)}${schuld > 0 ? ` − rente schulden ${euro(schuldRente)}` : ""}`
       + ` − brokerkosten ${euro(v.kosten)} = ${euro(v.toename)} (exclusief inleg en onttrekkingen)`,
     `Verlies uit eerdere jaren: ${euro(v.verliesVooraf)}; toename na verlies: max(0, ${euro(v.toename)} − ${euro(v.verliesVooraf)}); `
       + `vrijstelling ${euro(v.vrijstelling)}; belastbaar: ${euro(v.belastbaar)}; verlies daarna: ${euro(v.verliesNa)}`,
@@ -489,6 +499,7 @@ function berekeningGeen(p, { geen: g }) {
   return [
     "Zonder belasting",
     `Waarde 1 januari: ${euro(g.start)}`,
+    ...beginRegel(g.begin),
     `Geen box 3-belasting. Eindwaarde: na totaalrendement, min onttrekking, plus inleg en inkomsten, ${kosten} = ${euro(g.eind)}`,
   ];
 }

@@ -34,14 +34,14 @@ const tests = {
 
   "geld verdwijnt niet: beginvermogen, rendement en alles wat erin en eruit gaat tellen op tot het eindvermogen"() {
     let gecontroleerd = 0;
-    for (let i = 0; i < 400; i++) {
-      const { p, rendementen } = maakGeval(VELDEN, i);
-      Object.assign(p, { reeel: 0, uit: 1 });
+    for (let i = 0; i < 800; i++) { // de tweede helft met onttrekken op 1 januari
+      const { p, rendementen } = maakGeval(VELDEN, i % 400);
+      Object.assign(p, { reeel: 0, uit: 1, wbegin: i < 400 ? 0 : 1 });
       simuleer(p, rendementen).jaren.reduce((spaar, j) => {
         STELSELS.forEach(s => {
           const x = j[s];
           if (!(x.eind > 1) || spaar[s] === null) { spaar[s] = null; return; } // vermogen op: de onttrekking is dan niet volledig betaald
-          const erbij = x.start * j.rendementNetto + x.rente + j.inleg + j.inkomsten + j.groeiInleg + x.opnieuwBelegd; // direct herbelegd geld telt wel als onttrokken, maar blijft in het vermogen
+          const erbij = x.begin.waarde * j.rendementNetto + x.rente + j.inleg + j.inkomsten + j.groeiInleg + x.opnieuwBelegd; // direct herbelegd geld telt wel als onttrokken, maar blijft in het vermogen
           const eraf = x.onttrekking + x.groeiOnttrek + x.pctUitgevoerd + j.schuldRente + j.aflossing + x.groeiAflos + x.belasting + x.kosten + x.transactie + x.uitgekeerd;
           bijna(x.eind + x.spaarEind, x.start + spaar[s] + erbij - eraf, `geval ${i}, ${j.jaar}, ${s}`, 0.05); // de herhaling stopt bij een halve cent
           if (p.S0 >= p.spaarMin && p.rs >= 0) assert(x.spaarEind >= Math.min(p.spaarMin, spaar[s]) - 0.01, `geval ${i}, ${j.jaar}, ${s}: spaargeld onder het minimum`);
@@ -72,6 +72,18 @@ const tests = {
     const [jaar] = u.jaren;
     bijna(jaar.nieuw.pensioenNetto, 28379.29, "pensioen 2029"); bijna(jaar.huidig.pensioenNetto, 25281.94, "pensioen huidig");
     bijna(u.nieuw.eind, 842780.29, "eind 2029"); bijna(u.huidig.eind, 828292.05, "eind huidig");
+  },
+  "nagerekend voorbeeld: onttrekken op 1 januari"() {
+    const { jaren } = simuleer({ ...basis(VELDEN), V0: 500000, W0: 30000, wbegin: 1, dy: 2, herbeleg: 1, uit: 1, inf: 2, kosten: 0, fonds: 0, tk: 0, aftrek: 0 }, [0.07, 0.07, 0.07]);
+    [500202.0, 499268.61, 497125.65].forEach((eind, i) => bijna(jaren[i].nieuw.eind, eind, `eind 2029-stelsel jaar ${i + 1}`));
+    [492800.51, 484620.42, 475400.75].forEach((eind, i) => bijna(jaren[i].huidig.eind, eind, `eind huidig stelsel jaar ${i + 1}`));
+  },
+  "onttrekken op 1 januari: bij uitgekeerd dividend is het totaal niet meer dan gevraagd, en zonder rendement maakt het moment niet uit"() {
+    const p = { ...basis(VELDEN), V0: 500000, W0: 30000, wbegin: 1, dy: 2, herbeleg: 0, uit: 1, inf: 0 };
+    const [jaar] = simuleer(p, [0.07]).jaren;
+    bijna(jaar.geen.begin.verkocht + jaar.geen.dividend, 30000, "verkoop plus dividend"); bijna(jaar.geen.uitgekeerd, 0, "extra uitgekeerd");
+    const stil = { ...p, dy: 0, th: 0, vab: 0 };
+    bijna(simuleer(stil, [0, 0, 0]).geen.eind, simuleer({ ...stil, wbegin: 0 }, [0, 0, 0]).geen.eind, "eind zonder rendement");
   },
   "nagerekend voorbeeld: elke maand aflossen, deels uit spaargeld"() {
     const { jaren } = simuleer({ ...basis(VELDEN), V0: 500000, S0: 30000, D0: 100000, spaarMin: 15000, rd: 5, rs: 2, dy: 2, herbeleg: 1, uit: 1, inf: 2, kosten: 0, fonds: 0, tk: 0, aftrek: 0,

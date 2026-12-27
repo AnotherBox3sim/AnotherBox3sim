@@ -132,7 +132,7 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
 element("in").insertAdjacentHTML("afterbegin", `<fieldset class="groep naast" id="eenvoudig" hidden><legend>Invoer</legend><div class="subgroepen" style="--kolommen:1fr 1fr 1fr"></div></fieldset>`);
 const subPlaatsen = new Map();
 // Deze invoervelden verschijnen niet in de simpele weergave.
-["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "we", "wme", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
+["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "we", "wme", "wbegin", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
 // In de simpele weergave staat de keuze voor het (gemiddelde) rendement onder "Belasting en rendement".
 let inlegTabel = null;
 const SIMPELE_TIPS = {
@@ -543,6 +543,8 @@ if (!Array.isArray(tabbladen) || !tabbladen.length) {
     { naam: "Voorbeeld inleg en onttrekking", waarden: { ...voorbeeld, Km: 200, ks: begin, ke: begin + 19, Wm: 500, wms: begin + 20 }, inVergelijking: true },
   ];
 }
+
+tabbladen.forEach(t => zetOnttrekmomentOm(t.waarden));
 
 // Elk tabblad krijgt een vast nummer; daar hangt zijn kleur in de grafiek aan.
 let hoogsteId = Math.max(-1, ...tabbladen.map(t => t.id ?? -1));
