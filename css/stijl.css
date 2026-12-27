@@ -2352,10 +2352,6 @@ body.eenvoudig label[data-uitgebreid] {
 #in .sub:has(#aflossingen) .velden:empty {
   display: none;
 }
-/* Met "Alles eerst uit spaargeld" doen de percentages uit spaargeld niet mee. */
-#in fieldset:has(#afSpaarEerst:checked) label:has(#afSpaar, [data-k="spaar"]) {
-  opacity: 0.4;
-}
 /* Uitgebreid: alle tabbladen van de invoer liggen op dezelfde plek, zodat het blok altijd zo hoog is als het hoogste tabblad. */
 #uitgebreideinvoer .blokpanelen {
   display: grid;

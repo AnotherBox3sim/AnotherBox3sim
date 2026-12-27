@@ -91,7 +91,7 @@ function toonVergelijking() {
         }
         if (id === "@aflossing") {
           return invoerRij("Extra aflossingen", zichtbaar.map(({ tab }) =>
-            veilig(aflossingenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.spaar > 0 ? " (" + e.spaar + "% spaargeld)" : ""}`).join("; ") || "geen")));
+            veilig(aflossingenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${e.uit ? " (" + e.uit + " uit spaargeld)" : ""}`).join("; ") || "geen")));
         }
         if (id === "@eenmalig") {
           return invoerRij("Eenmalige onttrekking", zichtbaar.map(({ tab }) =>

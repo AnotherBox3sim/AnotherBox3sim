@@ -22,6 +22,7 @@ function maandFactor(rendement) {
 
 // Verloop van de schuld in één jaar. schuld = stand op 1 januari; geeft de rente, de aflossing en de stand op 31 december.
 // Per maand (aan het einde van elke maand): het vaste maandbedrag, of het bedrag waarmee de schuld eind afKlaar weg is als dat hoger is.
+// Per manier van aflossen is in te vullen hoeveel uit spaargeld komt: een bedrag (per keer) of een deel; maanden = [bedrag, gewenst uit spaargeld].
 // Aan het einde van het jaar: eerst de extra aflossingen, daarna aflossen in één keer. De bedragen stijgen niet mee met de inflatie.
 function schuldJaar(p, schuld, jaar) {
   const uit = { schuld, schuldRente: schuld * p.rd / 100, aflosMaand: 0, aflosExtra: 0, aflosIneens: 0, aflossing: 0, aflosSpaar: 0, schuldEind: schuld, maanden: [] };
@@ -30,6 +31,8 @@ function schuldJaar(p, schuld, jaar) {
   const vast = binnen(p.afStart, p.afEind) ? p.afMaand || 0 : 0;
   const plan = p.afKlaar > 0 && jaar >= p.afVan && jaar <= p.afKlaar ? schuld / (12 * (p.afKlaar - jaar + 1)) : 0;
   const perMaand = Math.max(vast, plan);
+  const uitSpaar = (bedrag, bron) => Math.min(bedrag, bron?.bedrag || bedrag * (bron?.pct || 0));
+  const bronMaand = plan > vast ? p.afKlaarUit : p.afMaandUit;
   let rest = schuld;
   if (perMaand > 0) {
     uit.schuldRente = 0;
@@ -38,34 +41,35 @@ function schuldJaar(p, schuld, jaar) {
       const bedrag = maand === 12 && plan >= vast && jaar === p.afKlaar ? rest : Math.min(rest, perMaand);
       rest -= bedrag;
       uit.aflosMaand += bedrag;
-      uit.maanden.push(bedrag);
+      const spaar = uitSpaar(bedrag, bronMaand);
+      uit.maanden.push([bedrag, spaar]);
+      uit.aflosSpaar += spaar;
     }
   }
   (p.aflossingen || []).filter(e => e.jaar === jaar).forEach(e => {
     const bedrag = Math.min(rest, e.bedrag);
     rest -= bedrag;
     uit.aflosExtra += bedrag;
-    uit.aflosSpaar += bedrag * e.spaar;
+    uit.aflosSpaar += uitSpaar(bedrag, e.uit);
   });
   if (p.afJaar > 0 && jaar === p.afJaar) {
     uit.aflosIneens = rest;
-    uit.aflosSpaar += rest * Math.min(100, p.afSpaar || 0) / 100;
+    uit.aflosSpaar += uitSpaar(rest, p.afIneensUit);
     rest = 0;
   }
   uit.aflossing = uit.aflosMaand + uit.aflosExtra + uit.aflosIneens;
-  if (p.afSpaarEerst >= 1) uit.aflosSpaar = uit.aflossing; // alles uit spaargeld, voor zover dat boven het minimum staat
   uit.schuldEind = rest;
   return uit;
 }
 
 // Maandelijks aflossen: geld dat voor het einde van het jaar weggaat, mist de opbrengst over de resterende maanden.
-// Uit de portefeuille is dat rendement (groeiAflos), uit spaargeld is dat rente (renteMinder). Met "eerst uit spaargeld" betalen
-// de eerste maanden uit het spaargeld boven het minimum en de maanden daarna uit de portefeuille. Het spaargeld verschilt per stelsel.
+// Uit de portefeuille is dat rendement (groeiAflos), uit spaargeld is dat rente (renteMinder). Is het spaargeld boven het minimum
+// op, dan komt de rest uit de portefeuille. Het spaargeld verschilt per stelsel.
 function gemisteOpbrengst(p, maanden, spaar, rendement) {
-  let vrij = p.afSpaarEerst >= 1 ? Math.max(0, spaar - p.spaarMin) : 0;
+  let vrij = Math.max(0, spaar - p.spaarMin);
   let groeiAflos = 0, renteMinder = 0;
-  maanden.forEach((bedrag, i) => {
-    const uitSpaar = Math.min(vrij, bedrag), deel = (11 - i) / 12;
+  maanden.forEach(([bedrag, gewenst], i) => {
+    const uitSpaar = Math.min(vrij, gewenst), deel = (11 - i) / 12;
     vrij -= uitSpaar;
     renteMinder += uitSpaar * p.rs / 100 * deel;
     if (1 + rendement > 0) groeiAflos += (bedrag - uitSpaar) * (Math.pow(1 + rendement, deel) - 1);

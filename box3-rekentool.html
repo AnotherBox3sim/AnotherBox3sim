@@ -2359,10 +2359,6 @@ body.eenvoudig label[data-uitgebreid] {
 #in .sub:has(#aflossingen) .velden:empty {
   display: none;
 }
-/* Met "Alles eerst uit spaargeld" doen de percentages uit spaargeld niet mee. */
-#in fieldset:has(#afSpaarEerst:checked) label:has(#afSpaar, [data-k="spaar"]) {
-  opacity: 0.4;
-}
 /* Uitgebreid: alle tabbladen van de invoer liggen op dezelfde plek, zodat het blok altijd zo hoog is als het hoogste tabblad. */
 #uitgebreideinvoer .blokpanelen {
   display: grid;
@@ -3464,11 +3460,10 @@ body #verg > .vouw:first-child {
               </li>
               <li>
                 Een aflossing is niet aftrekbaar. Moet je er beleggingen voor
-                verkopen, dan is de winst belast in het 2029-stelsel. Aflossen
-                in één keer en extra aflossen kan ook deels uit spaargeld. Met
-                het vinkje "Alles eerst uit spaargeld" komen alle aflossingen
-                uit spaargeld tot je minimale spaargeld is bereikt, en daarna
-                uit de portefeuille.
+                verkopen, dan is de winst belast in het 2029-stelsel. Per manier
+                van aflossen kies je welk bedrag of percentage uit spaargeld
+                komt. Is je minimale spaargeld bereikt, dan komt de rest uit de
+                portefeuille.
               </li>
               <li>
                 De tool gaat ervan uit dat je de aflossing altijd betaalt, ook
@@ -3828,11 +3823,12 @@ const VELDEN = [
   ["afMaand", "Schuld aflossen per maand (€)", 0],
   ["afStart", "Aflossen per maand start in (jaartal)", STARTJAAR],
   ["afEind", "Aflossen per maand tot en met (jaartal)", 0, "jaar"],
+  ["afMaandSpaar", "Aflossen per maand: uit spaargeld (€ per maand of %)", "", "tekst", "200 of 100%"],
   ["afKlaar", "Schuld volledig afgelost eind (jaartal)", 0, "jaar"],
   ["afVan", "Aflossen tot gekozen jaar begint in (jaartal)", 0, "jaar"],
+  ["afKlaarSpaar", "Aflossen tot gekozen jaar: uit spaargeld (€ per maand of %)", "", "tekst", "200 of 100%"],
   ["afJaar", "Schuld in één keer aflossen in (jaartal)", 0, "jaar"],
-  ["afSpaar", "In één keer aflossen: deel uit spaargeld (%)", 0],
-  ["afSpaarEerst", "Alle aflossingen eerst uit spaargeld", 0, "checkbox"],
+  ["afIneensSpaar", "In één keer aflossen: uit spaargeld (€ of %)", "", "tekst", "5000 of 100%"],
   ["W0", "Bedrag per jaar (€ of % van het vermogen, ex box 1, inc. pensioen, inclusief dividend)", "", "tekst"],
   ["I0", "Inleg per jaar (€, prijspeil startjaar)", 0],
   ["is", "Inleg start in (jaartal)", 2030],
@@ -3924,7 +3920,7 @@ const GROEPEN = [
   ["Inleg", ["#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
   ["Eenmalige inleg", ["@inleg", "eiinf"]],
   ["Box 1 inkomen", ["#Inkomen", "b1", "b1stop", "#Pensioen", "pens", "pstart", "pensA", "#Indexering en heffingskorting", "b1inf", "b1index", "ahkaan"]],
-  ["Schuld aflossen", ["#Per maand", "afMaand", "afStart", "afEind", "#Afgelost in een gekozen jaar", "afKlaar", "afVan", "#In één keer", "afJaar", "afSpaar", "afSpaarEerst", "#Extra aflossingen", "@aflossing"]],
+  ["Schuld aflossen", ["#Per maand", "afMaand", "afStart", "afEind", "afMaandSpaar", "#Afgelost in een gekozen jaar", "afKlaar", "afVan", "afKlaarSpaar", "#In één keer", "afJaar", "afIneensSpaar", "#Extra aflossingen", "@aflossing"]],
   ["Onttrekking", ["#Onttrekking per maand", "Wm", "wms", "wme", "#Onttrekking per jaar", "W0", "ws", "we", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin"]],
   ["Eenmalige onttrekking", ["@eenmalig", "eoinf"]],
   ["Kosten en belasting", ["#Kosten", "fonds", "kosten", "tk", "aftrek", "#Belasting", "partner", "uit", "harvest", "eigen2029", "e1", "e2", "evrij", "#Stelsels tonen in dit scenario", "st2029", "sthuidig", "stvab", "stgeen"]],
@@ -3959,12 +3955,13 @@ const VELDUITLEG = {
   S0: { label: "Spaargeld bij de start (€)" },
   rs: { label: "Rente op spaargeld (% per jaar)", tip: "De rente op spaargeld wordt elk jaar belast." },
   D0: { label: "Schulden bij de start (€)", tip: "De schuld blijft gelijk, tenzij je aflossingen invult op het tabblad Schuld aflossen (weergave Uitgebreid). De rente betaal je elk jaar uit de portefeuille. Het eindvermogen is zonder aftrek van de schuld." },
-  afMaand: { tip: "Een vast bedrag dat je aan het einde van elke maand aflost, tot de schuld weg is. Het komt uit de portefeuille (of eerst uit spaargeld, met het vinkje hiernaast), bovenop je onttrekking. Het bedrag stijgt niet mee met de inflatie." },
-  afKlaar: { tip: "De tool lost elke maand een gelijk deel af, zodat de schuld eind dit jaar weg is. Het geld komt uit de portefeuille (of eerst uit spaargeld, met het vinkje hiernaast). Los je tussendoor extra af, dan wordt het maandbedrag vanaf het volgende jaar lager. Vul je ook een vast maandbedrag in, dan geldt het hoogste van de twee." },
+  afMaand: { tip: "Een vast bedrag dat je aan het einde van elke maand aflost, tot de schuld weg is. Het komt uit de portefeuille of uit spaargeld, bovenop je onttrekking. Het bedrag stijgt niet mee met de inflatie." },
+  afKlaar: { tip: "De tool lost elke maand een gelijk deel af, zodat de schuld eind dit jaar weg is. Het geld komt uit de portefeuille of uit spaargeld. Los je tussendoor extra af, dan wordt het maandbedrag vanaf het volgende jaar lager. Vul je ook een vast maandbedrag in, dan geldt het hoogste van de twee." },
   afVan: { tip: "Het jaar waarin dit aflossen begint. Leeg: vanaf het startjaar van de simulatie." },
   afJaar: { tip: "Aan het einde van dit jaar los je alles af wat nog openstaat." },
-  afSpaarEerst: { label: "Alles eerst uit spaargeld", tip: "Geldt voor alle aflossingen, ook per maand en tot een gekozen jaar. Je lost af uit spaargeld tot het minimale spaargeld is bereikt (in te vullen bij Onttrekking); de rest komt uit de portefeuille. De percentages uit spaargeld tellen dan niet mee. De rente op de schuld komt niet vanzelf uit spaargeld." },
-  afSpaar: { tip: "0 = alles uit de portefeuille, 100 = alles uit spaargeld, ertussenin = een mix. Is er niet genoeg spaargeld (boven het minimale spaargeld), dan komt de rest uit de portefeuille." },
+  afMaandSpaar: { tip: "Hoeveel van het maandbedrag uit spaargeld komt. Leeg: alles uit de portefeuille. Een bedrag (bijvoorbeeld 200 per maand) of een percentage; met 100% komt alles uit spaargeld. Je minimale spaargeld (in te vullen bij Onttrekking) blijft staan: is dat bereikt, dan komt de rest uit de portefeuille." },
+  afKlaarSpaar: { tip: "Hoeveel van het maandbedrag dat de tool berekent uit spaargeld komt. Leeg: alles uit de portefeuille. Een bedrag (bijvoorbeeld 200 per maand) of een percentage; met 100% komt alles uit spaargeld. Je minimale spaargeld (in te vullen bij Onttrekking) blijft staan: is dat bereikt, dan komt de rest uit de portefeuille." },
+  afIneensSpaar: { tip: "Hoeveel van deze aflossing uit spaargeld komt. Leeg: alles uit de portefeuille. Een bedrag (bijvoorbeeld 5000) of een percentage; met 100% komt alles uit spaargeld. Je minimale spaargeld (in te vullen bij Onttrekking) blijft staan: is dat bereikt, dan komt de rest uit de portefeuille." },
   rd: { label: "Rente op schulden (% per jaar)", tip: "Aftrekbaar van het rendement in het 2029-stelsel en de VAB. In het huidige stelsel tellen schulden boven de drempel mee in de forfaitaire berekening; de rente telt mee bij het tegenbewijs." },
   dy: { label: "Dividend (% van de waarde)", tip: "Het dividend is een onderdeel van het totaalrendement en komt dus niet bovenop het rendement." },
   I0: { label: "Inleg per jaar (€)", tip: "Bedrag in prijzen van het startjaar. Het komt aan het einde van het jaar in je vermogen. De inleg stopt vanaf het jaar waarin de onttrekking begint." },
@@ -4014,7 +4011,7 @@ const VELDUITLEG = {
 // Korte namen voor velden die onder een eigen kopje staan (Inleg per maand, Onttrekking per jaar enzovoort); het kopje zegt al waar het over gaat.
 const KORTE_NAMEN = {
   afMaand: "Bedrag (€)", afStart: "Start in (jaartal)", afEind: "Tot en met (jaartal)",
-  afKlaar: "Afgelost eind (jaartal)", afVan: "Start in (jaartal)", afJaar: "Aflossen in (jaartal)", afSpaar: "Uit spaargeld (%)",
+  afKlaar: "Afgelost eind (jaartal)", afVan: "Start in (jaartal)", afJaar: "Aflossen in (jaartal)", afIneensSpaar: "Uit spaargeld (€ of %)", afMaandSpaar: "Uit spaargeld (€ of %)", afKlaarSpaar: "Uit spaargeld (€ of %)",
   Km: "Bedrag (€)", ks: "Start in (jaartal)", ke: "Tot en met (jaartal)", iinf: "Inflatie meerekenen (maand en jaar)",
   I0: "Bedrag (€)", is: "Start in (jaartal)", ie: "Tot en met (jaartal)",
   Wm: "Bedrag (€, ex box 1, inc. pensioen)", wms: "Start in (jaartal)", wme: "Tot en met (jaartal)",
@@ -4029,7 +4026,7 @@ Object.entries(KORTE_NAMEN).forEach(([id, label]) => { VELDUITLEG[id] = { ...VEL
 // Uitleg bij de velden van een eenmalige onttrekking (achter het vraagtekenicoon).
 const EENMALIG_TIPS = {
   aflossing: "Een extra bedrag dat je aan het einde van het gekozen jaar aflost. Is de schuld lager, dan los je alleen af wat nog openstaat.",
-  aflosSpaar: "0 = alles uit de portefeuille, 100 = alles uit spaargeld. Is er niet genoeg spaargeld (boven het minimale spaargeld), dan komt de rest uit de portefeuille.",
+  aflosSpaar: "Hoeveel van deze aflossing uit spaargeld komt. Leeg: alles uit de portefeuille. Een bedrag (bijvoorbeeld 5000) of een percentage; met 100% komt alles uit spaargeld. Je minimale spaargeld (in te vullen bij Onttrekking) blijft staan: is dat bereikt, dan komt de rest uit de portefeuille.",
   inleg: "Een bedrag dat je in het gekozen jaar eenmalig inlegt. Het komt bovenop de jaarlijkse inleg en wordt belegd, of verlaagt wat je dat jaar moet verkopen voor je onttrekking.",
   bedrag: "Vul een bedrag in (bijvoorbeeld 50000) of een percentage van het totale vermogen op het moment van onttrekken (bijvoorbeeld 25%). Bij een percentage komt de belasting er bovenop; is er niet genoeg, dan wordt een kleiner percentage onttrokken.",
   herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
@@ -4159,7 +4156,7 @@ const BRONUITLEG = {
 // Globale toestand van de app (wat de gebruiker nu ziet en invoert).
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
-let aflossingen = [];  // extra aflossingen van het getoonde tabblad: { jaar, bedrag, spaar (procent uit spaargeld) }
+let aflossingen = [];  // extra aflossingen van het getoonde tabblad: { jaar, bedrag, uit (uit spaargeld: "5000" of "100%") }
 let inleggen = [];     // eenmalige inleg van het getoonde tabblad: { jaar, bedrag }
 
 let eenmaligen = [];   // eenmalige onttrekkingen van het getoonde tabblad: { jaar, bedrag (tekst: "50000" of "25%") }
@@ -4236,6 +4233,9 @@ function leesEenmalig(tekst) {
 
 const inleggenVanTab = tab => (Array.isArray(tab.waarden.inleggen) ? tab.waarden.inleggen : []);
 
+// Deel van een aflossing dat uit spaargeld komt: een bedrag of een percentage (hoogstens 100%).
+const leesUitSpaar = tekst => { const x = leesEenmalig(tekst); return x.pct ? { pct: Math.min(1, x.pct) } : x; };
+
 const aflossingenVanTab = tab => (Array.isArray(tab.waarden.aflossingen) ? tab.waarden.aflossingen : []);
 
 // Tabbladen uit een oudere versie hadden één eenmalige onttrekking in twee losse velden.
@@ -4261,8 +4261,11 @@ function leesInvoer() {
     .map(e => ({ jaar: Math.round(+e.jaar) || 0, herbeleg: Math.min(100, Math.max(0, +e.herbeleg || 0)) / 100, ...leesEenmalig(e.bedrag) }))
     .filter(e => e.jaar && (e.bedrag > 0 || e.pct > 0));
   p.eenmaligeInleg = inleggen.map(e => ({ jaar: Math.round(+e.jaar) || 0, bedrag: leesEenmalig(e.bedrag).bedrag || 0 })).filter(e => e.jaar && e.bedrag > 0);
+  p.afMaandUit = leesUitSpaar(p.afMaandSpaar = leesVeld("afMaandSpaar"));
+  p.afKlaarUit = leesUitSpaar(p.afKlaarSpaar = leesVeld("afKlaarSpaar"));
+  p.afIneensUit = leesUitSpaar(p.afIneensSpaar = leesVeld("afIneensSpaar"));
   p.aflossingen = aflossingen
-    .map(e => ({ jaar: Math.round(+e.jaar) || 0, bedrag: leesEenmalig(e.bedrag).bedrag || 0, spaar: Math.min(100, Math.max(0, +e.spaar || 0)) / 100 }))
+    .map(e => ({ jaar: Math.round(+e.jaar) || 0, bedrag: leesEenmalig(e.bedrag).bedrag || 0, uit: leesUitSpaar(e.uit) }))
     .filter(e => e.jaar && e.bedrag > 0);
   p.bron = element("bron").value; // historisch | data-gemiddeld | vast | normaal | student; geldt voor alle tabbladen
   p.reeks = p.bron === "data-gemiddeld" ? 0 : 1; // 0 = vast gemiddelde uit de data, 1 = een getrokken reeks
@@ -4283,14 +4286,14 @@ function leesInvoer() {
 const heeftVastRendement = p => p.bron === "vast" || p.bron === "data-gemiddeld" || p.gemmu >= 1;
 
 const maakVelden = velden => velden
-  .map(([id, label, waarde, soort]) => {
+  .map(([id, label, waarde, soort, voorbeeld]) => {
     const uitleg = VELDUITLEG[id];
     const knop = uitleg?.tip
       ? `<button type="button" class="vraag" data-tip="${uitleg.tip}" aria-label="Uitleg bij ${uitleg.label}">?</button>`
       : "";
     const tekst = uitleg ? `<span class="lt">${uitleg.label}${knop}</span>` : label;
     if (soort === "jaar") return `<label>${tekst}<input id="${id}" type="number" step="1" value="" placeholder="geen" data-leegbij0></label>`;
-    if (soort === "tekst") return `<label>${tekst}<input id="${id}" type="text" inputmode="decimal" value="${waarde}" placeholder="10000 of 4%"></label>`;
+    if (soort === "tekst") return `<label>${tekst}<input id="${id}" type="text" inputmode="decimal" value="${waarde}" placeholder="${voorbeeld || "10000 of 4%"}"></label>`;
     return soort === "checkbox"
       ? `<label style="flex-direction:row;align-items:center;gap:8px"><input id="${id}" type="checkbox" ${waarde ? "checked" : ""}> ${tekst}</label>`
       : `<label>${tekst}<input id="${id}" type="number" step="any" value="${waarde}"></label>`;
@@ -4518,6 +4521,7 @@ function maandFactor(rendement) {
 
 // Verloop van de schuld in één jaar. schuld = stand op 1 januari; geeft de rente, de aflossing en de stand op 31 december.
 // Per maand (aan het einde van elke maand): het vaste maandbedrag, of het bedrag waarmee de schuld eind afKlaar weg is als dat hoger is.
+// Per manier van aflossen is in te vullen hoeveel uit spaargeld komt: een bedrag (per keer) of een deel; maanden = [bedrag, gewenst uit spaargeld].
 // Aan het einde van het jaar: eerst de extra aflossingen, daarna aflossen in één keer. De bedragen stijgen niet mee met de inflatie.
 function schuldJaar(p, schuld, jaar) {
   const uit = { schuld, schuldRente: schuld * p.rd / 100, aflosMaand: 0, aflosExtra: 0, aflosIneens: 0, aflossing: 0, aflosSpaar: 0, schuldEind: schuld, maanden: [] };
@@ -4526,6 +4530,8 @@ function schuldJaar(p, schuld, jaar) {
   const vast = binnen(p.afStart, p.afEind) ? p.afMaand || 0 : 0;
   const plan = p.afKlaar > 0 && jaar >= p.afVan && jaar <= p.afKlaar ? schuld / (12 * (p.afKlaar - jaar + 1)) : 0;
   const perMaand = Math.max(vast, plan);
+  const uitSpaar = (bedrag, bron) => Math.min(bedrag, bron?.bedrag || bedrag * (bron?.pct || 0));
+  const bronMaand = plan > vast ? p.afKlaarUit : p.afMaandUit;
   let rest = schuld;
   if (perMaand > 0) {
     uit.schuldRente = 0;
@@ -4534,34 +4540,35 @@ function schuldJaar(p, schuld, jaar) {
       const bedrag = maand === 12 && plan >= vast && jaar === p.afKlaar ? rest : Math.min(rest, perMaand);
       rest -= bedrag;
       uit.aflosMaand += bedrag;
-      uit.maanden.push(bedrag);
+      const spaar = uitSpaar(bedrag, bronMaand);
+      uit.maanden.push([bedrag, spaar]);
+      uit.aflosSpaar += spaar;
     }
   }
   (p.aflossingen || []).filter(e => e.jaar === jaar).forEach(e => {
     const bedrag = Math.min(rest, e.bedrag);
     rest -= bedrag;
     uit.aflosExtra += bedrag;
-    uit.aflosSpaar += bedrag * e.spaar;
+    uit.aflosSpaar += uitSpaar(bedrag, e.uit);
   });
   if (p.afJaar > 0 && jaar === p.afJaar) {
     uit.aflosIneens = rest;
-    uit.aflosSpaar += rest * Math.min(100, p.afSpaar || 0) / 100;
+    uit.aflosSpaar += uitSpaar(rest, p.afIneensUit);
     rest = 0;
   }
   uit.aflossing = uit.aflosMaand + uit.aflosExtra + uit.aflosIneens;
-  if (p.afSpaarEerst >= 1) uit.aflosSpaar = uit.aflossing; // alles uit spaargeld, voor zover dat boven het minimum staat
   uit.schuldEind = rest;
   return uit;
 }
 
 // Maandelijks aflossen: geld dat voor het einde van het jaar weggaat, mist de opbrengst over de resterende maanden.
-// Uit de portefeuille is dat rendement (groeiAflos), uit spaargeld is dat rente (renteMinder). Met "eerst uit spaargeld" betalen
-// de eerste maanden uit het spaargeld boven het minimum en de maanden daarna uit de portefeuille. Het spaargeld verschilt per stelsel.
+// Uit de portefeuille is dat rendement (groeiAflos), uit spaargeld is dat rente (renteMinder). Is het spaargeld boven het minimum
+// op, dan komt de rest uit de portefeuille. Het spaargeld verschilt per stelsel.
 function gemisteOpbrengst(p, maanden, spaar, rendement) {
-  let vrij = p.afSpaarEerst >= 1 ? Math.max(0, spaar - p.spaarMin) : 0;
+  let vrij = Math.max(0, spaar - p.spaarMin);
   let groeiAflos = 0, renteMinder = 0;
-  maanden.forEach((bedrag, i) => {
-    const uitSpaar = Math.min(vrij, bedrag), deel = (11 - i) / 12;
+  maanden.forEach(([bedrag, gewenst], i) => {
+    const uitSpaar = Math.min(vrij, gewenst), deel = (11 - i) / 12;
     vrij -= uitSpaar;
     renteMinder += uitSpaar * p.rs / 100 * deel;
     if (1 + rendement > 0) groeiAflos += (bedrag - uitSpaar) * (Math.pow(1 + rendement, deel) - 1);
@@ -5728,7 +5735,7 @@ function tekenAflossingen() {
   element("aflossingen").innerHTML = aflossingen.map((e, i) => `<div class="eenrij">
     <label>Jaar<input type="number" step="1" data-i="${i}" data-k="jaar" value="${veilig(e.jaar)}"></label>
     <label><span class="lt">Bedrag (€)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.aflossing}" aria-label="Uitleg bij bedrag">?</button></span><input type="text" data-i="${i}" data-k="bedrag" value="${veilig(e.bedrag)}" placeholder="10000"></label>
-    <label><span class="lt">Uit spaargeld (%)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.aflosSpaar}" aria-label="Uitleg bij uit spaargeld">?</button></span><input type="number" min="0" max="100" step="any" data-i="${i}" data-k="spaar" value="${veilig(e.spaar ?? 0)}"></label>
+    <label><span class="lt">Uit spaargeld (€ of %)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.aflosSpaar}" aria-label="Uitleg bij uit spaargeld">?</button></span><input type="text" data-i="${i}" data-k="uit" value="${veilig(e.uit ?? "")}" placeholder="100%"></label>
     <button type="button" class="wegkruis" data-weg="${i}" title="Verwijderen" aria-label="Verwijderen">×</button></div>`).join("");
 }
 
@@ -5741,7 +5748,18 @@ function tekenEenmalige() {
   element("eenmalige").innerHTML = eenmaligen.map(kaartje).join("");
 }
 
+// Een eerdere versie had een percentage en een vinkje voor aflossen uit spaargeld.
+function zetAflossenOm(w) {
+  const oud = x => (w.afSpaarEerst >= 1 ? "100%" : +x > 0 ? `${x}%` : "");
+  if (w.afSpaarEerst === undefined && w.afSpaar === undefined) return;
+  Object.assign(w, { afMaandSpaar: oud(0), afKlaarSpaar: oud(0), afIneensSpaar: oud(w.afSpaar) });
+  (w.aflossingen || []).forEach(e => { e.uit = oud(e.spaar); delete e.spaar; });
+  delete w.afSpaarEerst;
+  delete w.afSpaar;
+}
+
 function vulVelden(tab) {
+  zetAflossenOm(tab.waarden);
   eenmaligen = kopie(eenmaligenVanTab(tab));
   inleggen = kopie(inleggenVanTab(tab));
   aflossingen = kopie(aflossingenVanTab(tab));
@@ -5934,7 +5952,7 @@ function toonVergelijking() {
         }
         if (id === "@aflossing") {
           return invoerRij("Extra aflossingen", zichtbaar.map(({ tab }) =>
-            veilig(aflossingenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.spaar > 0 ? " (" + e.spaar + "% spaargeld)" : ""}`).join("; ") || "geen")));
+            veilig(aflossingenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${e.uit ? " (" + e.uit + " uit spaargeld)" : ""}`).join("; ") || "geen")));
         }
         if (id === "@eenmalig") {
           return invoerRij("Eenmalige onttrekking", zichtbaar.map(({ tab }) =>
@@ -7648,7 +7666,7 @@ element("aflossingen").onclick = gebeurtenis => {
 };
 
 element("aflossingToevoegen").onclick = () => {
-  aflossingen.push({ jaar: STARTJAAR, bedrag: "", spaar: 0 });
+  aflossingen.push({ jaar: STARTJAAR, bedrag: "", uit: "" });
   tekenAflossingen();
   wijzig();
 };

@@ -393,7 +393,7 @@ element("aflossingen").onclick = gebeurtenis => {
 };
 
 element("aflossingToevoegen").onclick = () => {
-  aflossingen.push({ jaar: STARTJAAR, bedrag: "", spaar: 0 });
+  aflossingen.push({ jaar: STARTJAAR, bedrag: "", uit: "" });
   tekenAflossingen();
   wijzig();
 };
