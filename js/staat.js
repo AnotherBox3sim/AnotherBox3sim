@@ -2,6 +2,7 @@
 // Globale toestand van de app (wat de gebruiker nu ziet en invoert).
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
+let aflossingen = [];  // extra aflossingen van het getoonde tabblad: { jaar, bedrag, spaar (procent uit spaargeld) }
 let inleggen = [];     // eenmalige inleg van het getoonde tabblad: { jaar, bedrag }
 
 let eenmaligen = [];   // eenmalige onttrekkingen van het getoonde tabblad: { jaar, bedrag (tekst: "50000" of "25%") }

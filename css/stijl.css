@@ -1278,6 +1278,7 @@ fieldset.groep.naast .velden.stapel label input[type="checkbox"] {
 
 /* Eenmalige inleg en onttrekkingen: de ingevoerde bedragen staan naast elkaar (maximaal drie), daarna begint een nieuwe rij. */
 #inleggen,
+#aflossingen,
 #eenmalige {
   display: grid;
   grid-template-columns: repeat(
@@ -1288,6 +1289,7 @@ fieldset.groep.naast .velden.stapel label input[type="checkbox"] {
   margin-top: 10px;
 }
 #inleggen .eenrij,
+#aflossingen .eenrij,
 #eenmalige .eenrij {
   margin-top: 0;
 }
@@ -2265,7 +2267,7 @@ body.eenvoudig label[data-uitgebreid] {
   font-size: 10.5px;
 }
 /* Eenmalige bedragen: smalle kaartjes met een kruisje rechtsboven; de knop en het vinkje staan op één regel erboven. */
-#in .sub:has(.eenrij, #inleggen, #eenmalige) {
+#in .sub:has(.eenrij, #inleggen, #aflossingen, #eenmalige) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2274,16 +2276,18 @@ body.eenvoudig label[data-uitgebreid] {
   padding-top: 8px;
 }
 #in .sub > #inlegToevoegen,
+#in .sub > #aflossingToevoegen,
 #in .sub > #eenmaligToevoegen {
   order: -1;
   margin: 0;
   padding: 5px 10px;
   font-size: 13px;
 }
-#in .sub:has(#inleggen, #eenmalige) .velden.stapel label {
+#in .sub:has(#inleggen, #aflossingen, #eenmalige) .velden.stapel label {
   grid-template-columns: auto auto;
 }
 #in #inleggen,
+#in #aflossingen,
 #in #eenmalige {
   flex: 0 0 100%;
   display: flex;
@@ -2330,6 +2334,24 @@ body.eenvoudig label[data-uitgebreid] {
 #in .eenrij .wegkruis:hover {
   color: #b3261e;
 }
+/* Extra aflossingen staan als vierde kolom naast de andere manieren van aflossen, met een kopje erboven. */
+#in .sub:has(#aflossingen) {
+  align-content: flex-start;
+  padding-top: 0;
+}
+#in .sub:has(#aflossingen) h4 {
+  flex: 1 1 0;
+  order: -2;
+  margin-bottom: 0;
+}
+/* De knop staat op de regel van het kopje, zodat een aflossing in het blok past. */
+#in .sub > #aflossingToevoegen {
+  margin-top: 4px;
+  padding: 2px 10px;
+}
+#in .sub:has(#aflossingen) .velden:empty {
+  display: none;
+}
 /* Uitgebreid: alle tabbladen van de invoer liggen op dezelfde plek, zodat het blok altijd zo hoog is als het hoogste tabblad. */
 #uitgebreideinvoer .blokpanelen {
   display: grid;
@@ -2345,7 +2367,7 @@ body.eenvoudig label[data-uitgebreid] {
   visibility: hidden;
 }
 /* Veel eenmalige bedragen maken het blok niet hoger: die lijst scrolt. */
-#uitgebreideinvoer .blokpanelen > fieldset.groep:has(#inleggen, #eenmalige) {
+#uitgebreideinvoer .blokpanelen > fieldset.groep:has(#inleggen, #aflossingen, #eenmalige) {
   height: 0;
   min-height: 100%;
   overflow-y: auto;
@@ -2546,6 +2568,12 @@ body.eenvoudig label[data-uitgebreid] {
     width: 100%;
     box-sizing: border-box;
     padding: 4px 0 8px;
+  }
+}
+/* Op een smaller scherm staan de letters van de tabbladen iets dichter op elkaar, zodat ze op één regel passen. */
+@media (max-width: 1540px) {
+  body:not(.eenvoudig) #vitabs button {
+    letter-spacing: 0.01em;
   }
 }
 /* De grafiek staat in het midden. De exportknop staat in de hoek rechtsonder en maakt het blok niet hoger;

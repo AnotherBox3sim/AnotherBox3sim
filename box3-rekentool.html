@@ -1285,6 +1285,7 @@ fieldset.groep.naast .velden.stapel label input[type="checkbox"] {
 
 /* Eenmalige inleg en onttrekkingen: de ingevoerde bedragen staan naast elkaar (maximaal drie), daarna begint een nieuwe rij. */
 #inleggen,
+#aflossingen,
 #eenmalige {
   display: grid;
   grid-template-columns: repeat(
@@ -1295,6 +1296,7 @@ fieldset.groep.naast .velden.stapel label input[type="checkbox"] {
   margin-top: 10px;
 }
 #inleggen .eenrij,
+#aflossingen .eenrij,
 #eenmalige .eenrij {
   margin-top: 0;
 }
@@ -2272,7 +2274,7 @@ body.eenvoudig label[data-uitgebreid] {
   font-size: 10.5px;
 }
 /* Eenmalige bedragen: smalle kaartjes met een kruisje rechtsboven; de knop en het vinkje staan op één regel erboven. */
-#in .sub:has(.eenrij, #inleggen, #eenmalige) {
+#in .sub:has(.eenrij, #inleggen, #aflossingen, #eenmalige) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2281,16 +2283,18 @@ body.eenvoudig label[data-uitgebreid] {
   padding-top: 8px;
 }
 #in .sub > #inlegToevoegen,
+#in .sub > #aflossingToevoegen,
 #in .sub > #eenmaligToevoegen {
   order: -1;
   margin: 0;
   padding: 5px 10px;
   font-size: 13px;
 }
-#in .sub:has(#inleggen, #eenmalige) .velden.stapel label {
+#in .sub:has(#inleggen, #aflossingen, #eenmalige) .velden.stapel label {
   grid-template-columns: auto auto;
 }
 #in #inleggen,
+#in #aflossingen,
 #in #eenmalige {
   flex: 0 0 100%;
   display: flex;
@@ -2337,6 +2341,24 @@ body.eenvoudig label[data-uitgebreid] {
 #in .eenrij .wegkruis:hover {
   color: #b3261e;
 }
+/* Extra aflossingen staan als vierde kolom naast de andere manieren van aflossen, met een kopje erboven. */
+#in .sub:has(#aflossingen) {
+  align-content: flex-start;
+  padding-top: 0;
+}
+#in .sub:has(#aflossingen) h4 {
+  flex: 1 1 0;
+  order: -2;
+  margin-bottom: 0;
+}
+/* De knop staat op de regel van het kopje, zodat een aflossing in het blok past. */
+#in .sub > #aflossingToevoegen {
+  margin-top: 4px;
+  padding: 2px 10px;
+}
+#in .sub:has(#aflossingen) .velden:empty {
+  display: none;
+}
 /* Uitgebreid: alle tabbladen van de invoer liggen op dezelfde plek, zodat het blok altijd zo hoog is als het hoogste tabblad. */
 #uitgebreideinvoer .blokpanelen {
   display: grid;
@@ -2352,7 +2374,7 @@ body.eenvoudig label[data-uitgebreid] {
   visibility: hidden;
 }
 /* Veel eenmalige bedragen maken het blok niet hoger: die lijst scrolt. */
-#uitgebreideinvoer .blokpanelen > fieldset.groep:has(#inleggen, #eenmalige) {
+#uitgebreideinvoer .blokpanelen > fieldset.groep:has(#inleggen, #aflossingen, #eenmalige) {
   height: 0;
   min-height: 100%;
   overflow-y: auto;
@@ -2553,6 +2575,12 @@ body.eenvoudig label[data-uitgebreid] {
     width: 100%;
     box-sizing: border-box;
     padding: 4px 0 8px;
+  }
+}
+/* Op een smaller scherm staan de letters van de tabbladen iets dichter op elkaar, zodat ze op één regel passen. */
+@media (max-width: 1540px) {
+  body:not(.eenvoudig) #vitabs button {
+    letter-spacing: 0.01em;
   }
 }
 /* De grafiek staat in het midden. De exportknop staat in de hoek rechtsonder en maakt het blok niet hoger;
@@ -3418,11 +3446,28 @@ body #verg > .vouw:first-child {
             Verkoop en belasting vallen aan het eind van hetzelfde jaar.
           </li>
           <li>
-            Schulden: de schuld blijft gelijk (er wordt niet afgelost) en de
-            rente wordt elk jaar uit de portefeuille betaald, net als een
-            uitgave. Het eindvermogen is het vermogen zonder aftrek van de
-            schuld.
+            Schulden: de rente wordt elk jaar uit de portefeuille betaald, net
+            als een uitgave. De schuld blijft gelijk, tenzij je aflossingen
+            invult. Het eindvermogen is het vermogen zonder aftrek van de
+            schuld; los je af, dan staat de restschuld apart in de totalen.
             <ul>
+              <li>
+                Aflossen kan per maand, in gelijke delen tot een gekozen jaar,
+                in één keer en met extra bedragen tussendoor. Maandbedragen
+                gaan aan het einde van elke maand van de schuld af, de andere
+                aan het einde van het jaar. De bedragen stijgen niet mee met de
+                inflatie.
+              </li>
+              <li>
+                Een aflossing is niet aftrekbaar. Moet je er beleggingen voor
+                verkopen, dan is de winst belast in het 2029-stelsel. Aflossen
+                in één keer en extra aflossen kan ook uit spaargeld.
+              </li>
+              <li>
+                De tool gaat ervan uit dat je de aflossing altijd betaalt, ook
+                als het vermogen op is. Kosten van vervroegd aflossen
+                (boeterente) tellen niet mee.
+              </li>
               <li>
                 2029-stelsel: de rente op schulden verlaagt het werkelijke
                 rendement (net als brokerkosten, maar altijd aftrekbaar).
@@ -3707,7 +3752,7 @@ body #verg > .vouw:first-child {
           </li>
           <li>
             <b>Vermogen.</b> Alleen beleggingen (één wereldwijd gespreid fonds),
-            spaargeld en schulden met een vast bedrag zijn mogelijk. Onroerend
+            spaargeld en schulden met een vaste rente zijn mogelijk. Onroerend
             goed, crypto, overige bezittingen, vrijgestelde of groene
             beleggingen en andere vermogensonderdelen ontbreken.
           </li>
@@ -3771,8 +3816,15 @@ const VELDEN = [
   ["V0", "Startvermogen aandelen (€)", 0],
   ["S0", "Spaargeld bij de start (€, naast het beleggingsvermogen)", 0],
   ["rs", "Rente op spaargeld (% per jaar, jaarlijks belast)", 2],
-  ["D0", "Schulden bij de start (€, blijven gelijk)", 0],
+  ["D0", "Schulden bij de start (€)", 0],
   ["rd", "Rente op schulden (% per jaar)", 5],
+  ["afMaand", "Schuld aflossen per maand (€)", 0],
+  ["afStart", "Aflossen per maand start in (jaartal)", STARTJAAR],
+  ["afEind", "Aflossen per maand tot en met (jaartal)", 0, "jaar"],
+  ["afKlaar", "Schuld volledig afgelost eind (jaartal)", 0, "jaar"],
+  ["afVan", "Aflossen tot gekozen jaar begint in (jaartal)", 0, "jaar"],
+  ["afJaar", "Schuld in één keer aflossen in (jaartal)", 0, "jaar"],
+  ["afSpaar", "In één keer aflossen: deel uit spaargeld (%)", 0],
   ["W0", "Bedrag per jaar (€ of % van het vermogen, ex box 1, inc. pensioen, inclusief dividend)", "", "tekst"],
   ["I0", "Inleg per jaar (€, prijspeil startjaar)", 0],
   ["is", "Inleg start in (jaartal)", 2030],
@@ -3860,8 +3912,10 @@ const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
 
 // Indeling van de invoervelden in groepen. Velden die hier niet in staan komen onder Instellingen.
 const GROEPEN = [
-  ["Vermogen en inleg", ["#Vermogen", "V0", "S0", "D0", "#Dividend en rente", "dy", "rs", "rd", "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
+  ["Vermogen en inkomen", ["#Vermogen", "V0", "S0", "D0", "#Dividend en rente", "dy", "rs", "rd"]],
+  ["Inleg", ["#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
   ["Box 1 inkomen", ["#Inkomen", "b1", "b1stop", "#Pensioen", "pens", "pstart", "pensA", "#Indexering en heffingskorting", "b1inf", "b1index", "ahkaan"]],
+  ["Schuld aflossen", ["#Per maand", "afMaand", "afStart", "afEind", "#Afgelost in een gekozen jaar", "afKlaar", "afVan", "#In één keer", "afJaar", "afSpaar", "#Extra aflossingen", "@aflossing"]],
   ["Eenmalige inleg", ["@inleg", "eiinf"]],
   ["Onttrekking", ["#Onttrekking per maand", "Wm", "wms", "wme", "#Onttrekking per jaar", "W0", "ws", "we", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin"]],
   ["Eenmalige onttrekking", ["@eenmalig", "eoinf"]],
@@ -3896,7 +3950,12 @@ const TARIEFGROEPEN = [
 const VELDUITLEG = {
   S0: { label: "Spaargeld bij de start (€)" },
   rs: { label: "Rente op spaargeld (% per jaar)", tip: "De rente op spaargeld wordt elk jaar belast." },
-  D0: { label: "Schulden bij de start (€)", tip: "De schuld blijft gelijk: er wordt niet afgelost. De rente betaal je elk jaar uit de portefeuille. Het eindvermogen is zonder aftrek van de schuld." },
+  D0: { label: "Schulden bij de start (€)", tip: "De schuld blijft gelijk, tenzij je aflossingen invult op het tabblad Schuld aflossen (weergave Uitgebreid). De rente betaal je elk jaar uit de portefeuille. Het eindvermogen is zonder aftrek van de schuld." },
+  afMaand: { tip: "Een vast bedrag dat je aan het einde van elke maand aflost, tot de schuld weg is. Het komt uit de portefeuille, bovenop je onttrekking. Het bedrag stijgt niet mee met de inflatie." },
+  afKlaar: { tip: "De tool lost elke maand een gelijk deel af, zodat de schuld eind dit jaar weg is. Het geld komt uit de portefeuille. Los je tussendoor extra af, dan wordt het maandbedrag vanaf het volgende jaar lager. Vul je ook een vast maandbedrag in, dan geldt het hoogste van de twee." },
+  afVan: { tip: "Het jaar waarin dit aflossen begint. Leeg: vanaf het startjaar van de simulatie." },
+  afJaar: { tip: "Aan het einde van dit jaar los je alles af wat nog openstaat." },
+  afSpaar: { tip: "0 = alles uit de portefeuille, 100 = alles uit spaargeld, ertussenin = een mix. Is er niet genoeg spaargeld (boven het minimale spaargeld), dan komt de rest uit de portefeuille." },
   rd: { label: "Rente op schulden (% per jaar)", tip: "Aftrekbaar van het rendement in het 2029-stelsel en de VAB. In het huidige stelsel tellen schulden boven de drempel mee in de forfaitaire berekening; de rente telt mee bij het tegenbewijs." },
   dy: { label: "Dividend (% van de waarde)", tip: "Het dividend is een onderdeel van het totaalrendement en komt dus niet bovenop het rendement." },
   I0: { label: "Inleg per jaar (€)", tip: "Bedrag in prijzen van het startjaar. Het komt aan het einde van het jaar in je vermogen. De inleg stopt vanaf het jaar waarin de onttrekking begint." },
@@ -3945,6 +4004,8 @@ const VELDUITLEG = {
 };
 // Korte namen voor velden die onder een eigen kopje staan (Inleg per maand, Onttrekking per jaar enzovoort); het kopje zegt al waar het over gaat.
 const KORTE_NAMEN = {
+  afMaand: "Bedrag (€)", afStart: "Start in (jaartal)", afEind: "Tot en met (jaartal)",
+  afKlaar: "Afgelost eind (jaartal)", afVan: "Start in (jaartal)", afJaar: "Aflossen in (jaartal)", afSpaar: "Uit spaargeld (%)",
   Km: "Bedrag (€)", ks: "Start in (jaartal)", ke: "Tot en met (jaartal)", iinf: "Inflatie meerekenen (maand en jaar)",
   I0: "Bedrag (€)", is: "Start in (jaartal)", ie: "Tot en met (jaartal)",
   Wm: "Bedrag (€, ex box 1, inc. pensioen)", wms: "Start in (jaartal)", wme: "Tot en met (jaartal)",
@@ -3958,6 +4019,8 @@ Object.entries(KORTE_NAMEN).forEach(([id, label]) => { VELDUITLEG[id] = { ...VEL
 // Bij Onttrekkingen staan de eenmalige onttrekkingen onder elkaar in de derde kolom.
 // Uitleg bij de velden van een eenmalige onttrekking (achter het vraagtekenicoon).
 const EENMALIG_TIPS = {
+  aflossing: "Een extra bedrag dat je aan het einde van het gekozen jaar aflost. Is de schuld lager, dan los je alleen af wat nog openstaat.",
+  aflosSpaar: "0 = alles uit de portefeuille, 100 = alles uit spaargeld. Is er niet genoeg spaargeld (boven het minimale spaargeld), dan komt de rest uit de portefeuille.",
   inleg: "Een bedrag dat je in het gekozen jaar eenmalig inlegt. Het komt bovenop de jaarlijkse inleg en wordt belegd, of verlaagt wat je dat jaar moet verkopen voor je onttrekking.",
   bedrag: "Vul een bedrag in (bijvoorbeeld 50000) of een percentage van het totale vermogen op het moment van onttrekken (bijvoorbeeld 25%). Bij een percentage komt de belasting er bovenop; is er niet genoeg, dan wordt een kleiner percentage onttrokken.",
   herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
@@ -3965,7 +4028,7 @@ const EENMALIG_TIPS = {
 
 const KOLOMBREEDTES = { "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekking": "1fr 1fr 1fr", "Kosten en belasting": "1fr 1fr 1fr", "Instellingen": "1fr 1fr 1fr" };
 
-const NAAST_GROEPEN = ["Vermogen en inleg", "Box 1 inkomen", "Eenmalige inleg", "Onttrekking", "Eenmalige onttrekking", "Kosten en belasting", "Instellingen"];
+const NAAST_GROEPEN = ["Vermogen en inkomen", "Inleg", "Schuld aflossen", "Box 1 inkomen", "Eenmalige inleg", "Onttrekking", "Eenmalige onttrekking", "Kosten en belasting", "Instellingen"];
 
 const VERLIESDREMPEL = 500;
 
@@ -3999,6 +4062,8 @@ const JAARKOLOMMEN = [
   { id: "korting", kop: "Heffingskorting verrekend 2029", waarde: r => euro(r.nieuw.kortingToegepast) },
   { id: "belasting2029", kop: "Belasting 2029", waarde: r => nadruk(euro(r.nieuw.belasting)), standaard: true },
   { id: "schuldRente", kop: "Rente schulden", waarde: r => euro(r.schuldRente) },
+  { id: "aflossing", kop: "Aflossing schuld", waarde: r => euro(r.aflossing) },
+  { id: "schuldEind", kop: "Schuld einde jaar", waarde: r => euro(r.schuldEind) },
   { id: "rente", kop: "Rente spaargeld", waarde: r => euro(r.nieuw.rente) },
   { id: "spaarEind", kop: "Spaargeld 2029", waarde: r => euro(r.nieuw.spaarEind) },
   { id: "vermogen2029", kop: "Vermogen 2029 (incl. spaargeld)", waarde: r => euro(r.nieuw.eindTotaal), standaard: true },
@@ -4031,14 +4096,14 @@ const SIMPELE_GROEPEN = [
   ["Inleg en onttrekking", ["Km", "ks", "Wm", "wms", "iinf"]],
   ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
 ];
-// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de drie langste zijn gesplitst,
+// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de twee langste zijn gesplitst,
 // zodat elk tabblad onder de grafiek op het scherm past. Per groep: het kopje waar het tweede deel begint en de twee namen.
 const VERGELIJKSPLITSING = {
-  "Vermogen en inleg": ["#Inleg per maand (onbelast)", "Vermogen", "Inleg"],
   "Onttrekking": ["#Dividend en spaargeld", "Onttrekking", "Dividend en spaargeld"],
   "Kosten en belasting": ["#Belasting", "Kosten", "Belasting"],
 };
 const VERGELIJKGROEPEN = GROEPEN.flatMap(([titel, ids]) => {
+  if (titel === "Schuld aflossen") return [[titel, ids.filter(id => !id.startsWith("#"))]]; // zonder kopjes, anders past de tabel niet onder de grafiek
   if (!VERGELIJKSPLITSING[titel]) return [[titel, ids]];
   const [kopje, eerste, tweede] = VERGELIJKSPLITSING[titel], plek = ids.indexOf(kopje);
   return [[eerste, ids.slice(0, plek)], [tweede, ids.slice(plek)]];
@@ -4065,6 +4130,8 @@ const CSVNAAMOPSLAG = "box3-csvnaam"; // de bestandsnamen die de gebruiker zelf 
 
 const INLEG_UITLEG = `<button type="button" id="inlegToevoegen">+ Eenmalige inleg toevoegen</button><div id="inleggen"></div>`;
 
+const AFLOSSING_UITLEG = `<button type="button" id="aflossingToevoegen">+ Toevoegen</button><div id="aflossingen"></div>`;
+
 const EENMALIG_UITLEG = `<button type="button" id="eenmaligToevoegen">+ Eenmalige onttrekking toevoegen</button><div id="eenmalige"></div>`;
 
 const TARIEFOPSLAG = "box3-tarieven";
@@ -4083,6 +4150,7 @@ const BRONUITLEG = {
 // Globale toestand van de app (wat de gebruiker nu ziet en invoert).
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
+let aflossingen = [];  // extra aflossingen van het getoonde tabblad: { jaar, bedrag, spaar (procent uit spaargeld) }
 let inleggen = [];     // eenmalige inleg van het getoonde tabblad: { jaar, bedrag }
 
 let eenmaligen = [];   // eenmalige onttrekkingen van het getoonde tabblad: { jaar, bedrag (tekst: "50000" of "25%") }
@@ -4159,6 +4227,8 @@ function leesEenmalig(tekst) {
 
 const inleggenVanTab = tab => (Array.isArray(tab.waarden.inleggen) ? tab.waarden.inleggen : []);
 
+const aflossingenVanTab = tab => (Array.isArray(tab.waarden.aflossingen) ? tab.waarden.aflossingen : []);
+
 // Tabbladen uit een oudere versie hadden één eenmalige onttrekking in twee losse velden.
 function eenmaligenVanTab(tab) {
   if (Array.isArray(tab.waarden.eenmalige)) return tab.waarden.eenmalige;
@@ -4182,6 +4252,9 @@ function leesInvoer() {
     .map(e => ({ jaar: Math.round(+e.jaar) || 0, herbeleg: Math.min(100, Math.max(0, +e.herbeleg || 0)) / 100, ...leesEenmalig(e.bedrag) }))
     .filter(e => e.jaar && (e.bedrag > 0 || e.pct > 0));
   p.eenmaligeInleg = inleggen.map(e => ({ jaar: Math.round(+e.jaar) || 0, bedrag: leesEenmalig(e.bedrag).bedrag || 0 })).filter(e => e.jaar && e.bedrag > 0);
+  p.aflossingen = aflossingen
+    .map(e => ({ jaar: Math.round(+e.jaar) || 0, bedrag: leesEenmalig(e.bedrag).bedrag || 0, spaar: Math.min(100, Math.max(0, +e.spaar || 0)) / 100 }))
+    .filter(e => e.jaar && e.bedrag > 0);
   p.bron = element("bron").value; // historisch | data-gemiddeld | vast | normaal | student; geldt voor alle tabbladen
   p.reeks = p.bron === "data-gemiddeld" ? 0 : 1; // 0 = vast gemiddelde uit de data, 1 = een getrokken reeks
   p.vastRend = p.bron === "vast" ? +element("vastRend").value || 0 : 0;
@@ -4434,6 +4507,44 @@ function maandFactor(rendement) {
   return rendement / (12 * (Math.pow(1 + rendement, 1 / 12) - 1));
 }
 
+// Verloop van de schuld in één jaar. schuld = stand op 1 januari; geeft de rente, de aflossing en de stand op 31 december.
+// Per maand (aan het einde van elke maand): het vaste maandbedrag, of het bedrag waarmee de schuld eind afKlaar weg is als dat hoger is.
+// Aan het einde van het jaar: eerst de extra aflossingen, daarna aflossen in één keer. De bedragen stijgen niet mee met de inflatie.
+function schuldJaar(p, schuld, jaar, rendement) {
+  const uit = { schuld, schuldRente: schuld * p.rd / 100, aflosMaand: 0, aflosExtra: 0, aflosIneens: 0, aflossing: 0, aflosSpaar: 0, groeiAflos: 0, schuldEind: schuld };
+  if (!(schuld > 0)) return uit;
+  const binnen = (van, tot) => jaar >= van && (!(tot > 0) || jaar <= tot);
+  const vast = binnen(p.afStart, p.afEind) ? p.afMaand || 0 : 0;
+  const plan = p.afKlaar > 0 && jaar >= p.afVan && jaar <= p.afKlaar ? schuld / (12 * (p.afKlaar - jaar + 1)) : 0;
+  const perMaand = Math.max(vast, plan);
+  let rest = schuld;
+  if (perMaand > 0) {
+    uit.schuldRente = 0;
+    for (let maand = 1; maand <= 12; maand++) {
+      uit.schuldRente += rest * p.rd / 1200; // rente over wat er deze maand nog openstaat
+      const bedrag = maand === 12 && plan >= vast && jaar === p.afKlaar ? rest : Math.min(rest, perMaand);
+      rest -= bedrag;
+      uit.aflosMaand += bedrag;
+      // Geld dat voor het einde van het jaar weggaat, mist het rendement over de resterende maanden.
+      if (1 + rendement > 0) uit.groeiAflos += bedrag * (Math.pow(1 + rendement, (12 - maand) / 12) - 1);
+    }
+  }
+  (p.aflossingen || []).filter(e => e.jaar === jaar).forEach(e => {
+    const bedrag = Math.min(rest, e.bedrag);
+    rest -= bedrag;
+    uit.aflosExtra += bedrag;
+    uit.aflosSpaar += bedrag * e.spaar;
+  });
+  if (p.afJaar > 0 && jaar === p.afJaar) {
+    uit.aflosIneens = rest;
+    uit.aflosSpaar += rest * Math.min(100, p.afSpaar || 0) / 100;
+    rest = 0;
+  }
+  uit.aflossing = uit.aflosMaand + uit.aflosExtra + uit.aflosIneens;
+  uit.schuldEind = rest;
+  return uit;
+}
+
 // Eén jaar in het 2029-stelsel.
 // Box 1-belasting (inclusief premies volksverzekeringen) over een bruto inkomen. g schaalt de grenzen mee met de inflatie.
 function box1Belasting(p, g, inkomen) {
@@ -4466,7 +4577,7 @@ function heffingskorting(p, g, box3Inkomen, box1) {
 function jaar2029(p, stand, rendement, onttrekking, inleg, g, box1, eenm = {}, vast = null) {
   // eenm: pct = som van percentage-onttrekkingen, herbelegVast = vast bedrag dat direct wordt herbelegd,
   // herbelegDeel = deel (0-1) van de percentage-onttrekking dat direct wordt herbelegd.
-  const { pct = 0, herbelegVast = 0, herbelegDeel = 0 } = eenm;
+  const { pct = 0, herbelegVast = 0, herbelegDeel = 0, aflosSpaar = 0 } = eenm;
   const start = stand.waarde;
   const dividend = start * p.dy / 100;
   const voorVerkoop = start * (1 + rendement - p.dy / 100);
@@ -4479,7 +4590,9 @@ function jaar2029(p, stand, rendement, onttrekking, inleg, g, box1, eenm = {}, v
   const kosten = start * p.kosten / 100;
   const aftrekbaar = p.aftrek >= 1 ? kosten : 0;
   // Rente op schulden is aftrekbaar van het werkelijke rendement (de betaling zelf zit al in de kasstroom).
-  const schuldRente = p.D0 * p.rd / 100;
+  const schuldRente = p.renteNu;
+  // Aflossing uit spaargeld (naar keuze): zoveel als er boven het minimum staat; de rest komt uit de gewone volgorde.
+  const aflosUitSpaar = Math.min(aflosSpaar, Math.max(0, spaarStart + rente - p.spaarMin));
 
   // De belasting hangt af van de verkoop, en de verkoop van de belasting.
   // Daarom herhalen we de berekening tot het bedrag niet meer verandert.
@@ -4493,12 +4606,12 @@ function jaar2029(p, stand, rendement, onttrekking, inleg, g, box1, eenm = {}, v
     // Uitkeren: dividend dekt alleen wat nodig is; een overschot verlaat de portefeuille.
     // Het deel van een onttrekking dat je direct herbelegt, verlaat de portefeuille niet echt: er wordt wel voor verkocht
     // (de winst is belast), maar het bedrag wordt direct teruggekocht tegen de huidige koers.
-    const basisNodig = onttrekking - herbelegVast - inleg + (p.uit ? belasting : 0) + kosten + transactie;
+    const basisNodig = onttrekking - herbelegVast - inleg + (p.uit ? belasting : 0) + kosten + transactie - aflosUitSpaar;
     // Percentage-onttrekking: percentage van het totale vermogen (beleggingen plus spaargeld) op het moment van onttrekken.
     // De belasting komt daar bovenop; is er niet genoeg, dan wordt een kleiner bedrag onttrokken.
     vermogenVoor = voorVerkoop + dividend + spaarStart + rente; // alles wat er is vóór de onttrekking (na rendement)
     pctGewenst = pct * vermogenVoor;
-    const beschikbaar = vermogenVoor;
+    const beschikbaar = vermogenVoor - aflosUitSpaar;
     const echtOnttrokken = 1 - herbelegDeel; // deel van de percentage-onttrekking dat echt weggaat
     pctUitgevoerd = pct > 0 ? Math.max(0, Math.min(pctGewenst, echtOnttrokken > 0 ? (beschikbaar - basisNodig) / echtOnttrokken : pctGewenst)) : 0;
     opnieuwBelegd = herbelegVast + herbelegDeel * pctUitgevoerd;
@@ -4507,11 +4620,12 @@ function jaar2029(p, stand, rendement, onttrekking, inleg, g, box1, eenm = {}, v
     // Wat na het dividend nog nodig is, komt (naar keuze) eerst uit spaargeld, daarna uit verkoop van beleggingen.
     const restNodig = nodigVoorDividend - dividendGebruikt;
     // Spaargeld wordt eerst gebruikt (naar keuze); anders alleen als de beleggingen tekortschieten.
-    const spaarBeschikbaar = Math.max(0, spaarStart + rente - p.spaarMin); // het minimum blijft op de spaarrekening staan
+    const spaarBeschikbaar = Math.max(0, spaarStart + rente - p.spaarMin) - aflosUitSpaar; // het minimum blijft op de spaarrekening staan
     spaarGebruikt = p.spaarEerst >= 1
       ? Math.min(Math.max(0, restNodig), spaarBeschikbaar)
       : Math.min(Math.max(0, restNodig - voorVerkoop), spaarBeschikbaar);
     verkoop = Math.min(voorVerkoop, restNodig - spaarGebruikt); // negatief = bijkopen
+    spaarGebruikt += aflosUitSpaar;
     // Verkocht wordt wat nodig is plus het deel dat direct wordt teruggekocht.
     opnieuwBelegd = Math.min(opnieuwBelegd, Math.max(0, voorVerkoop - Math.max(verkoop, 0)));
     const verkocht = Math.max(verkoop, 0) + opnieuwBelegd;
@@ -4591,16 +4705,18 @@ function kasstroom(p, start, rendement, onttrekking, inleg, spaar, eenm, belasti
 }
 
 function kasstroomRonde(p, start, rendement, onttrekking, inleg, spaar, eenm, belasting, transactie) {
-  const { pct = 0, herbelegVast = 0, herbelegDeel = 0 } = eenm;
+  const { pct = 0, herbelegVast = 0, herbelegDeel = 0, aflosSpaar = 0 } = eenm;
   const rente = spaar * p.rs / 100;
+  const spaarVrij = Math.max(0, spaar + rente - p.spaarMin); // het minimum blijft staan
+  const aflosUitSpaar = Math.min(aflosSpaar, spaarVrij);
   const uitPortefeuille = p.uit ? belasting : 0;
   // Bij uitkeren verlaat het dividend dat niet nodig was de portefeuille.
   const dividend = start * p.dy / 100;
   const kosten = start * p.kosten / 100;
-  const basisNodig = onttrekking - herbelegVast - inleg + uitPortefeuille + kosten + transactie; // herbelegd deel verlaat de portefeuille niet
+  const basisNodig = onttrekking - herbelegVast - inleg + uitPortefeuille + kosten + transactie - aflosUitSpaar; // herbelegd deel verlaat de portefeuille niet
   const vermogenVoor = start * (1 + rendement) + spaar + rente; // alles vóór de onttrekking (na rendement)
   const pctGewenst = pct * vermogenVoor;
-  const beschikbaar = vermogenVoor;
+  const beschikbaar = vermogenVoor - aflosUitSpaar;
   const echtOnttrokken = 1 - herbelegDeel;
   const pctUitgevoerd = pct > 0 ? Math.max(0, Math.min(pctGewenst, echtOnttrokken > 0 ? (beschikbaar - basisNodig) / echtOnttrokken : pctGewenst)) : 0;
   const opnieuwBelegd = herbelegVast + herbelegDeel * pctUitgevoerd; // geen belastingeffect bij deze stelsels
@@ -4608,12 +4724,13 @@ function kasstroomRonde(p, start, rendement, onttrekking, inleg, spaar, eenm, be
   const uitgekeerd = p.herbeleg >= 1 ? 0 : Math.max(0, dividend - Math.max(0, nodigVoorDividend));
   const dividendGebruikt = p.herbeleg >= 1 ? dividend : dividend - uitgekeerd;
   const restNodig = nodigVoorDividend - dividendGebruikt;
-  const spaarGebruikt = p.spaarEerst >= 1
-    ? Math.min(Math.max(0, restNodig), Math.max(0, spaar + rente - p.spaarMin))
-    : Math.min(Math.max(0, restNodig - start * (1 + rendement - p.dy / 100)), Math.max(0, spaar + rente - p.spaarMin)); // anders alleen bij tekort; het minimum blijft staan
-  const eind = Math.max(0, start * (1 + rendement) - (nodigVoorDividend - spaarGebruikt) - uitgekeerd);
+  const spaarRest = p.spaarEerst >= 1
+    ? Math.min(Math.max(0, restNodig), spaarVrij - aflosUitSpaar)
+    : Math.min(Math.max(0, restNodig - start * (1 + rendement - p.dy / 100)), spaarVrij - aflosUitSpaar); // anders alleen bij tekort
+  const eind = Math.max(0, start * (1 + rendement) - (nodigVoorDividend - spaarRest) - uitgekeerd);
+  const spaarGebruikt = spaarRest + aflosUitSpaar;
   const spaarEind = spaar + rente - spaarGebruikt;
-  const verhandeld = Math.abs(restNodig - spaarGebruikt) + 2 * opnieuwBelegd; // verkocht plus gekocht (direct teruggekocht telt dubbel)
+  const verhandeld = Math.abs(restNodig - spaarRest) + 2 * opnieuwBelegd; // verkocht plus gekocht (direct teruggekocht telt dubbel)
   return { verhandeld, start, spaar, pctGewenst, pctUitgevoerd, opnieuwBelegd, vermogenVoor, rente, spaarGebruikt, spaarEind,
     eindTotaal: eind + spaarEind, dividend, fondskosten: start * p.fonds / 100, kosten, uitgekeerd, eind };
 }
@@ -4624,8 +4741,8 @@ function jaarHuidig(p, start, rendement, onttrekking, inleg, g, box1, spaar, een
   const rente = spaar * p.rs / 100;
   const totaal = start + spaar;
   // Schulden boven de drempel verlagen de grondslag en het forfaitaire rendement (met een eigen forfaitpercentage).
-  const schuldRente = p.D0 * p.rd / 100;
-  const schuldBoven = Math.max(0, p.D0 - p.sdr * aantalPersonen(p));
+  const schuldRente = p.renteNu;
+  const schuldBoven = Math.max(0, p.schuldNu - p.sdr * aantalPersonen(p));
   // Rendementsgrondslag = bezittingen min aftrekbare schulden; daarvan gaat het heffingsvrije vermogen af (grondslag sparen en beleggen).
   // Het forfaitaire rendement telt voor het deel van de rendementsgrondslag dat boven het heffingsvrije vermogen uitkomt.
   const rendementsgrondslag = totaal - schuldBoven;
@@ -4647,7 +4764,7 @@ function jaarHuidig(p, start, rendement, onttrekking, inleg, g, box1, spaar, een
 function jaarVAB(p, start, rendement, onttrekking, inleg, g, box1, spaar, eenm = {}, verliesVooraf = 0, vast = null) {
   const rente = spaar * p.rs / 100;
   const kostenBroker = start * p.kosten / 100;
-  const toename = start * rendement + rente - kostenBroker - p.D0 * p.rd / 100 + (eenm.stroomGroei || 0); // rente op schulden is een kostenpost
+  const toename = start * rendement + rente - kostenBroker - p.renteNu + (eenm.stroomGroei || 0); // rente op schulden is een kostenpost
   const vrijstelling = p.vabvrij * aantalPersonen(p);
   const naVerlies = Math.max(0, toename - verliesVooraf);
   const belastbaar = Math.max(0, naVerlies - vrijstelling);
@@ -4671,7 +4788,7 @@ function deflateer(x, factor) {
 
 // Vierde spoor: zonder box 3-belasting (referentie). Dat is het huidige stelsel met een tarief van 0%.
 function simuleer(p, rendementen) {
-  const pGeen = Object.create(p); // erft alles van p (ook aowNu, dat tijdens het rekenen wordt gezet)
+  const pGeen = Object.create(p); // erft alles van p (ook aowNu, schuldNu en renteNu, die tijdens het rekenen worden gezet)
   pGeen.th = 0;
   const startjaar = p.startjaar || STARTJAAR;
   const stand = { waarde: p.V0, aankoopprijs: p.V0, verlies: 0, spaar: p.S0 };
@@ -4680,6 +4797,7 @@ function simuleer(p, rendementen) {
   let waardeVab = p.V0;
   let spaarVab = p.S0;
   let verliesVab = 0;
+  let schuldStand = p.D0; // voor alle stelsels gelijk
   let waardeGeen = p.V0;
   let spaarGeen = p.S0;
 
@@ -4718,13 +4836,18 @@ function simuleer(p, rendementen) {
     const inleg = (inlegActief && binnen(jaar, p.is, p.ie) ? p.I0 * inflatieInleg : 0) + p.eenmaligeInleg.filter(e => e.jaar === jaar).reduce((som, e) => som + e.bedrag, 0) * (p.eiinf >= 1 ? index : 1); // eenmalige inleg stijgt naar keuze mee met de inflatie
     const inkomsten = inlegActief && binnen(jaar, p.ks, p.ke) ? p.Km * 12 * inflatieInleg : 0; // maandbedrag, per jaar twaalf keer
     // Inleg en inkomsten zijn beide geld dat binnenkomt: ze verlagen wat je moet verkopen, of worden belegd als er overschot is.
-    const schuldRente = p.D0 * p.rd / 100; // wordt elk jaar uit de portefeuille betaald, de schuld blijft gelijk
-    const instroom = inleg + inkomsten - schuldRente;
     // Fondskosten worden in het fonds van het rendement afgetrokken: het rendement dat jij ontvangt is lager.
     const rendementNetto = rendement - p.fonds / 100;
+    // De rente en de aflossing worden uit het vermogen betaald.
+    const lening = schuldJaar(p, schuldStand, jaar, rendementNetto);
+    schuldStand = lening.schuldEind;
+    p.schuldNu = lening.schuld;
+    p.renteNu = lening.schuldRente;
+    const { schuldRente, groeiAflos } = lening;
+    const instroom = inleg + inkomsten - schuldRente;
     // Maandbedragen renderen in dat jaar mee (inleg) of ontlopen een deel van het rendement (onttrekking): het extra bedrag aan het einde van het jaar.
     const factor = maandFactor(rendementNetto);
-    const groeiInleg = inkomsten * (factor - 1), instroomRek = instroom + groeiInleg; // wat aan het einde van het jaar in het vermogen gaat
+    const groeiInleg = inkomsten * (factor - 1), instroomRek = instroom + groeiInleg - lening.aflossing - groeiAflos; // wat aan het einde van het jaar in het vermogen gaat
     // Eén jaar van een stelsel, met het nettopensioen dat bij het box 3 inkomen van dat stelsel hoort. Meer box 3 inkomen geeft minder heffingskorting,
     // dus minder nettopensioen, een grotere onttrekking en (in het 2029-stelsel) meer winst. Daarom herhalen tot het nettopensioen niet meer verandert.
     // bereken krijgt de onttrekking uit het vermogen en de gegevens over eenmalige en maandelijkse bedragen.
@@ -4735,7 +4858,7 @@ function simuleer(p, rendementen) {
         const rest = gewenstPeriodiek > 0 ? (gewenstPeriodiek - pensioenGebruikt) / gewenstPeriodiek : 1;
         const groeiOnttrek = gewensteMaand * rest * (factor - 1);
         const onttrekking = gewenst - pensioenGebruikt;
-        const uit = bereken(onttrekking + groeiOnttrek, { ...eenm, groeiInleg, stroomGroei: groeiInleg - groeiOnttrek });
+        const uit = bereken(onttrekking + groeiOnttrek, { ...eenm, aflosSpaar: lening.aflosSpaar, groeiInleg, stroomGroei: groeiInleg - groeiOnttrek - groeiAflos });
         const volgend = metBox3 ? nettoPensioen(uit.korting) : pensioenNetto;
         if (Math.abs(volgend - pensioenNetto) < 0.005 || ronde >= 30) return { ...uit, pensioenNetto, pensioenGebruikt, onttrekking, groeiOnttrek };
         // Schat met de laatste twee rondes waar het uitkomt (secantmethode); dat scheelt rondes. Lukt dat niet, dan gewoon de nieuwe waarde.
@@ -4771,7 +4894,7 @@ function simuleer(p, rendementen) {
     // Extra onttrokken = deel van de gewenste onttrekking dat niet door dividend, inleg of inkomsten wordt gedekt.
     const extra = u => Math.max(0, u.onttrekking + u.pctUitgevoerd - u.opnieuwBelegd - instroom - u.dividend);
     const extraOnttrokken = extra(nieuw), extraOnttrokkenHuidig = extra(huidig), extraOnttrokkenVab = extra(vab), extraOnttrokkenGeen = extra(geen);
-    return { jaar, voorRegeling, rendement, rendementNetto, gewenst, eenmalig, inleg, inkomsten, groeiInleg, schuldRente, box1, extraOnttrokken, extraOnttrokkenHuidig, extraOnttrokkenVab, extraOnttrokkenGeen, nieuw, huidig, vab, geen };
+    return { jaar, voorRegeling, rendement, rendementNetto, gewenst, eenmalig, inleg, inkomsten, groeiInleg, ...lening, box1, extraOnttrokken, extraOnttrokkenHuidig, extraOnttrokkenVab, extraOnttrokkenGeen, nieuw, huidig, vab, geen };
   });
 
   // Met reële waarden delen we elk jaar door de inflatie tot dat jaar; totalen worden daarna uit die reële jaarbedragen opgeteld.
@@ -4789,6 +4912,8 @@ function simuleer(p, rendementen) {
     ingelegd: som(r => r.inleg),
     inkomsten: som(r => r.inkomsten),
     schuldRente: som(r => r.schuldRente),
+    aflossing: som(r => r.aflossing),
+    restschuld: jaren.length ? jaren[jaren.length - 1].schuldEind : p.D0,
     geoogst: som(r => r.nieuw.geoogst),
     fondskosten2029: som(r => r.nieuw.fondskosten),
     fondskostenHuidig: som(r => r.huidig.fondskosten),
@@ -4936,6 +5061,7 @@ function tekenTotalen() {
     ]),
     [naam("Uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), euroRond(u.uitgekeerd2029), euroRond(u.uitgekeerdHuidig), euroRond(u.uitgekeerdVab), euroRond(u.uitgekeerdGeen)],
     [uitklap("kosten", "Kosten", "Fondskosten, rente op schulden, brokerkosten en transactiekosten samen"), ...kostenTotaal.map(euroRond)],
+    ...(u.aflossing > 0 ? [[naam("Aflossing", "Aflossing van de schuld (uit de portefeuille of spaargeld)"), ...Array(4).fill(euroRond(u.aflossing))]] : []),
     ...onderdelen("kosten", kosten.map(([kort, lang, ...bedragen]) => [naam(`↳ ${kort}`, lang), ...bedragen.map(euroRond)])),
     { blok: "Belasting" },
     [uitklap("belasting", "Totaal", "Totaal belasting (na heffingskorting)"), mv(nadruk(euroRond(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euroRond(u.belastingHuidig), mv(euroRond(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euroRond(u.belastingGeen)],
@@ -4946,6 +5072,7 @@ function tekenTotalen() {
     [naam("Bruto", "Bruto eindvermogen"), mv(euroRond(u.eind2029), u.eind2029, u.eindHuidig), euroRond(u.eindHuidig), mv(euroRond(u.eindVab), u.eindVab, u.eindHuidig), mv(euroRond(u.eindGeen), u.eindGeen, u.eindHuidig)],
     [naam("Uitgesteld", "Nog te betalen belasting bij alles verkopen"), euroRond(u.latent), "€ 0", "€ 0", "€ 0"],
     [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), mv(euroRond(u.eind2029 - u.latent), u.eind2029 - u.latent, u.eindHuidig), euroRond(u.eindHuidig), mv(euroRond(u.eindVab), u.eindVab, u.eindHuidig), mv(euroRond(u.eindGeen), u.eindGeen, u.eindHuidig)],
+    ...(u.aflossing > 0 ? [[naam("Restschuld", "Schuld die aan het einde nog openstaat; niet van het eindvermogen afgetrokken"), ...Array(4).fill(euroRond(u.restschuld))]] : []),
   ].map(kies));
   element("tot").querySelectorAll(".uitklapknop").forEach(knop => {
     knop.onclick = () => {
@@ -5205,10 +5332,13 @@ function toonBerekening() {
 
 function berekeningTekst() {
   const p = invoer;
-  const { jaar, rendement, eenmalig, inleg, inkomsten, groeiInleg, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
+  const { jaar, rendement, eenmalig, inleg, inkomsten, groeiInleg, groeiAflos, schuld, schuldRente, aflossing, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
   const personen = aantalPersonen(p);
   const vrij = p.vrij * personen;
-  const { onttrekking, pensioenGebruikt, groeiOnttrek } = n; // van het 2029-stelsel
+  const { onttrekking, pensioenGebruikt } = n; // van het 2029-stelsel
+  const groeiUit = n.groeiOnttrek + groeiAflos;
+  const { aflosMaand, aflosExtra, aflosIneens, schuldEind } = uitkomst.jarenNominaal[gekozenRij];
+  const aflosTekst = [["per maand", aflosMaand], ["extra", aflosExtra], ["in één keer", aflosIneens]].filter(([, x]) => x > 0).map(([wat, x]) => `${wat} ${euro(x)}`).join(", ");
   // Nettopensioen van een stelsel: box 3 inkomen verlaagt de heffingskortingen en daarmee het nettopensioen.
   const pensioenRegel = u => u.pensioenNetto > 0
     ? [`Nettopensioen: ${euro(u.pensioenNetto)}${g.pensioenNetto - u.pensioenNetto >= 0.5 ? ` (${euro(g.pensioenNetto - u.pensioenNetto)} lager doordat box 3 inkomen de heffingskortingen verlaagt)` : ""}, gebruikt voor de gewenste onttrekking: ${euro(u.pensioenGebruikt)}`] : [];
@@ -5217,6 +5347,7 @@ function berekeningTekst() {
     `Jaar ${jaar}`,
     ...(p.reeel >= 1 ? ["Deze berekening staat in nominale bedragen (de tabellen en grafieken tonen reële bedragen)."] : []),
     ...(uitkomst.jaren[gekozenRij].voorRegeling ? [`Vóór ${REGELINGSJAAR} geldt voor alle stelsels het huidige stelsel: de belasting hieronder is die van het huidige stelsel.`] : []),
+    ...(schuld > 0 ? [`Schuld: ${euro(schuld)} op 1 januari, rente ${euro(schuldRente)}${aflossing > 0 ? `, afgelost ${euro(aflossing)}${aflosTekst ? ` (${aflosTekst})` : ""}` : ""}, ${euro(schuldEind)} op 31 december`] : []),
     "",
     "2029-stelsel",
     `Waarde 1 januari: ${euro(n.start)}`,
@@ -5224,18 +5355,18 @@ function berekeningTekst() {
     `Dividend (zit in het totaalrendement): ${euro(n.start)} × ${p.dy}% = ${euro(n.dividend)}`,
     `  • naar onttrekking en belasting: ${euro(n.dividendVoorUitgaven)}`,
     `  • herbelegd: ${euro(n.dividendHerbelegd)}`,
-    `  • extra onttrokken: ${pensioenGebruikt > 0 ? "gewenste onttrekking " + euro(onttrekking + pensioenGebruikt + n.pctUitgevoerd) + " − nettopensioen " + euro(pensioenGebruikt) + " = onttrekking " : "gewenste onttrekking "}${euro(onttrekking + n.pctUitgevoerd)} − inleg en inkomsten ${euro(inleg + inkomsten)} − dividend ${euro(n.dividend)} = ${euro(extraOnttrokken)}`,
-    `  • totaal verkocht (extra onttrekking${p.uit ? " en belasting" : ""}): ${euro(n.extraVerkoop)}`,
+    `  • extra onttrokken: ${pensioenGebruikt > 0 ? "gewenste onttrekking " + euro(onttrekking + pensioenGebruikt + n.pctUitgevoerd) + " − nettopensioen " + euro(pensioenGebruikt) + " = onttrekking " : "gewenste onttrekking "}${euro(onttrekking + n.pctUitgevoerd)} − inleg en inkomsten ${euro(inleg + inkomsten)}${schuld > 0 ? " + rente schulden " + euro(schuldRente) : ""} − dividend ${euro(n.dividend)} = ${euro(extraOnttrokken)}`,
+    `  • totaal verkocht (extra onttrekking${aflossing > 0 ? ", aflossing" : ""}${p.uit ? " en belasting" : ""}): ${euro(n.extraVerkoop)}`,
     ...(n.uitgekeerd > 0 ? [`Dividend dat niet nodig was en is uitgekeerd (buiten de portefeuille): ${euro(n.uitgekeerd)}`] : []),
     ...(n.pctGewenst > 0 ? [`Onttrekking als percentage: totaal vermogen vóór de onttrekking ${euro(n.vermogenVoor)} × percentage = ${euro(n.pctGewenst)} gewenst; uitgevoerd ${euro(n.pctUitgevoerd)} (belasting komt daar bovenop${n.pctUitgevoerd < n.pctGewenst - 1 ? "; er was niet genoeg, dus minder onttrokken" : ""})`] : []),
     ...(n.opnieuwBelegd > 0 ? [`Direct herbelegd: ${euro(n.opnieuwBelegd)} van het onttrokken bedrag wordt verkocht en direct teruggekocht; de winst daarover is belast en de aankoopprijs stijgt (nu ${euro(n.aankoopNa)})`] : []),
     ...(p.S0 > 0 ? [`Spaargeld: ${euro(n.spaarStart)} × ${p.rs}% = rente ${euro(n.rente)} (belast, zoals dividend). Uit spaargeld gebruikt: ${euro(n.spaarGebruikt)}; spaargeld aan het eind: ${euro(n.spaarEind)}`] : []),
-    `Verkoop: onttrekking ${euro(onttrekking + n.pctUitgevoerd)}${eenmalig || n.pctUitgevoerd ? " (waarvan eenmalig of als percentage " + euro(eenmalig + n.pctUitgevoerd) + ")" : ""}${n.opnieuwBelegd ? " − direct herbelegd " + euro(n.opnieuwBelegd) : ""} − inleg ${euro(inleg)} − inkomsten ${euro(inkomsten)}${groeiOnttrek - groeiInleg ? (groeiOnttrek > groeiInleg ? " + " : " − ") + "rendement over maandbedragen " + euro(Math.abs(groeiOnttrek - groeiInleg)) : ""}${p.uit ? " + belasting " + euro(n.belasting) : ""} + brokerkosten ${euro(n.kosten)} − dividend ${euro(n.dividend)}${p.S0 > 0 ? " − spaargeld " + euro(n.spaarGebruikt) : ""} → ${euro(n.verkoop)}${n.verkoop < 0 ? " (negatief = aankoop)" : ""}`,
+    `Verkoop: onttrekking ${euro(onttrekking + n.pctUitgevoerd)}${eenmalig || n.pctUitgevoerd ? " (waarvan eenmalig of als percentage " + euro(eenmalig + n.pctUitgevoerd) + ")" : ""}${n.opnieuwBelegd ? " − direct herbelegd " + euro(n.opnieuwBelegd) : ""} − inleg ${euro(inleg)} − inkomsten ${euro(inkomsten)}${groeiUit - groeiInleg ? (groeiUit > groeiInleg ? " + " : " − ") + "rendement over maandbedragen " + euro(Math.abs(groeiUit - groeiInleg)) : ""}${p.uit ? " + belasting " + euro(n.belasting) : ""}${schuld > 0 ? " + rente schulden " + euro(schuldRente) : ""}${aflossing > 0 ? " + aflossing " + euro(aflossing) : ""} + brokerkosten ${euro(n.kosten)} − dividend ${euro(n.dividend)}${p.S0 > 0 ? " − spaargeld " + euro(n.spaarGebruikt) : ""} → ${euro(n.verkoop)}${n.verkoop < 0 ? " (negatief = aankoop)" : ""}`,
     `Aankoopprijs vooraf: ${euro(n.aankoopVooraf)}, daarna: ${euro(n.aankoopNa)}`,
     `Winst: ${n.verkoop > 0 ? `${euro(n.verkoop)} × (1 − ${euro(n.aankoopVooraf)} / ${euro(n.voorVerkoop)}) = ` : ""}${euro(n.winst)}`,
     `Brokerkosten: ${euro(n.start)} × ${p.kosten}% = ${euro(n.kosten)}, uit de portefeuille betaald${p.aftrek >= 1 ? " en afgetrokken van het resultaat" : " (niet aftrekbaar)"}`,
     ...(p.tk > 0 ? [`Transactiekosten: ${p.tk}% × (verkocht en gekocht, direct teruggekocht telt dubbel) = ${euro(n.transactie)}, uit de portefeuille betaald${p.aftrek >= 1 ? " en afgetrokken van het resultaat" : " (niet aftrekbaar)"}`] : []),
-    `Resultaat: dividend + rente + winst${p.D0 > 0 ? " − rente schulden" : ""}${p.aftrek >= 1 ? " − brokerkosten" : ""}${p.aftrek >= 1 && p.tk > 0 ? " − transactiekosten" : ""} = ${euro(n.resultaat)}`,
+    `Resultaat: dividend + rente + winst${schuld > 0 ? " − rente schulden" : ""}${p.aftrek >= 1 ? " − brokerkosten" : ""}${p.aftrek >= 1 && p.tk > 0 ? " − transactiekosten" : ""} = ${euro(n.resultaat)}`,
     ...(p.harvest >= 1 ? [`Tax gain harvesting: ruimte tot het vrije resultaat ${euro(vrij)}, geoogst en herbelegd: ${euro(n.geoogst)} (aankoopprijs na oogst ${euro(n.aankoopNa)})`] : []),
     `Verrekenbaar verlies: ${euro(n.verliesVooraf)} vooraf, ${euro(n.verliesNa)} daarna`,
     `Belastbaar: max(0, ${euro(n.resultaat)} − ${euro(n.verliesVooraf)} − ${euro(vrij)}) = ${euro(Math.max(0, n.resultaat - n.verliesVooraf - vrij))}`,
@@ -5246,21 +5377,21 @@ function berekeningTekst() {
     "",
     "Huidig stelsel",
     `Waarde 1 januari: ${euro(h.start)}`,
-    ...(p.D0 > 0 ? [
-      `Schulden: ${euro(p.D0)} − drempel ${euro(p.sdr * personen)} = aftrekbaar ${euro(h.schuldBoven)}`,
+    ...(schuld > 0 ? [
+      `Schulden: ${euro(schuld)} − drempel ${euro(p.sdr * personen)} = aftrekbaar ${euro(h.schuldBoven)}`,
       `Rendementsgrondslag: bezittingen ${euro(h.totaal)} − aftrekbare schulden ${euro(h.schuldBoven)} = ${euro(h.rendementsgrondslag)}`,
     ] : []),
     `Grondslag sparen en beleggen: ${euro(h.rendementsgrondslag)} − heffingsvrij vermogen ${euro(p.hvv * personen)} = ${euro(h.grondslag)}`,
-    `Forfaitair rendement: beleggingen ${euro(h.start)} × ${p.f}%${p.S0 > 0 ? ` + spaargeld ${euro(h.spaar)} × ${p.fs}%` : ""}${p.D0 > 0 ? ` − aftrekbare schulden ${euro(h.schuldBoven)} × ${p.fd}%` : ""} = ${euro(h.forfaitRendement)}`,
+    `Forfaitair rendement: beleggingen ${euro(h.start)} × ${p.f}%${p.S0 > 0 ? ` + spaargeld ${euro(h.spaar)} × ${p.fs}%` : ""}${schuld > 0 ? ` − aftrekbare schulden ${euro(h.schuldBoven)} × ${p.fd}%` : ""} = ${euro(h.forfaitRendement)}`,
     `Forfaitair box 3-inkomen: ${euro(Math.max(0, h.forfaitRendement))} × grondslag ${euro(h.grondslag)} / rendementsgrondslag ${euro(h.rendementsgrondslag)} = ${euro(h.forfait)}`,
-    `Werkelijk (tegenbewijs): beleggingen ${euro(h.start)} × totaalrendement ${procent(rendement)}${p.S0 > 0 ? ` + rente spaargeld ${euro(h.rente)}` : ""}${p.D0 > 0 ? ` − rente schulden ${euro(h.schuldRente)}` : ""} = ${euro(h.werkelijk)}`,
+    `Werkelijk (tegenbewijs): beleggingen ${euro(h.start)} × totaalrendement ${procent(rendement)}${p.S0 > 0 ? ` + rente spaargeld ${euro(h.rente)}` : ""}${schuld > 0 ? ` − rente schulden ${euro(h.schuldRente)}` : ""} = ${euro(h.werkelijk)}`,
     `Belasting box 3: ${p.th}% × max(0, laagste van beide) = ${euro(h.belastingVoorKorting)}`,
     ...kortingRegels(p, h.korting, h.belastingVoorKorting, h.belasting),
     ...pensioenRegel(h),
     `Eindwaarde: na totaalrendement, min onttrekking, plus inleg en inkomsten${p.uit ? ", min belasting" : ""}, min brokerkosten ${euro(h.kosten)}${p.tk > 0 ? " en transactiekosten " + euro(h.transactie) : ""} (niet aftrekbaar) = ${euro(h.eind)}`,
     "",
     "VAB (vermogensaanwasbelasting)",
-    `Toename vermogen: beleggingen ${euro(v.start)} × rendement ${procent(rendement - p.fonds / 100)} + rente ${euro(v.rente)}${p.D0 > 0 ? ` − rente schulden ${euro(p.D0 * p.rd / 100)}` : ""} − brokerkosten ${euro(v.kosten)} = ${euro(v.toename)} (exclusief inleg en onttrekkingen)`,
+    `Toename vermogen: beleggingen ${euro(v.start)} × rendement ${procent(rendement - p.fonds / 100)} + rente ${euro(v.rente)}${schuld > 0 ? ` − rente schulden ${euro(schuldRente)}` : ""} − brokerkosten ${euro(v.kosten)} = ${euro(v.toename)} (exclusief inleg en onttrekkingen)`,
     `Verlies uit eerdere jaren: ${euro(v.verliesVooraf)}; toename na verlies: max(0, ${euro(v.toename)} − ${euro(v.verliesVooraf)}); vrijstelling ${euro(v.vrijstelling)}; belastbaar: ${euro(v.belastbaar)}; verlies daarna: ${euro(v.verliesNa)}`,
     `Belasting: ${p.vab}% × ${euro(v.belastbaar)} = ${euro(v.belastingVoorKorting)}`,
     ...kortingRegels(p, v.korting, v.belastingVoorKorting, v.belasting),
@@ -5291,7 +5422,7 @@ function uitCache(sleutel, bereken) {
 
 // Sleutel voor de cache. p.aowNu wordt tijdens het rekenen op de invoer gezet; die hoort niet in de sleutel,
 // anders vindt Vergelijken (verse invoer) de uitkomsten van het scenario-tabblad (al gerekende invoer) niet terug.
-const invoerSleutel = o => JSON.stringify(o, (k, v) => (k === "aowNu" ? undefined : v));
+const invoerSleutel = o => JSON.stringify(o, (k, v) => (["aowNu", "schuldNu", "renteNu"].includes(k) ? undefined : v));
 
 const uitkomstVan = p => uitCache(`u|${maandSig()}|${zaad}|${invoerSleutel(p)}`, () => simuleer(p, maakRendementen(p, p.reeks)));
 
@@ -5551,7 +5682,7 @@ function wisVergelijkMax() {
 // Scenario-tabbladen: opslaan, kiezen, hernoemen, verplaatsen en de hoofdtabs.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
-const leesVelden = () => ({ ...Object.fromEntries(SIMVELDEN.map(([id]) => [id, leesVeld(id)])), eenmalige: kopie(eenmaligen), inleggen: kopie(inleggen) });
+const leesVelden = () => ({ ...Object.fromEntries(SIMVELDEN.map(([id]) => [id, leesVeld(id)])), eenmalige: kopie(eenmaligen), inleggen: kopie(inleggen), aflossingen: kopie(aflossingen) });
 
 const kopie = x => JSON.parse(JSON.stringify(x));
 
@@ -5568,6 +5699,14 @@ function tekenInleggen() {
     <button type="button" class="wegkruis" data-weg="${i}" title="Verwijderen" aria-label="Verwijderen">×</button></div>`).join("");
 }
 
+function tekenAflossingen() {
+  element("aflossingen").innerHTML = aflossingen.map((e, i) => `<div class="eenrij">
+    <label>Jaar<input type="number" step="1" data-i="${i}" data-k="jaar" value="${veilig(e.jaar)}"></label>
+    <label><span class="lt">Bedrag (€)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.aflossing}" aria-label="Uitleg bij bedrag">?</button></span><input type="text" data-i="${i}" data-k="bedrag" value="${veilig(e.bedrag)}" placeholder="10000"></label>
+    <label><span class="lt">Uit spaargeld (%)<button type="button" class="vraag" data-tip="${EENMALIG_TIPS.aflosSpaar}" aria-label="Uitleg bij uit spaargeld">?</button></span><input type="number" min="0" max="100" step="any" data-i="${i}" data-k="spaar" value="${veilig(e.spaar ?? 0)}"></label>
+    <button type="button" class="wegkruis" data-weg="${i}" title="Verwijderen" aria-label="Verwijderen">×</button></div>`).join("");
+}
+
 function tekenEenmalige() {
   const kaartje = (e, i) => `<div class="eenrij">
     <label>Jaar<input type="number" step="1" data-i="${i}" data-k="jaar" value="${veilig(e.jaar)}"></label>
@@ -5580,8 +5719,10 @@ function tekenEenmalige() {
 function vulVelden(tab) {
   eenmaligen = kopie(eenmaligenVanTab(tab));
   inleggen = kopie(inleggenVanTab(tab));
+  aflossingen = kopie(aflossingenVanTab(tab));
   tekenEenmalige();
   tekenInleggen();
+  tekenAflossingen();
   // Oudere tabbladen hadden "Inkomsten per jaar" (K0); dat wordt omgerekend naar een maandbedrag.
   if (tab.waarden.Km === undefined && tab.waarden.K0 !== undefined) tab.waarden.Km = Math.round((+tab.waarden.K0 || 0) / 12);
   SIMVELDEN.forEach(([id, , standaard]) => zetVeld(id, tab.waarden[id] ?? standaard));
@@ -5754,7 +5895,7 @@ function toonVergelijking() {
     ...(eenvoudig ? SIMPELE_GROEPEN : VERGELIJKGROEPEN).flatMap(([titel, alleIds]) => {
       const ids = alleIds.filter(id => !id.startsWith("#") && vastRendementRelevant(id));
       // Uitgebreid: bij inleg en onttrekkingen staan dezelfde kopjes en korte namen als in het invoerformulier.
-      const metKopjes = !eenvoudig && ids.some(id => id in KORTE_NAMEN);
+      const metKopjes = !eenvoudig && alleIds.some(id => id.startsWith("#")) && ids.some(id => id in KORTE_NAMEN);
       const inhoud = metKopjes ? alleIds.filter((id, i) => {
         if (!id.startsWith("#")) return ids.includes(id);
         const einde = alleIds.findIndex((v, k) => k > i && v.startsWith("#"));
@@ -5765,6 +5906,10 @@ function toonVergelijking() {
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>
             veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")));
+        }
+        if (id === "@aflossing") {
+          return invoerRij("Extra aflossingen", zichtbaar.map(({ tab }) =>
+            veilig(aflossingenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.spaar > 0 ? " (" + e.spaar + "% spaargeld)" : ""}`).join("; ") || "geen")));
         }
         if (id === "@eenmalig") {
           return invoerRij("Eenmalige onttrekking", zichtbaar.map(({ tab }) =>
@@ -5848,6 +5993,7 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
       ["Totaal belasting", x => ({ "2029": x.u.belasting2029, huidig: x.u.belastingHuidig, vab: x.u.belastingVab, geen: x.u.belastingGeen }), null, true],
       ["Bruto eindvermogen", x => ({ "2029": x.u.eind2029, huidig: x.u.eindHuidig, vab: x.u.eindVab, geen: x.u.eindGeen }), null, false],
       ["Netto eindvermogen (na uitgestelde belasting)", x => ({ "2029": x.u.eind2029 - x.u.latent, huidig: x.u.eindHuidig, vab: x.u.eindVab, geen: x.u.eindGeen }), null, false],
+      ...(resultaten.some(x => x.u.aflossing > 0) ? ["RESTSCHULD"] : []),
       "MEDIAAN",
       ["Mediaan belasting", x => ({ "2029": x.spreiding[0], huidig: x.spreiding[1], vab: x.spreiding[5], geen: x.spreiding[12] }), "m", true],
       ["Mediaan bruto eindvermogen", x => ({ "2029": x.spreiding[2], huidig: x.spreiding[4], vab: x.spreiding[6], geen: x.spreiding[13] }), "m", false],
@@ -5858,6 +6004,7 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
         element("vgspreidingkop").textContent = `Spreiding over ${aantallen.join(" / ")} simulaties`;
         return [blok(`Mediaan over alle simulaties (${aantallen.join(" / ")} simulaties)`, true)];
       }
+      if (def === "RESTSCHULD") return [duoRij("Restschuld (niet van het eindvermogen afgetrokken)", resultaten.map(x => systemen.map(() => euroRond(x.u.restschuld))))];
       const [label, waarden, soort, laagIsGoed] = def;
       return [duoRij(label, resultaten.map(x => {
         if (soort === "m" && x.vast) return systemen.map(() => "–"); // vast rendement: geen spreiding
@@ -7190,7 +7337,7 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
     else (subs.length ? subs : subs.push({ titel: "", ids: [] }) && subs)[subs.length - 1].ids.push(id);
   });
   return `<fieldset class="groep${NAAST_GROEPEN.includes(titel) ? " naast" : ""}"><legend>${titel}</legend><div class="subgroepen"${KOLOMBREEDTES[titel] ? ` style="--kolommen:${KOLOMBREEDTES[titel]}"` : ""}>${subs.map(sub => `<div class="sub" data-sub="${sub.titel}">${sub.titel ? `<h4>${sub.titel}</h4>` : ""}
-<div class="velden stapel">${maakVelden(sub.ids.filter(id => id !== "@eenmalig" && id !== "@inleg").map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.includes("@eenmalig") ? EENMALIG_UITLEG : ""}${sub.ids.includes("@inleg") ? INLEG_UITLEG : ""}</div>`).join("")}</div></fieldset>`;
+<div class="velden stapel">${maakVelden(sub.ids.filter(id => !id.startsWith("@")).map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.includes("@eenmalig") ? EENMALIG_UITLEG : ""}${sub.ids.includes("@inleg") ? INLEG_UITLEG : ""}${sub.ids.includes("@aflossing") ? AFLOSSING_UITLEG : ""}</div>`).join("")}</div></fieldset>`;
 }).join("");
 
 // Uitgebreide weergave: de groepen staan als tabbladen in één blok. De titels in de rand zijn de knoppen; de gekozen groep wordt bewaard.
@@ -7458,6 +7605,26 @@ element("inleggen").onclick = gebeurtenis => {
 element("inlegToevoegen").onclick = () => {
   inleggen.push({ jaar: STARTJAAR, bedrag: "" });
   tekenInleggen();
+  wijzig();
+};
+
+element("aflossingen").onchange = gebeurtenis => {
+  const { i, k } = gebeurtenis.target.dataset;
+  if (i === undefined) return;
+  aflossingen[+i][k] = k === "jaar" ? +gebeurtenis.target.value : gebeurtenis.target.value;
+};
+
+element("aflossingen").onclick = gebeurtenis => {
+  const weg = gebeurtenis.target.dataset.weg;
+  if (weg === undefined) return;
+  aflossingen.splice(+weg, 1);
+  tekenAflossingen();
+  wijzig();
+};
+
+element("aflossingToevoegen").onclick = () => {
+  aflossingen.push({ jaar: STARTJAAR, bedrag: "", spaar: 0 });
+  tekenAflossingen();
   wijzig();
 };
 

@@ -32,6 +32,8 @@ function leesEenmalig(tekst) {
 
 const inleggenVanTab = tab => (Array.isArray(tab.waarden.inleggen) ? tab.waarden.inleggen : []);
 
+const aflossingenVanTab = tab => (Array.isArray(tab.waarden.aflossingen) ? tab.waarden.aflossingen : []);
+
 // Tabbladen uit een oudere versie hadden één eenmalige onttrekking in twee losse velden.
 function eenmaligenVanTab(tab) {
   if (Array.isArray(tab.waarden.eenmalige)) return tab.waarden.eenmalige;
@@ -55,6 +57,9 @@ function leesInvoer() {
     .map(e => ({ jaar: Math.round(+e.jaar) || 0, herbeleg: Math.min(100, Math.max(0, +e.herbeleg || 0)) / 100, ...leesEenmalig(e.bedrag) }))
     .filter(e => e.jaar && (e.bedrag > 0 || e.pct > 0));
   p.eenmaligeInleg = inleggen.map(e => ({ jaar: Math.round(+e.jaar) || 0, bedrag: leesEenmalig(e.bedrag).bedrag || 0 })).filter(e => e.jaar && e.bedrag > 0);
+  p.aflossingen = aflossingen
+    .map(e => ({ jaar: Math.round(+e.jaar) || 0, bedrag: leesEenmalig(e.bedrag).bedrag || 0, spaar: Math.min(100, Math.max(0, +e.spaar || 0)) / 100 }))
+    .filter(e => e.jaar && e.bedrag > 0);
   p.bron = element("bron").value; // historisch | data-gemiddeld | vast | normaal | student; geldt voor alle tabbladen
   p.reeks = p.bron === "data-gemiddeld" ? 0 : 1; // 0 = vast gemiddelde uit de data, 1 = een getrokken reeks
   p.vastRend = p.bron === "vast" ? +element("vastRend").value || 0 : 0;

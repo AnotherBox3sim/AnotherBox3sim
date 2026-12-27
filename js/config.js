@@ -7,8 +7,15 @@ const VELDEN = [
   ["V0", "Startvermogen aandelen (€)", 0],
   ["S0", "Spaargeld bij de start (€, naast het beleggingsvermogen)", 0],
   ["rs", "Rente op spaargeld (% per jaar, jaarlijks belast)", 2],
-  ["D0", "Schulden bij de start (€, blijven gelijk)", 0],
+  ["D0", "Schulden bij de start (€)", 0],
   ["rd", "Rente op schulden (% per jaar)", 5],
+  ["afMaand", "Schuld aflossen per maand (€)", 0],
+  ["afStart", "Aflossen per maand start in (jaartal)", STARTJAAR],
+  ["afEind", "Aflossen per maand tot en met (jaartal)", 0, "jaar"],
+  ["afKlaar", "Schuld volledig afgelost eind (jaartal)", 0, "jaar"],
+  ["afVan", "Aflossen tot gekozen jaar begint in (jaartal)", 0, "jaar"],
+  ["afJaar", "Schuld in één keer aflossen in (jaartal)", 0, "jaar"],
+  ["afSpaar", "In één keer aflossen: deel uit spaargeld (%)", 0],
   ["W0", "Bedrag per jaar (€ of % van het vermogen, ex box 1, inc. pensioen, inclusief dividend)", "", "tekst"],
   ["I0", "Inleg per jaar (€, prijspeil startjaar)", 0],
   ["is", "Inleg start in (jaartal)", 2030],
@@ -96,8 +103,10 @@ const SIMVELDEN = VELDEN.filter(([id]) => !TARIEVEN.includes(id));
 
 // Indeling van de invoervelden in groepen. Velden die hier niet in staan komen onder Instellingen.
 const GROEPEN = [
-  ["Vermogen en inleg", ["#Vermogen", "V0", "S0", "D0", "#Dividend en rente", "dy", "rs", "rd", "#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
+  ["Vermogen en inkomen", ["#Vermogen", "V0", "S0", "D0", "#Dividend en rente", "dy", "rs", "rd"]],
+  ["Inleg", ["#Inleg per maand (onbelast)", "Km", "ks", "ke", "iinf", "#Inleg per jaar (onbelast)", "I0", "is", "ie"]],
   ["Box 1 inkomen", ["#Inkomen", "b1", "b1stop", "#Pensioen", "pens", "pstart", "pensA", "#Indexering en heffingskorting", "b1inf", "b1index", "ahkaan"]],
+  ["Schuld aflossen", ["#Per maand", "afMaand", "afStart", "afEind", "#Afgelost in een gekozen jaar", "afKlaar", "afVan", "#In één keer", "afJaar", "afSpaar", "#Extra aflossingen", "@aflossing"]],
   ["Eenmalige inleg", ["@inleg", "eiinf"]],
   ["Onttrekking", ["#Onttrekking per maand", "Wm", "wms", "wme", "#Onttrekking per jaar", "W0", "ws", "we", "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin"]],
   ["Eenmalige onttrekking", ["@eenmalig", "eoinf"]],
@@ -132,7 +141,12 @@ const TARIEFGROEPEN = [
 const VELDUITLEG = {
   S0: { label: "Spaargeld bij de start (€)" },
   rs: { label: "Rente op spaargeld (% per jaar)", tip: "De rente op spaargeld wordt elk jaar belast." },
-  D0: { label: "Schulden bij de start (€)", tip: "De schuld blijft gelijk: er wordt niet afgelost. De rente betaal je elk jaar uit de portefeuille. Het eindvermogen is zonder aftrek van de schuld." },
+  D0: { label: "Schulden bij de start (€)", tip: "De schuld blijft gelijk, tenzij je aflossingen invult op het tabblad Schuld aflossen (weergave Uitgebreid). De rente betaal je elk jaar uit de portefeuille. Het eindvermogen is zonder aftrek van de schuld." },
+  afMaand: { tip: "Een vast bedrag dat je aan het einde van elke maand aflost, tot de schuld weg is. Het komt uit de portefeuille, bovenop je onttrekking. Het bedrag stijgt niet mee met de inflatie." },
+  afKlaar: { tip: "De tool lost elke maand een gelijk deel af, zodat de schuld eind dit jaar weg is. Het geld komt uit de portefeuille. Los je tussendoor extra af, dan wordt het maandbedrag vanaf het volgende jaar lager. Vul je ook een vast maandbedrag in, dan geldt het hoogste van de twee." },
+  afVan: { tip: "Het jaar waarin dit aflossen begint. Leeg: vanaf het startjaar van de simulatie." },
+  afJaar: { tip: "Aan het einde van dit jaar los je alles af wat nog openstaat." },
+  afSpaar: { tip: "0 = alles uit de portefeuille, 100 = alles uit spaargeld, ertussenin = een mix. Is er niet genoeg spaargeld (boven het minimale spaargeld), dan komt de rest uit de portefeuille." },
   rd: { label: "Rente op schulden (% per jaar)", tip: "Aftrekbaar van het rendement in het 2029-stelsel en de VAB. In het huidige stelsel tellen schulden boven de drempel mee in de forfaitaire berekening; de rente telt mee bij het tegenbewijs." },
   dy: { label: "Dividend (% van de waarde)", tip: "Het dividend is een onderdeel van het totaalrendement en komt dus niet bovenop het rendement." },
   I0: { label: "Inleg per jaar (€)", tip: "Bedrag in prijzen van het startjaar. Het komt aan het einde van het jaar in je vermogen. De inleg stopt vanaf het jaar waarin de onttrekking begint." },
@@ -181,6 +195,8 @@ const VELDUITLEG = {
 };
 // Korte namen voor velden die onder een eigen kopje staan (Inleg per maand, Onttrekking per jaar enzovoort); het kopje zegt al waar het over gaat.
 const KORTE_NAMEN = {
+  afMaand: "Bedrag (€)", afStart: "Start in (jaartal)", afEind: "Tot en met (jaartal)",
+  afKlaar: "Afgelost eind (jaartal)", afVan: "Start in (jaartal)", afJaar: "Aflossen in (jaartal)", afSpaar: "Uit spaargeld (%)",
   Km: "Bedrag (€)", ks: "Start in (jaartal)", ke: "Tot en met (jaartal)", iinf: "Inflatie meerekenen (maand en jaar)",
   I0: "Bedrag (€)", is: "Start in (jaartal)", ie: "Tot en met (jaartal)",
   Wm: "Bedrag (€, ex box 1, inc. pensioen)", wms: "Start in (jaartal)", wme: "Tot en met (jaartal)",
@@ -194,6 +210,8 @@ Object.entries(KORTE_NAMEN).forEach(([id, label]) => { VELDUITLEG[id] = { ...VEL
 // Bij Onttrekkingen staan de eenmalige onttrekkingen onder elkaar in de derde kolom.
 // Uitleg bij de velden van een eenmalige onttrekking (achter het vraagtekenicoon).
 const EENMALIG_TIPS = {
+  aflossing: "Een extra bedrag dat je aan het einde van het gekozen jaar aflost. Is de schuld lager, dan los je alleen af wat nog openstaat.",
+  aflosSpaar: "0 = alles uit de portefeuille, 100 = alles uit spaargeld. Is er niet genoeg spaargeld (boven het minimale spaargeld), dan komt de rest uit de portefeuille.",
   inleg: "Een bedrag dat je in het gekozen jaar eenmalig inlegt. Het komt bovenop de jaarlijkse inleg en wordt belegd, of verlaagt wat je dat jaar moet verkopen voor je onttrekking.",
   bedrag: "Vul een bedrag in (bijvoorbeeld 50000) of een percentage van het totale vermogen op het moment van onttrekken (bijvoorbeeld 25%). Bij een percentage komt de belasting er bovenop; is er niet genoeg, dan wordt een kleiner percentage onttrokken.",
   herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
@@ -201,7 +219,7 @@ const EENMALIG_TIPS = {
 
 const KOLOMBREEDTES = { "Box 1 inkomen": "1fr 1fr 1fr", "Onttrekking": "1fr 1fr 1fr", "Kosten en belasting": "1fr 1fr 1fr", "Instellingen": "1fr 1fr 1fr" };
 
-const NAAST_GROEPEN = ["Vermogen en inleg", "Box 1 inkomen", "Eenmalige inleg", "Onttrekking", "Eenmalige onttrekking", "Kosten en belasting", "Instellingen"];
+const NAAST_GROEPEN = ["Vermogen en inkomen", "Inleg", "Schuld aflossen", "Box 1 inkomen", "Eenmalige inleg", "Onttrekking", "Eenmalige onttrekking", "Kosten en belasting", "Instellingen"];
 
 const VERLIESDREMPEL = 500;
 
@@ -235,6 +253,8 @@ const JAARKOLOMMEN = [
   { id: "korting", kop: "Heffingskorting verrekend 2029", waarde: r => euro(r.nieuw.kortingToegepast) },
   { id: "belasting2029", kop: "Belasting 2029", waarde: r => nadruk(euro(r.nieuw.belasting)), standaard: true },
   { id: "schuldRente", kop: "Rente schulden", waarde: r => euro(r.schuldRente) },
+  { id: "aflossing", kop: "Aflossing schuld", waarde: r => euro(r.aflossing) },
+  { id: "schuldEind", kop: "Schuld einde jaar", waarde: r => euro(r.schuldEind) },
   { id: "rente", kop: "Rente spaargeld", waarde: r => euro(r.nieuw.rente) },
   { id: "spaarEind", kop: "Spaargeld 2029", waarde: r => euro(r.nieuw.spaarEind) },
   { id: "vermogen2029", kop: "Vermogen 2029 (incl. spaargeld)", waarde: r => euro(r.nieuw.eindTotaal), standaard: true },
@@ -267,14 +287,14 @@ const SIMPELE_GROEPEN = [
   ["Inleg en onttrekking", ["Km", "ks", "Wm", "wms", "iinf"]],
   ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
 ];
-// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de drie langste zijn gesplitst,
+// Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de twee langste zijn gesplitst,
 // zodat elk tabblad onder de grafiek op het scherm past. Per groep: het kopje waar het tweede deel begint en de twee namen.
 const VERGELIJKSPLITSING = {
-  "Vermogen en inleg": ["#Inleg per maand (onbelast)", "Vermogen", "Inleg"],
   "Onttrekking": ["#Dividend en spaargeld", "Onttrekking", "Dividend en spaargeld"],
   "Kosten en belasting": ["#Belasting", "Kosten", "Belasting"],
 };
 const VERGELIJKGROEPEN = GROEPEN.flatMap(([titel, ids]) => {
+  if (titel === "Schuld aflossen") return [[titel, ids.filter(id => !id.startsWith("#"))]]; // zonder kopjes, anders past de tabel niet onder de grafiek
   if (!VERGELIJKSPLITSING[titel]) return [[titel, ids]];
   const [kopje, eerste, tweede] = VERGELIJKSPLITSING[titel], plek = ids.indexOf(kopje);
   return [[eerste, ids.slice(0, plek)], [tweede, ids.slice(plek)]];
@@ -300,6 +320,8 @@ const MAX_CSV_AANTAL = 9, MAX_CSV_GROOTTE = 200 * 1024; // vanzelf laden: minder
 const CSVNAAMOPSLAG = "box3-csvnaam"; // de bestandsnamen die de gebruiker zelf heeft ingevuld, met komma's ertussen
 
 const INLEG_UITLEG = `<button type="button" id="inlegToevoegen">+ Eenmalige inleg toevoegen</button><div id="inleggen"></div>`;
+
+const AFLOSSING_UITLEG = `<button type="button" id="aflossingToevoegen">+ Toevoegen</button><div id="aflossingen"></div>`;
 
 const EENMALIG_UITLEG = `<button type="button" id="eenmaligToevoegen">+ Eenmalige onttrekking toevoegen</button><div id="eenmalige"></div>`;
 

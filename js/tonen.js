@@ -95,6 +95,7 @@ function tekenTotalen() {
     ]),
     [naam("Uitgekeerd", "Dividend uitgekeerd, niet herbelegd"), euroRond(u.uitgekeerd2029), euroRond(u.uitgekeerdHuidig), euroRond(u.uitgekeerdVab), euroRond(u.uitgekeerdGeen)],
     [uitklap("kosten", "Kosten", "Fondskosten, rente op schulden, brokerkosten en transactiekosten samen"), ...kostenTotaal.map(euroRond)],
+    ...(u.aflossing > 0 ? [[naam("Aflossing", "Aflossing van de schuld (uit de portefeuille of spaargeld)"), ...Array(4).fill(euroRond(u.aflossing))]] : []),
     ...onderdelen("kosten", kosten.map(([kort, lang, ...bedragen]) => [naam(`↳ ${kort}`, lang), ...bedragen.map(euroRond)])),
     { blok: "Belasting" },
     [uitklap("belasting", "Totaal", "Totaal belasting (na heffingskorting)"), mv(nadruk(euroRond(u.belasting2029)), u.belasting2029, u.belastingHuidig, true), euroRond(u.belastingHuidig), mv(euroRond(u.belastingVab), u.belastingVab, u.belastingHuidig, true), euroRond(u.belastingGeen)],
@@ -105,6 +106,7 @@ function tekenTotalen() {
     [naam("Bruto", "Bruto eindvermogen"), mv(euroRond(u.eind2029), u.eind2029, u.eindHuidig), euroRond(u.eindHuidig), mv(euroRond(u.eindVab), u.eindVab, u.eindHuidig), mv(euroRond(u.eindGeen), u.eindGeen, u.eindHuidig)],
     [naam("Uitgesteld", "Nog te betalen belasting bij alles verkopen"), euroRond(u.latent), "€ 0", "€ 0", "€ 0"],
     [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), mv(euroRond(u.eind2029 - u.latent), u.eind2029 - u.latent, u.eindHuidig), euroRond(u.eindHuidig), mv(euroRond(u.eindVab), u.eindVab, u.eindHuidig), mv(euroRond(u.eindGeen), u.eindGeen, u.eindHuidig)],
+    ...(u.aflossing > 0 ? [[naam("Restschuld", "Schuld die aan het einde nog openstaat; niet van het eindvermogen afgetrokken"), ...Array(4).fill(euroRond(u.restschuld))]] : []),
   ].map(kies));
   element("tot").querySelectorAll(".uitklapknop").forEach(knop => {
     knop.onclick = () => {
@@ -364,10 +366,13 @@ function toonBerekening() {
 
 function berekeningTekst() {
   const p = invoer;
-  const { jaar, rendement, eenmalig, inleg, inkomsten, groeiInleg, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
+  const { jaar, rendement, eenmalig, inleg, inkomsten, groeiInleg, groeiAflos, schuld, schuldRente, aflossing, extraOnttrokken, nieuw: n, huidig: h, vab: v, geen: g } = uitkomst.jarenNominaal[gekozenRij]; // de berekening blijft nominaal
   const personen = aantalPersonen(p);
   const vrij = p.vrij * personen;
-  const { onttrekking, pensioenGebruikt, groeiOnttrek } = n; // van het 2029-stelsel
+  const { onttrekking, pensioenGebruikt } = n; // van het 2029-stelsel
+  const groeiUit = n.groeiOnttrek + groeiAflos;
+  const { aflosMaand, aflosExtra, aflosIneens, schuldEind } = uitkomst.jarenNominaal[gekozenRij];
+  const aflosTekst = [["per maand", aflosMaand], ["extra", aflosExtra], ["in één keer", aflosIneens]].filter(([, x]) => x > 0).map(([wat, x]) => `${wat} ${euro(x)}`).join(", ");
   // Nettopensioen van een stelsel: box 3 inkomen verlaagt de heffingskortingen en daarmee het nettopensioen.
   const pensioenRegel = u => u.pensioenNetto > 0
     ? [`Nettopensioen: ${euro(u.pensioenNetto)}${g.pensioenNetto - u.pensioenNetto >= 0.5 ? ` (${euro(g.pensioenNetto - u.pensioenNetto)} lager doordat box 3 inkomen de heffingskortingen verlaagt)` : ""}, gebruikt voor de gewenste onttrekking: ${euro(u.pensioenGebruikt)}`] : [];
@@ -376,6 +381,7 @@ function berekeningTekst() {
     `Jaar ${jaar}`,
     ...(p.reeel >= 1 ? ["Deze berekening staat in nominale bedragen (de tabellen en grafieken tonen reële bedragen)."] : []),
     ...(uitkomst.jaren[gekozenRij].voorRegeling ? [`Vóór ${REGELINGSJAAR} geldt voor alle stelsels het huidige stelsel: de belasting hieronder is die van het huidige stelsel.`] : []),
+    ...(schuld > 0 ? [`Schuld: ${euro(schuld)} op 1 januari, rente ${euro(schuldRente)}${aflossing > 0 ? `, afgelost ${euro(aflossing)}${aflosTekst ? ` (${aflosTekst})` : ""}` : ""}, ${euro(schuldEind)} op 31 december`] : []),
     "",
     "2029-stelsel",
     `Waarde 1 januari: ${euro(n.start)}`,
@@ -383,18 +389,18 @@ function berekeningTekst() {
     `Dividend (zit in het totaalrendement): ${euro(n.start)} × ${p.dy}% = ${euro(n.dividend)}`,
     `  • naar onttrekking en belasting: ${euro(n.dividendVoorUitgaven)}`,
     `  • herbelegd: ${euro(n.dividendHerbelegd)}`,
-    `  • extra onttrokken: ${pensioenGebruikt > 0 ? "gewenste onttrekking " + euro(onttrekking + pensioenGebruikt + n.pctUitgevoerd) + " − nettopensioen " + euro(pensioenGebruikt) + " = onttrekking " : "gewenste onttrekking "}${euro(onttrekking + n.pctUitgevoerd)} − inleg en inkomsten ${euro(inleg + inkomsten)} − dividend ${euro(n.dividend)} = ${euro(extraOnttrokken)}`,
-    `  • totaal verkocht (extra onttrekking${p.uit ? " en belasting" : ""}): ${euro(n.extraVerkoop)}`,
+    `  • extra onttrokken: ${pensioenGebruikt > 0 ? "gewenste onttrekking " + euro(onttrekking + pensioenGebruikt + n.pctUitgevoerd) + " − nettopensioen " + euro(pensioenGebruikt) + " = onttrekking " : "gewenste onttrekking "}${euro(onttrekking + n.pctUitgevoerd)} − inleg en inkomsten ${euro(inleg + inkomsten)}${schuld > 0 ? " + rente schulden " + euro(schuldRente) : ""} − dividend ${euro(n.dividend)} = ${euro(extraOnttrokken)}`,
+    `  • totaal verkocht (extra onttrekking${aflossing > 0 ? ", aflossing" : ""}${p.uit ? " en belasting" : ""}): ${euro(n.extraVerkoop)}`,
     ...(n.uitgekeerd > 0 ? [`Dividend dat niet nodig was en is uitgekeerd (buiten de portefeuille): ${euro(n.uitgekeerd)}`] : []),
     ...(n.pctGewenst > 0 ? [`Onttrekking als percentage: totaal vermogen vóór de onttrekking ${euro(n.vermogenVoor)} × percentage = ${euro(n.pctGewenst)} gewenst; uitgevoerd ${euro(n.pctUitgevoerd)} (belasting komt daar bovenop${n.pctUitgevoerd < n.pctGewenst - 1 ? "; er was niet genoeg, dus minder onttrokken" : ""})`] : []),
     ...(n.opnieuwBelegd > 0 ? [`Direct herbelegd: ${euro(n.opnieuwBelegd)} van het onttrokken bedrag wordt verkocht en direct teruggekocht; de winst daarover is belast en de aankoopprijs stijgt (nu ${euro(n.aankoopNa)})`] : []),
     ...(p.S0 > 0 ? [`Spaargeld: ${euro(n.spaarStart)} × ${p.rs}% = rente ${euro(n.rente)} (belast, zoals dividend). Uit spaargeld gebruikt: ${euro(n.spaarGebruikt)}; spaargeld aan het eind: ${euro(n.spaarEind)}`] : []),
-    `Verkoop: onttrekking ${euro(onttrekking + n.pctUitgevoerd)}${eenmalig || n.pctUitgevoerd ? " (waarvan eenmalig of als percentage " + euro(eenmalig + n.pctUitgevoerd) + ")" : ""}${n.opnieuwBelegd ? " − direct herbelegd " + euro(n.opnieuwBelegd) : ""} − inleg ${euro(inleg)} − inkomsten ${euro(inkomsten)}${groeiOnttrek - groeiInleg ? (groeiOnttrek > groeiInleg ? " + " : " − ") + "rendement over maandbedragen " + euro(Math.abs(groeiOnttrek - groeiInleg)) : ""}${p.uit ? " + belasting " + euro(n.belasting) : ""} + brokerkosten ${euro(n.kosten)} − dividend ${euro(n.dividend)}${p.S0 > 0 ? " − spaargeld " + euro(n.spaarGebruikt) : ""} → ${euro(n.verkoop)}${n.verkoop < 0 ? " (negatief = aankoop)" : ""}`,
+    `Verkoop: onttrekking ${euro(onttrekking + n.pctUitgevoerd)}${eenmalig || n.pctUitgevoerd ? " (waarvan eenmalig of als percentage " + euro(eenmalig + n.pctUitgevoerd) + ")" : ""}${n.opnieuwBelegd ? " − direct herbelegd " + euro(n.opnieuwBelegd) : ""} − inleg ${euro(inleg)} − inkomsten ${euro(inkomsten)}${groeiUit - groeiInleg ? (groeiUit > groeiInleg ? " + " : " − ") + "rendement over maandbedragen " + euro(Math.abs(groeiUit - groeiInleg)) : ""}${p.uit ? " + belasting " + euro(n.belasting) : ""}${schuld > 0 ? " + rente schulden " + euro(schuldRente) : ""}${aflossing > 0 ? " + aflossing " + euro(aflossing) : ""} + brokerkosten ${euro(n.kosten)} − dividend ${euro(n.dividend)}${p.S0 > 0 ? " − spaargeld " + euro(n.spaarGebruikt) : ""} → ${euro(n.verkoop)}${n.verkoop < 0 ? " (negatief = aankoop)" : ""}`,
     `Aankoopprijs vooraf: ${euro(n.aankoopVooraf)}, daarna: ${euro(n.aankoopNa)}`,
     `Winst: ${n.verkoop > 0 ? `${euro(n.verkoop)} × (1 − ${euro(n.aankoopVooraf)} / ${euro(n.voorVerkoop)}) = ` : ""}${euro(n.winst)}`,
     `Brokerkosten: ${euro(n.start)} × ${p.kosten}% = ${euro(n.kosten)}, uit de portefeuille betaald${p.aftrek >= 1 ? " en afgetrokken van het resultaat" : " (niet aftrekbaar)"}`,
     ...(p.tk > 0 ? [`Transactiekosten: ${p.tk}% × (verkocht en gekocht, direct teruggekocht telt dubbel) = ${euro(n.transactie)}, uit de portefeuille betaald${p.aftrek >= 1 ? " en afgetrokken van het resultaat" : " (niet aftrekbaar)"}`] : []),
-    `Resultaat: dividend + rente + winst${p.D0 > 0 ? " − rente schulden" : ""}${p.aftrek >= 1 ? " − brokerkosten" : ""}${p.aftrek >= 1 && p.tk > 0 ? " − transactiekosten" : ""} = ${euro(n.resultaat)}`,
+    `Resultaat: dividend + rente + winst${schuld > 0 ? " − rente schulden" : ""}${p.aftrek >= 1 ? " − brokerkosten" : ""}${p.aftrek >= 1 && p.tk > 0 ? " − transactiekosten" : ""} = ${euro(n.resultaat)}`,
     ...(p.harvest >= 1 ? [`Tax gain harvesting: ruimte tot het vrije resultaat ${euro(vrij)}, geoogst en herbelegd: ${euro(n.geoogst)} (aankoopprijs na oogst ${euro(n.aankoopNa)})`] : []),
     `Verrekenbaar verlies: ${euro(n.verliesVooraf)} vooraf, ${euro(n.verliesNa)} daarna`,
     `Belastbaar: max(0, ${euro(n.resultaat)} − ${euro(n.verliesVooraf)} − ${euro(vrij)}) = ${euro(Math.max(0, n.resultaat - n.verliesVooraf - vrij))}`,
@@ -405,21 +411,21 @@ function berekeningTekst() {
     "",
     "Huidig stelsel",
     `Waarde 1 januari: ${euro(h.start)}`,
-    ...(p.D0 > 0 ? [
-      `Schulden: ${euro(p.D0)} − drempel ${euro(p.sdr * personen)} = aftrekbaar ${euro(h.schuldBoven)}`,
+    ...(schuld > 0 ? [
+      `Schulden: ${euro(schuld)} − drempel ${euro(p.sdr * personen)} = aftrekbaar ${euro(h.schuldBoven)}`,
       `Rendementsgrondslag: bezittingen ${euro(h.totaal)} − aftrekbare schulden ${euro(h.schuldBoven)} = ${euro(h.rendementsgrondslag)}`,
     ] : []),
     `Grondslag sparen en beleggen: ${euro(h.rendementsgrondslag)} − heffingsvrij vermogen ${euro(p.hvv * personen)} = ${euro(h.grondslag)}`,
-    `Forfaitair rendement: beleggingen ${euro(h.start)} × ${p.f}%${p.S0 > 0 ? ` + spaargeld ${euro(h.spaar)} × ${p.fs}%` : ""}${p.D0 > 0 ? ` − aftrekbare schulden ${euro(h.schuldBoven)} × ${p.fd}%` : ""} = ${euro(h.forfaitRendement)}`,
+    `Forfaitair rendement: beleggingen ${euro(h.start)} × ${p.f}%${p.S0 > 0 ? ` + spaargeld ${euro(h.spaar)} × ${p.fs}%` : ""}${schuld > 0 ? ` − aftrekbare schulden ${euro(h.schuldBoven)} × ${p.fd}%` : ""} = ${euro(h.forfaitRendement)}`,
     `Forfaitair box 3-inkomen: ${euro(Math.max(0, h.forfaitRendement))} × grondslag ${euro(h.grondslag)} / rendementsgrondslag ${euro(h.rendementsgrondslag)} = ${euro(h.forfait)}`,
-    `Werkelijk (tegenbewijs): beleggingen ${euro(h.start)} × totaalrendement ${procent(rendement)}${p.S0 > 0 ? ` + rente spaargeld ${euro(h.rente)}` : ""}${p.D0 > 0 ? ` − rente schulden ${euro(h.schuldRente)}` : ""} = ${euro(h.werkelijk)}`,
+    `Werkelijk (tegenbewijs): beleggingen ${euro(h.start)} × totaalrendement ${procent(rendement)}${p.S0 > 0 ? ` + rente spaargeld ${euro(h.rente)}` : ""}${schuld > 0 ? ` − rente schulden ${euro(h.schuldRente)}` : ""} = ${euro(h.werkelijk)}`,
     `Belasting box 3: ${p.th}% × max(0, laagste van beide) = ${euro(h.belastingVoorKorting)}`,
     ...kortingRegels(p, h.korting, h.belastingVoorKorting, h.belasting),
     ...pensioenRegel(h),
     `Eindwaarde: na totaalrendement, min onttrekking, plus inleg en inkomsten${p.uit ? ", min belasting" : ""}, min brokerkosten ${euro(h.kosten)}${p.tk > 0 ? " en transactiekosten " + euro(h.transactie) : ""} (niet aftrekbaar) = ${euro(h.eind)}`,
     "",
     "VAB (vermogensaanwasbelasting)",
-    `Toename vermogen: beleggingen ${euro(v.start)} × rendement ${procent(rendement - p.fonds / 100)} + rente ${euro(v.rente)}${p.D0 > 0 ? ` − rente schulden ${euro(p.D0 * p.rd / 100)}` : ""} − brokerkosten ${euro(v.kosten)} = ${euro(v.toename)} (exclusief inleg en onttrekkingen)`,
+    `Toename vermogen: beleggingen ${euro(v.start)} × rendement ${procent(rendement - p.fonds / 100)} + rente ${euro(v.rente)}${schuld > 0 ? ` − rente schulden ${euro(schuldRente)}` : ""} − brokerkosten ${euro(v.kosten)} = ${euro(v.toename)} (exclusief inleg en onttrekkingen)`,
     `Verlies uit eerdere jaren: ${euro(v.verliesVooraf)}; toename na verlies: max(0, ${euro(v.toename)} − ${euro(v.verliesVooraf)}); vrijstelling ${euro(v.vrijstelling)}; belastbaar: ${euro(v.belastbaar)}; verlies daarna: ${euro(v.verliesNa)}`,
     `Belasting: ${p.vab}% × ${euro(v.belastbaar)} = ${euro(v.belastingVoorKorting)}`,
     ...kortingRegels(p, v.korting, v.belastingVoorKorting, v.belasting),
@@ -450,7 +456,7 @@ function uitCache(sleutel, bereken) {
 
 // Sleutel voor de cache. p.aowNu wordt tijdens het rekenen op de invoer gezet; die hoort niet in de sleutel,
 // anders vindt Vergelijken (verse invoer) de uitkomsten van het scenario-tabblad (al gerekende invoer) niet terug.
-const invoerSleutel = o => JSON.stringify(o, (k, v) => (k === "aowNu" ? undefined : v));
+const invoerSleutel = o => JSON.stringify(o, (k, v) => (["aowNu", "schuldNu", "renteNu"].includes(k) ? undefined : v));
 
 const uitkomstVan = p => uitCache(`u|${maandSig()}|${zaad}|${invoerSleutel(p)}`, () => simuleer(p, maakRendementen(p, p.reeks)));
 
