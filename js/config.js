@@ -31,11 +31,9 @@ const VELDEN = [
   ["eiinf", "Eenmalige inleg laten meestijgen met inflatie", 0, "checkbox"],
   ["eoinf", "Eenmalige onttrekking laten meestijgen met inflatie", 0, "checkbox"],
   ["ws", "Onttrekking per jaar start in (jaartal)", 2030],
-  ["we", "Onttrekking per jaar tot en met (jaartal)", 0, "jaar"],
   ["wbegin", "Onttrekking per jaar op 1 januari (uit = op 31 december)", 1, "checkbox"],
   ["Wm", "Onttrekking per maand (€, ex box 1, inc. pensioen, prijspeil startjaar)", 0],
   ["wms", "Onttrekking per maand start in (jaartal)", 2030],
-  ["wme", "Onttrekking per maand tot en met (jaartal)", 0, "jaar"],
   ["ahkaan", "Algemene heffingskorting meerekenen", 0, "checkbox"],
   ["b1", "Bruto box 1 inkomen per jaar (€)", 0],
   ["b1inf", "Box 1 inkomen laten meestijgen met inflatie", 1, "checkbox"],
@@ -138,8 +136,8 @@ const GROEPEN = [
     "#Extra aflossingen", "@aflossing",
   ]],
   ["Onttrekking", [
-    "#Onttrekking per maand", "Wm", "wms", "wme",
-    "#Onttrekking per jaar", "W0", "ws", "we", "wbegin",
+    "#Onttrekking per maand", "wms", "Wm", "@wmStappen",
+    "#Onttrekking per jaar", "ws", "W0", "@wjStappen", "wbegin",
     "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin",
   ]],
   ["Kosten en belasting", [
@@ -208,9 +206,7 @@ const VELDUITLEG = {
   Wm: { label: "Bedrag per maand (€, ex box 1, inc. pensioen)", tip: "Een vast bedrag dat je elke maand onttrekt, in prijzen van het startjaar. Per jaar is het twaalf keer dit bedrag. De tool rekent de maandbedragen als twaalf opnames, aan het einde van elke maand: het vermogen rendeert dus nog over de maanden dat het bedrag nog niet is opgenomen. Het komt bovenop de onttrekking per jaar en wordt elk jaar met de inflatie verhoogd.\n\nHet nettopensioen vanaf de AOW-leeftijd (na box 1 belasting en heffingskortingen) telt mee voor dit gewenste bedrag: de beleggingen leveren alleen het verschil. Ander box 1 inkomen telt niet mee." },
   ie: { label: "Inleg per jaar tot en met (jaartal)", tip: "Het laatste jaar waarin je de inleg per jaar nog doet. Laat leeg om door te gaan tot het einde van de simulatie. De inleg stopt sowieso vanaf het jaar waarin de onttrekking begint." },
   ke: { label: "Inleg per maand tot en met (jaartal)", tip: "Het laatste jaar waarin je de inleg per maand nog doet. Laat leeg om door te gaan tot het einde van de simulatie. De inleg stopt sowieso vanaf het jaar waarin de onttrekking begint." },
-  we: { label: "Onttrekking per jaar tot en met (jaartal)", tip: "Het laatste jaar waarin je nog onttrekt (bedrag of percentage per jaar). Laat leeg om door te gaan tot het einde van de simulatie." },
   wbegin: { label: "Opnemen op 1 januari", tip: "Aan: de onttrekking per jaar gaat er op 1 januari af, zodat je het geld dat hele jaar kunt gebruiken. Het rendeert dat jaar niet meer mee. Een percentage gaat over je vermogen op 1 januari.\n\nUit: de onttrekking gaat er op 31 december af en rendeert dat jaar nog mee.\n\nEenmalige onttrekkingen vallen altijd aan het einde van het jaar." },
-  wme: { label: "Onttrekking per maand tot en met (jaartal)", tip: "Het laatste jaar waarin je nog het bedrag per maand onttrekt. Laat leeg om door te gaan tot het einde van de simulatie." },
   wms: { label: "Onttrekking per maand start in (jaartal)", tip: "Vanaf dit jaar wordt het bedrag per maand onttrokken." },
   W0: { label: "Bedrag per jaar (€ of %, ex box 1, inc. pensioen)", tip: "Een bedrag (bijvoorbeeld 30000) of een percentage van je totale vermogen (bijvoorbeeld 4%). Een bedrag is het totaal per jaar, inclusief dividend, in prijzen van het startjaar en wordt elk jaar met de inflatie verhoogd. Een percentage is een deel van je vermogen (beleggingen plus spaargeld) op het moment van onttrekken (zie Opnemen op 1 januari). De onttrekking telt als uitgaven: alleen de winst op wat je verkoopt, het dividend en de rente zijn belast.\n\nHet nettopensioen vanaf de AOW-leeftijd (na box 1 belasting en heffingskortingen) telt mee voor dit gewenste bedrag: de beleggingen leveren alleen het verschil. Ander box 1 inkomen telt niet mee." },
   herbeleg: { label: "Dividend herbeleggen", tip: "Uit betekent dat het dividend wordt uitgekeerd." },
@@ -243,8 +239,8 @@ const KORTE_NAMEN = {
   afIneensSpaar: "Uit spaargeld (€ of %)", afMaandSpaar: "Uit spaargeld (€ of %)", afKlaarSpaar: "Uit spaargeld (€ of %)",
   Km: "Bedrag (€)", ks: "Start in (jaartal)", ke: "Tot en met (jaartal)", iinf: "Inflatie meerekenen (maand en jaar)",
   I0: "Bedrag (€)", is: "Start in (jaartal)", ie: "Tot en met (jaartal)",
-  Wm: "Bedrag (€, ex box 1, inc. pensioen)", wms: "Start in (jaartal)", wme: "Tot en met (jaartal)",
-  W0: "Bedrag (€ of %, ex box 1, inc. pensioen)", ws: "Start in (jaartal)", we: "Tot en met (jaartal)",
+  Wm: "Bedrag (€, ex box 1, inc. pensioen)", wms: "Start in (jaartal)",
+  W0: "Bedrag (€ of %, ex box 1, inc. pensioen)", ws: "Start in (jaartal)",
 };
 Object.entries(KORTE_NAMEN).forEach(([id, label]) => { VELDUITLEG[id] = { ...VELDUITLEG[id], label }; });
 
@@ -257,9 +253,19 @@ const EENMALIG_TIPS = {
   herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
 };
 
+// Onttrekking per maand en per jaar: een tabel met per kolom een startjaar en een bedrag. De eerste kolom bestaat uit gewone velden (jaar en bedrag),
+// de volgende kolommen staan als lijst { jaar, bedrag } bij het scenario onder de naam van de tabel.
+const STAPTABELLEN = {
+  wmStappen: { jaar: "wms", bedrag: "Wm", naam: "Bedrag (€)", plek: "0" },
+  wjStappen: { jaar: "ws", bedrag: "W0", naam: "Bedrag (€ of %)", plek: "€ of %" },
+};
+const MAX_STAPKOLOMMEN = 6; // zoveel passen er naast elkaar op een scherm van 1440 breed
+const STAPUITLEG = "Exclusief box 1, inclusief pensioen. Een bedrag geldt tot de volgende kolom.";
+const STAPTIP = "\n\nHet bedrag geldt vanaf het startjaar tot het jaar in de volgende kolom. Is het bedrag in de laatste kolom 0, dan stopt de onttrekking in dat jaar. Laat het jaar in de laatste kolom leeg om door te gaan tot het einde van de simulatie. Vul je er een bedrag in, dan komt er een kolom bij.";
+
 // Breedte van de subgroepen per groep (CSS grid-template-columns); andere groepen verdelen de ruimte zelf.
 const DRIE_KOLOMMEN = "1fr 1fr 1fr";
-const KOLOMBREEDTES = { "Box 1 inkomen": DRIE_KOLOMMEN, "Onttrekking": DRIE_KOLOMMEN, "Kosten en belasting": DRIE_KOLOMMEN, "Looptijd en inflatie": DRIE_KOLOMMEN };
+const KOLOMBREEDTES = { "Box 1 inkomen": DRIE_KOLOMMEN, "Onttrekking": "1.3fr 1.3fr 0.8fr", "Kosten en belasting": DRIE_KOLOMMEN, "Looptijd en inflatie": DRIE_KOLOMMEN };
 
 
 const VERLIESDREMPEL = 500;

@@ -7,6 +7,8 @@ let inleggen = [];     // eenmalige inleg van het getoonde tabblad: { jaar, bedr
 
 let eenmaligen = [];   // eenmalige onttrekkingen van het getoonde tabblad: { jaar, bedrag (tekst: "50000" of "25%") }
 
+let onttrekStappen = { wmStappen: [], wjStappen: [] }; // onttrekking per maand en per jaar: de kolommen na de eerste, { jaar, bedrag } (zie STAPTABELLEN)
+
 let zaad = 1;          // één zaad voor alle tabbladen; verandert bij "nieuwe rendementen"
 
 let simulatieZaad = 1; // apart zaad voor de extra simulaties; verandert bij "nieuwe set simulaties"

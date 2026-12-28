@@ -2448,6 +2448,70 @@ body.eenvoudig label[data-uitgebreid] {
   height: 17px;
   font-size: 10.5px;
 }
+/* Onttrekking per maand en per jaar: een tabel met per kolom een startjaar en een bedrag. Vier kolommen vullen precies de breedte;
+   komen er meer bij, dan worden ze smaller (--kolommen: zie werkStappenBij in js/tabbladen.js). */
+#in .sub:has(.staptabel) {
+  min-width: 0; /* past de tabel niet, dan schuift hij binnen zijn vak */
+}
+#in .stapvak {
+  container-type: inline-size;
+  overflow-x: auto;
+}
+#in .staptabel {
+  width: auto;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: visible;
+}
+#in .staptabel :is(tr, th, td) {
+  box-sizing: border-box;
+  height: 33px;
+  padding: 2px 0 2px 5px;
+  border: 0;
+  background: transparent;
+  position: static;
+  vertical-align: middle;
+}
+#in .staptabel th {
+  width: 127px;
+  min-width: 127px;
+  padding: 2px 5px 2px 0;
+  color: var(--tekst);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+#in .staptabel td {
+  --breedte: max(57px, calc((100cqw - 127px) / max(4, var(--kolommen, 2))));
+  width: var(--breedte);
+  min-width: var(--breedte);
+}
+#in .staptabel input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 29px;
+  padding: 3px 4px;
+  color: var(--tekst);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: right;
+}
+@media (max-width: 1399.98px) {
+  #in .stapvak {
+    padding-bottom: 10px; /* ruimte voor de schuifbalk */
+  }
+}
+#in .staptabel input.fout {
+  border-color: #b3261e;
+  background: #fdecea;
+}
+#in .stapuitleg {
+  margin: 2px 0 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
 /* Eenmalige bedragen: smalle kaartjes met een kruisje rechtsboven; de knop en het vinkje staan op één regel erboven. */
 #in .sub:has(.eenrij, #inleggen, #aflossingen, #eenmalige) {
   display: flex;
@@ -3383,7 +3447,9 @@ body #verg > .vouw:first-child {
                 nauwkeurig, in prijzen van het startjaar) waarbij in minstens het
                 gekozen percentage van de simulaties meer dan € 0 overblijft. De
                 andere invoer blijft gelijk. Het is een nettobedrag: de belasting
-                over je beleggingen is er al af.
+                over je beleggingen is er al af. Verandert je onttrekking per
+                jaar in de loop van de tijd, dan rekent de tool hier met één
+                vast bedrag voor alle jaren waarin je onttrekt.
               </p>
               <div class="maxrij">
                 <label>
@@ -3477,7 +3543,7 @@ body #verg > .vouw:first-child {
           hoogste jaarlijkse onttrekking (op € 100 nauwkeurig, in prijzen van
           het startjaar) waarbij het eindvermogen in minstens het gekozen
           percentage van de simulaties boven € 0 blijft. Alleen de onttrekking per jaar
-          wordt gevarieerd. Het is een nettobedrag: wat je per jaar kunt uitgeven, zonder dat je daar nog belasting over betaalt. De belasting over je beleggingen (dividend, rente en winst bij verkoop) wordt apart berekend.
+          wordt gevarieerd; verandert die in de loop van de tijd, dan rekent de tool met één vast bedrag voor alle jaren waarin je onttrekt. Het is een nettobedrag: wat je per jaar kunt uitgeven, zonder dat je daar nog belasting over betaalt. De belasting over je beleggingen (dividend, rente en winst bij verkoop) wordt apart berekend.
         </p>
         <div class="maxrij" data-uitgebreid>
           <label>
@@ -3648,7 +3714,10 @@ body #verg > .vouw:first-child {
             onderdeel van het totaalrendement; de koersverandering is
             totaalrendement min dividend. De onttrekking wordt vanaf het
             startjaar met de inflatie verhoogd (ook vóór het startjaar van de
-            onttrekking). De onttrekking per jaar gaat er standaard op 1
+            onttrekking). De onttrekking per maand en per jaar kan tot vijf keer
+            veranderen: elk bedrag geldt vanaf 1 januari van het startjaar in
+            die kolom tot het startjaar van de volgende kolom. Bij een bedrag
+            van 0 stopt de onttrekking. De onttrekking per jaar gaat er standaard op 1
             januari af en rendeert dat jaar dus niet meer mee; naar keuze op 31
             december. Moet je er voor verkopen, dan telt de winst mee in de
             belasting van dat jaar. In het huidige stelsel telt het bedrag nog
@@ -4063,11 +4132,9 @@ const VELDEN = [
   ["eiinf", "Eenmalige inleg laten meestijgen met inflatie", 0, "checkbox"],
   ["eoinf", "Eenmalige onttrekking laten meestijgen met inflatie", 0, "checkbox"],
   ["ws", "Onttrekking per jaar start in (jaartal)", 2030],
-  ["we", "Onttrekking per jaar tot en met (jaartal)", 0, "jaar"],
   ["wbegin", "Onttrekking per jaar op 1 januari (uit = op 31 december)", 1, "checkbox"],
   ["Wm", "Onttrekking per maand (€, ex box 1, inc. pensioen, prijspeil startjaar)", 0],
   ["wms", "Onttrekking per maand start in (jaartal)", 2030],
-  ["wme", "Onttrekking per maand tot en met (jaartal)", 0, "jaar"],
   ["ahkaan", "Algemene heffingskorting meerekenen", 0, "checkbox"],
   ["b1", "Bruto box 1 inkomen per jaar (€)", 0],
   ["b1inf", "Box 1 inkomen laten meestijgen met inflatie", 1, "checkbox"],
@@ -4170,8 +4237,8 @@ const GROEPEN = [
     "#Extra aflossingen", "@aflossing",
   ]],
   ["Onttrekking", [
-    "#Onttrekking per maand", "Wm", "wms", "wme",
-    "#Onttrekking per jaar", "W0", "ws", "we", "wbegin",
+    "#Onttrekking per maand", "wms", "Wm", "@wmStappen",
+    "#Onttrekking per jaar", "ws", "W0", "@wjStappen", "wbegin",
     "#Dividend en spaargeld", "herbeleg", "spaarEerst", "spaarMin",
   ]],
   ["Kosten en belasting", [
@@ -4240,9 +4307,7 @@ const VELDUITLEG = {
   Wm: { label: "Bedrag per maand (€, ex box 1, inc. pensioen)", tip: "Een vast bedrag dat je elke maand onttrekt, in prijzen van het startjaar. Per jaar is het twaalf keer dit bedrag. De tool rekent de maandbedragen als twaalf opnames, aan het einde van elke maand: het vermogen rendeert dus nog over de maanden dat het bedrag nog niet is opgenomen. Het komt bovenop de onttrekking per jaar en wordt elk jaar met de inflatie verhoogd.\n\nHet nettopensioen vanaf de AOW-leeftijd (na box 1 belasting en heffingskortingen) telt mee voor dit gewenste bedrag: de beleggingen leveren alleen het verschil. Ander box 1 inkomen telt niet mee." },
   ie: { label: "Inleg per jaar tot en met (jaartal)", tip: "Het laatste jaar waarin je de inleg per jaar nog doet. Laat leeg om door te gaan tot het einde van de simulatie. De inleg stopt sowieso vanaf het jaar waarin de onttrekking begint." },
   ke: { label: "Inleg per maand tot en met (jaartal)", tip: "Het laatste jaar waarin je de inleg per maand nog doet. Laat leeg om door te gaan tot het einde van de simulatie. De inleg stopt sowieso vanaf het jaar waarin de onttrekking begint." },
-  we: { label: "Onttrekking per jaar tot en met (jaartal)", tip: "Het laatste jaar waarin je nog onttrekt (bedrag of percentage per jaar). Laat leeg om door te gaan tot het einde van de simulatie." },
   wbegin: { label: "Opnemen op 1 januari", tip: "Aan: de onttrekking per jaar gaat er op 1 januari af, zodat je het geld dat hele jaar kunt gebruiken. Het rendeert dat jaar niet meer mee. Een percentage gaat over je vermogen op 1 januari.\n\nUit: de onttrekking gaat er op 31 december af en rendeert dat jaar nog mee.\n\nEenmalige onttrekkingen vallen altijd aan het einde van het jaar." },
-  wme: { label: "Onttrekking per maand tot en met (jaartal)", tip: "Het laatste jaar waarin je nog het bedrag per maand onttrekt. Laat leeg om door te gaan tot het einde van de simulatie." },
   wms: { label: "Onttrekking per maand start in (jaartal)", tip: "Vanaf dit jaar wordt het bedrag per maand onttrokken." },
   W0: { label: "Bedrag per jaar (€ of %, ex box 1, inc. pensioen)", tip: "Een bedrag (bijvoorbeeld 30000) of een percentage van je totale vermogen (bijvoorbeeld 4%). Een bedrag is het totaal per jaar, inclusief dividend, in prijzen van het startjaar en wordt elk jaar met de inflatie verhoogd. Een percentage is een deel van je vermogen (beleggingen plus spaargeld) op het moment van onttrekken (zie Opnemen op 1 januari). De onttrekking telt als uitgaven: alleen de winst op wat je verkoopt, het dividend en de rente zijn belast.\n\nHet nettopensioen vanaf de AOW-leeftijd (na box 1 belasting en heffingskortingen) telt mee voor dit gewenste bedrag: de beleggingen leveren alleen het verschil. Ander box 1 inkomen telt niet mee." },
   herbeleg: { label: "Dividend herbeleggen", tip: "Uit betekent dat het dividend wordt uitgekeerd." },
@@ -4275,8 +4340,8 @@ const KORTE_NAMEN = {
   afIneensSpaar: "Uit spaargeld (€ of %)", afMaandSpaar: "Uit spaargeld (€ of %)", afKlaarSpaar: "Uit spaargeld (€ of %)",
   Km: "Bedrag (€)", ks: "Start in (jaartal)", ke: "Tot en met (jaartal)", iinf: "Inflatie meerekenen (maand en jaar)",
   I0: "Bedrag (€)", is: "Start in (jaartal)", ie: "Tot en met (jaartal)",
-  Wm: "Bedrag (€, ex box 1, inc. pensioen)", wms: "Start in (jaartal)", wme: "Tot en met (jaartal)",
-  W0: "Bedrag (€ of %, ex box 1, inc. pensioen)", ws: "Start in (jaartal)", we: "Tot en met (jaartal)",
+  Wm: "Bedrag (€, ex box 1, inc. pensioen)", wms: "Start in (jaartal)",
+  W0: "Bedrag (€ of %, ex box 1, inc. pensioen)", ws: "Start in (jaartal)",
 };
 Object.entries(KORTE_NAMEN).forEach(([id, label]) => { VELDUITLEG[id] = { ...VELDUITLEG[id], label }; });
 
@@ -4289,9 +4354,19 @@ const EENMALIG_TIPS = {
   herbeleg: "Het deel van het onttrokken bedrag (na belasting) dat je direct opnieuw belegt. Daarvoor wordt wel verkocht (de winst is belast), maar de aankoopprijs van het teruggekochte deel is de huidige koers.",
 };
 
+// Onttrekking per maand en per jaar: een tabel met per kolom een startjaar en een bedrag. De eerste kolom bestaat uit gewone velden (jaar en bedrag),
+// de volgende kolommen staan als lijst { jaar, bedrag } bij het scenario onder de naam van de tabel.
+const STAPTABELLEN = {
+  wmStappen: { jaar: "wms", bedrag: "Wm", naam: "Bedrag (€)", plek: "0" },
+  wjStappen: { jaar: "ws", bedrag: "W0", naam: "Bedrag (€ of %)", plek: "€ of %" },
+};
+const MAX_STAPKOLOMMEN = 6; // zoveel passen er naast elkaar op een scherm van 1440 breed
+const STAPUITLEG = "Exclusief box 1, inclusief pensioen. Een bedrag geldt tot de volgende kolom.";
+const STAPTIP = "\n\nHet bedrag geldt vanaf het startjaar tot het jaar in de volgende kolom. Is het bedrag in de laatste kolom 0, dan stopt de onttrekking in dat jaar. Laat het jaar in de laatste kolom leeg om door te gaan tot het einde van de simulatie. Vul je er een bedrag in, dan komt er een kolom bij.";
+
 // Breedte van de subgroepen per groep (CSS grid-template-columns); andere groepen verdelen de ruimte zelf.
 const DRIE_KOLOMMEN = "1fr 1fr 1fr";
-const KOLOMBREEDTES = { "Box 1 inkomen": DRIE_KOLOMMEN, "Onttrekking": DRIE_KOLOMMEN, "Kosten en belasting": DRIE_KOLOMMEN, "Looptijd en inflatie": DRIE_KOLOMMEN };
+const KOLOMBREEDTES = { "Box 1 inkomen": DRIE_KOLOMMEN, "Onttrekking": "1.3fr 1.3fr 0.8fr", "Kosten en belasting": DRIE_KOLOMMEN, "Looptijd en inflatie": DRIE_KOLOMMEN };
 
 
 const VERLIESDREMPEL = 500;
@@ -4439,6 +4514,8 @@ let inleggen = [];     // eenmalige inleg van het getoonde tabblad: { jaar, bedr
 
 let eenmaligen = [];   // eenmalige onttrekkingen van het getoonde tabblad: { jaar, bedrag (tekst: "50000" of "25%") }
 
+let onttrekStappen = { wmStappen: [], wjStappen: [] }; // onttrekking per maand en per jaar: de kolommen na de eerste, { jaar, bedrag } (zie STAPTABELLEN)
+
 let zaad = 1;          // één zaad voor alle tabbladen; verandert bij "nieuwe rendementen"
 
 let simulatieZaad = 1; // apart zaad voor de extra simulaties; verandert bij "nieuwe set simulaties"
@@ -4520,6 +4597,22 @@ const leesUitSpaar = tekst => { const x = leesEenmalig(tekst); return x.pct ? { 
 
 const aflossingenVanTab = tab => (Array.isArray(tab.waarden.aflossingen) ? tab.waarden.aflossingen : []);
 
+const stappenVanTab = (tab, naam) => (Array.isArray(tab.waarden[naam]) ? tab.waarden[naam] : []);
+const heeftBedrag = tekst => { const { bedrag, pct } = leesEenmalig(tekst); return bedrag > 0 || pct > 0; };
+// Voor de berekening: { jaar, bedrag, pct (in procenten) }. Een kolom zonder jaar doet niet mee.
+const rekenStappen = lijst => lijst.map(s => ({ jaar: Math.round(+s.jaar) || 0, ...leesEenmalig(s.bedrag) })).filter(s => s.jaar > 0)
+  .map(({ jaar, bedrag = 0, pct = 0 }) => ({ jaar, bedrag, pct: pct * 100 }));
+// Achteraan staat altijd precies één kolom zonder bedrag (het eindjaar), tenzij alle kolommen in gebruik zijn.
+function vulStappenAan(lijst) {
+  while (lijst.length > 1 && !heeftBedrag(lijst.at(-1).bedrag) && !heeftBedrag(lijst.at(-2).bedrag)) lijst.pop();
+  if ((!lijst.length || heeftBedrag(lijst.at(-1).bedrag)) && lijst.length < MAX_STAPKOLOMMEN - 1) lijst.push({ jaar: "", bedrag: "" });
+  return lijst;
+}
+// Bij Vergelijken staan de kolommen als tekst in één cel: "2040: 2000; 2050: 0".
+const stappenAlsTekst = lijst => lijst.filter(s => +s.jaar > 0).map(s => `${s.jaar}: ${heeftBedrag(s.bedrag) ? s.bedrag : 0}`).join("; ");
+const leesStappenTekst = tekst => tekst.split(";").map(deel => deel.match(/^\s*(\d{4})\s*(?::\s*(.*?))?\s*$/)).filter(Boolean)
+  .map(([, jaar, bedrag = ""]) => ({ jaar: +jaar, bedrag: heeftBedrag(bedrag) ? bedrag : "" })).slice(0, MAX_STAPKOLOMMEN - 1);
+
 // Tabbladen uit een oudere versie hadden één eenmalige onttrekking in twee losse velden.
 function eenmaligenVanTab(tab) {
   if (Array.isArray(tab.waarden.eenmalige)) return tab.waarden.eenmalige;
@@ -4534,6 +4627,8 @@ function leesInvoer() {
   const w = leesEenmalig(leesVeld("W0")); // één veld: een bedrag of een percentage van het vermogen
   p.W0 = w.bedrag || 0;
   p.Wp = (w.pct || 0) * 100;
+  p.wmStappen = rekenStappen(onttrekStappen.wmStappen).map(s => ({ ...s, pct: 0 })); // per maand alleen bedragen
+  p.wjStappen = rekenStappen(onttrekStappen.wjStappen);
   p.n = Math.min(60, Math.max(1, Math.round(p.n)));
   p.startjaar = Math.max(2027, Math.round(p.startjaar) || STARTJAAR); // eerder dan 2027 kan niet
   p.sims = Math.min(100000, Math.max(10, Math.round(+element("sims").value || 4000))); // geldt voor alle tabbladen
@@ -5113,18 +5208,22 @@ function inkomenInJaar(p, jaar, startjaar, index) {
   return { g: p.b1index >= 1 ? index : 1, aow, box1, pensioen }; // g: schaal voor schijfgrenzen en heffingskorting
 }
 
+// De kolommen van de onttrekking per maand en per jaar: elk een jaar, een bedrag en een percentage. In een jaar geldt de laatste kolom die al is begonnen.
+const maandKolommen = p => [{ jaar: p.wms, bedrag: p.Wm, pct: 0 }, ...p.wmStappen];
+const jaarKolommen = p => [{ jaar: p.ws, bedrag: p.W0, pct: p.Wp || 0 }, ...p.wjStappen];
+const kolomInJaar = (kolommen, jaar) => kolommen.findLast(k => k.jaar <= jaar) || { bedrag: 0, pct: 0 };
+
 // Gewenste onttrekking in een jaar, vóór aftrek van het nettopensioen. Vaste bedragen stijgen mee met de inflatie (eenmalige naar keuze);
 // percentages niet, die volgen het vermogen.
 function onttrekkingInJaar(p, jaar, index) {
-  const maandelijks = inPeriode(jaar, p.wms, p.wme) ? p.Wm * 12 * index : 0; // maandbedrag, per jaar twaalf keer
-  const jaarlijksActief = inPeriode(jaar, p.ws, p.we);
-  const periodiek = (jaarlijksActief ? p.W0 * index : 0) + maandelijks;
+  const maandelijks = kolomInJaar(maandKolommen(p), jaar).bedrag * 12 * index; // maandbedrag, per jaar twaalf keer
+  const jaarlijks = kolomInJaar(jaarKolommen(p), jaar), jaarbedrag = jaarlijks.bedrag * index, jaarlijksPct = jaarlijks.pct / 100;
+  const periodiek = jaarbedrag + maandelijks;
   const vandaag = p.eenmalige.filter(e => e.jaar === jaar).map(e => ({ ...e, bedrag: (e.bedrag || 0) * (p.eoinf >= 1 ? index : 1) }));
   const eenmalig = telOp(vandaag, e => e.bedrag);
-  const opBegin = p.wbegin >= 1 && jaarlijksActief; // de onttrekking per jaar gaat er dan op 1 januari af (zie beginOnttrekking)
-  const jaarlijksPct = jaarlijksActief ? (p.Wp || 0) / 100 : 0;
+  const opBegin = p.wbegin >= 1; // de onttrekking per jaar gaat er dan op 1 januari af (zie beginOnttrekking)
   const pct = telOp(vandaag, e => e.pct || 0) + (opBegin ? 0 : jaarlijksPct); // percentages aan het einde van het jaar: eenmalige plus het jaarlijkse
-  return { begin: { bedrag: opBegin ? p.W0 * index : 0, pct: opBegin ? jaarlijksPct : 0 }, maandelijks, periodiek, eenmalig, gewenst: periodiek + eenmalig, pct,
+  return { begin: { bedrag: opBegin ? jaarbedrag : 0, pct: opBegin ? jaarlijksPct : 0 }, maandelijks, periodiek, eenmalig, gewenst: periodiek + eenmalig, pct,
     // Deel dat direct wordt herbelegd: vaste bedragen apart, bij percentages als gewogen gemiddelde (het jaarlijkse percentage wordt niet herbelegd).
     herbelegVast: telOp(vandaag, e => e.bedrag * e.herbeleg),
     herbelegDeel: pct > 0 ? telOp(vandaag, e => (e.pct || 0) * e.herbeleg) / pct : 0 };
@@ -5132,7 +5231,7 @@ function onttrekkingInJaar(p, jaar, index) {
 
 // Inleg in een jaar. De periodieke inleg (inleg per jaar, inkomsten per maand) stopt vanaf het jaar waarin de onttrekking begint; eenmalige inleg blijft staan.
 function inlegInJaar(p, jaar, index) {
-  const stop = Math.min(p.W0 > 0 || p.Wp > 0 ? p.ws : Infinity, p.Wm > 0 ? p.wms : Infinity);
+  const stop = Math.min(...[...maandKolommen(p), ...jaarKolommen(p)].map(k => (k.bedrag > 0 || k.pct > 0 ? k.jaar : Infinity)));
   const inflatie = p.iinf >= 1 ? index : 1; // naar keuze meestijgen met inflatie
   const eenmalig = telOp(p.eenmaligeInleg.filter(e => e.jaar === jaar), e => e.bedrag) * (p.eiinf >= 1 ? index : 1);
   return { inleg: (jaar < stop && inPeriode(jaar, p.is, p.ie) ? p.I0 * inflatie : 0) + eenmalig,
@@ -5288,7 +5387,7 @@ function rekenStuk(p, van, tot, nummers = null, klaarVoor = Infinity) {
 // Gebruikt de berekening een nieuwe functie of constante, dan moet die in deze lijst staan (tests/schermtest.mjs controleert dat).
 function kernCode() {
   const functies = { heffing2029, maandFactor, schuldJaar, gemisteOpbrengst, box1Belasting, heffingskorting, betaalOnttrekking, renteOver,
-    vermogenVoorOnttrekking, beginOnttrekking, jaar2029, kasstroom, jaarHuidig, jaarVAB, deflateer, inPeriode, telOp, inkomenInJaar, onttrekkingInJaar, inlegInJaar,
+    vermogenVoorOnttrekking, beginOnttrekking, jaar2029, kasstroom, jaarHuidig, jaarVAB, deflateer, inPeriode, telOp, inkomenInJaar, maandKolommen, jaarKolommen, kolomInJaar, onttrekkingInJaar, inlegInJaar,
     metPensioen, totalenVan, simuleer, aantalPersonen, maakToeval, maandenVoor, heeftData, maakHistorischeRendementen, normaalGetal, gammaGetal,
     studentGetal, maakVerdelingRendementen, maakSimulatieRendementen, rekenStuk };
   const vast = { STARTJAAR, REGELINGSJAAR, VERLIESDREMPEL, MINIMUM_MAANDEN, BEWAARD };
@@ -6081,13 +6180,16 @@ function toonSpreidingOfReken() {
   if (spreidingOntbreekt(invoer)) rekenSimulaties([invoer], "mcbezig", toonSpreiding, toonSpreidingOfReken);
 }
 
+// De invoer met één vast bedrag per jaar in plaats van de ingevulde bedragen en percentages; een kolom met 0 (gestopt of een pauze) blijft 0.
+const metJaarbedrag = (p, bedrag) => ({ ...p, W0: bedrag, Wp: 0, wjStappen: p.wjStappen.map(s => ({ jaar: s.jaar, bedrag: s.bedrag > 0 || s.pct > 0 ? bedrag : 0, pct: 0 })) });
+
 // Welk deel van een onttrekking per jaar (bedrag) is nettopensioen? Per periode (vóór en vanaf de AOW-leeftijd) het gemiddelde
 // per jaar, in prijzen van het startjaar. Het nettopensioen hangt via de heffingskortingen af van het box 3 inkomen en dus van de rendementen;
 // daarom het gemiddelde over een aantal simulaties. Geeft [{ van, tot, pensioen }], of een lege lijst als er geen pensioen is.
 const PENSIOENSIMULATIES = 100;
 function pensioenPerPeriode(p, id, bedrag) {
   if (!(bedrag > 0) || !(p.pensA > 0)) return [];
-  const q = { ...p, W0: bedrag, Wp: 0 }, aantal = p.ahkaan >= 1 ? Math.min(PENSIOENSIMULATIES, p.sims) : 1;
+  const q = metJaarbedrag(p, bedrag), aantal = p.ahkaan >= 1 ? Math.min(PENSIOENSIMULATIES, p.sims) : 1;
   const jaren = Array.from({ length: p.n }, (_, i) => ({ jaar: p.startjaar + i, pensioen: 0 }));
   for (let nummer = 0; nummer < aantal; nummer++) {
     simuleer(q, maakSimulatieRendementen(q, nummer)).jarenNominaal.forEach((rij, i) => {
@@ -6097,9 +6199,9 @@ function pensioenPerPeriode(p, id, bedrag) {
     });
   }
   const perioden = [];
-  jaren.filter(({ jaar }) => inPeriode(jaar, p.ws, p.we)).forEach(({ jaar, pensioen }) => {
+  jaren.filter(({ jaar }) => kolomInJaar(jaarKolommen(q), jaar).bedrag > 0).forEach(({ jaar, pensioen }) => {
     const met = pensioen >= 0.5, laatste = perioden[perioden.length - 1];
-    if (laatste?.met === met) { laatste.tot = jaar; laatste.lijst.push(pensioen); }
+    if (laatste?.met === met && laatste.tot === jaar - 1) { laatste.tot = jaar; laatste.lijst.push(pensioen); }
     else perioden.push({ met, van: jaar, tot: jaar, lijst: [pensioen] });
   });
   if (!perioden.some(({ met }) => met)) return [];
@@ -6118,7 +6220,7 @@ async function zoekMaxOnttrekking(p, doel, st, mag, melding) {
   const { sims } = p;
   // Het minimale spaargeld blijft altijd staan. "Leeg" betekent dus: het eindvermogen is niet meer dan wat bij een
   // onbetaalbaar hoge onttrekking overblijft (zonder minimaal spaargeld is dat 0).
-  const leeg = p.spaarMin > 0 ? simuleer({ ...p, W0: 1e15, Wp: 0 }, maakSimulatieRendementen(p, 0)) : null;
+  const leeg = p.spaarMin > 0 ? simuleer(metJaarbedrag(p, 1e15), maakSimulatieRendementen(p, 0)) : null;
   const metingen = STELSELS.filter(([id]) => st.has(id)).map(([id]) => {
     const post = id === "2029" ? "nieuw" : id; // 2029-stelsel: bruto, vóór uitgestelde belasting
     return { id, plek: BEWAARD.findIndex(([stelsel, wat]) => stelsel === post && wat === "eind"), bodem: leeg ? leeg[post].eind : 0,
@@ -6130,7 +6232,7 @@ async function zoekMaxOnttrekking(p, doel, st, mag, melding) {
     melding(++geprobeerd);
     const open = [];
     for (let i = 0; i < aantal; i++) if (meting.goed[i] < w && meting.mis[i] > w) open.push(i);
-    const q = { ...p, W0: w, Wp: 0 }, stukken = [];
+    const q = metJaarbedrag(p, w), stukken = [];
     for (let van = 0; van < open.length; van += STUKGROOTTE) {
       const nummers = open.slice(van, van + STUKGROOTTE);
       const bewaar = (getallen, begin) => {
@@ -6277,7 +6379,7 @@ function wisVergelijkMax() {
 // Scenario-tabbladen: opslaan, kiezen, hernoemen, verplaatsen en de hoofdtabs.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
-const leesVelden = () => ({ ...Object.fromEntries(SIMVELDEN.map(([id]) => [id, leesVeld(id)])), eenmalige: kopie(eenmaligen), inleggen: kopie(inleggen), aflossingen: kopie(aflossingen) });
+const leesVelden = () => ({ ...Object.fromEntries(SIMVELDEN.map(([id]) => [id, leesVeld(id)])), eenmalige: kopie(eenmaligen), inleggen: kopie(inleggen), aflossingen: kopie(aflossingen), ...kopie(onttrekStappen) });
 
 const kopie = x => JSON.parse(JSON.stringify(x));
 
@@ -6323,14 +6425,50 @@ function zetAflossenOm(w) {
   delete w.afSpaar;
 }
 
-// Scenario's uit een oudere versie onttrokken altijd aan het einde van het jaar; dat blijft zo, zodat hun uitkomsten niet veranderen.
-// Een scenario zonder ingevulde waarden is nieuw en krijgt de standaard (1 januari).
-function zetOnttrekmomentOm(w) {
-  if (w.wbegin === undefined && w.W0 !== undefined) w.wbegin = 0;
+// Een eerdere versie had een eindjaar (tot en met); nu is dat een kolom die een jaar later begint, zonder bedrag.
+function zetEindjarenOm(w) {
+  [["wme", "wmStappen"], ["we", "wjStappen"]].forEach(([oud, naam]) => {
+    if (w[naam] === undefined && +w[oud] > 0) w[naam] = [{ jaar: +w[oud] + 1, bedrag: "" }];
+    delete w[oud];
+  });
+}
+
+// De tabellen met de onttrekking per maand en per jaar. Tijdens het typen verandert alleen het aantal kolommen, zodat je in het veld blijft.
+const stapCel = (naam, i, k, waarde) => `<td data-stap><input data-stappen="${naam}" data-i="${i}" data-k="${k}" type="${naam === "wmStappen" || k === "jaar" ? "number" : "text"}"`
+  + ` step="any" inputmode="decimal" value="${veilig(waarde)}" aria-label="${k === "jaar" ? "Startjaar" : "Bedrag"} in kolom ${i + 2}"></td>`;
+function tekenStappen() {
+  Object.keys(STAPTABELLEN).forEach(naam => {
+    element(naam).querySelectorAll("td[data-stap]").forEach(cel => cel.remove());
+    vulStappenAan(onttrekStappen[naam]);
+    werkStappenBij(naam);
+  });
+}
+function werkStappenBij(naam) {
+  const lijst = onttrekStappen[naam], rijen = [...element(naam).tBodies[0].rows], { jaar, bedrag } = STAPTABELLEN[naam];
+  rijen.forEach((rij, r) => {
+    const k = r ? "bedrag" : "jaar", cellen = rij.querySelectorAll("td[data-stap]");
+    [...cellen].slice(lijst.length).forEach(cel => cel.remove());
+    for (let i = cellen.length; i < lijst.length; i++) rij.insertAdjacentHTML("beforeend", stapCel(naam, i, k, lijst[i][k]));
+  });
+  element(naam).style.setProperty("--kolommen", lijst.length + 1);
+  const eindjaar = (Math.round(+element("startjaar").value) || STARTJAAR) + (Math.round(+element("n").value) || 0); // het eerste jaar na de simulatie
+  let vorige = +element(jaar).value;
+  const [jaren, bedragen] = rijen.map(rij => [...rij.querySelectorAll("td[data-stap] input")]);
+  lijst.forEach((stap, i) => {
+    const metBedrag = heeftBedrag(stap.bedrag), fout = metBedrag && !(+stap.jaar > 0) ? "Vul een jaar in; zonder jaar telt dit bedrag niet mee"
+      : +stap.jaar > 0 && +stap.jaar <= vorige ? "Dit jaar moet later zijn dan het jaar in de vorige kolom" : "";
+    jaren[i].placeholder = metBedrag ? "jaar" : eindjaar;
+    bedragen[i].placeholder = "0";
+    jaren[i].classList.toggle("fout", !!fout);
+    jaren[i].title = fout;
+    if (+stap.jaar > 0) vorige = +stap.jaar;
+  });
 }
 
 function vulVelden(tab) {
   zetAflossenOm(tab.waarden);
+  zetEindjarenOm(tab.waarden);
+  onttrekStappen = Object.fromEntries(Object.keys(STAPTABELLEN).map(naam => [naam, kopie(stappenVanTab(tab, naam))]));
   eenmaligen = kopie(eenmaligenVanTab(tab));
   inleggen = kopie(inleggenVanTab(tab));
   aflossingen = kopie(aflossingenVanTab(tab));
@@ -6340,6 +6478,7 @@ function vulVelden(tab) {
   // Oudere tabbladen hadden "Inkomsten per jaar" (K0); dat wordt omgerekend naar een maandbedrag.
   if (tab.waarden.Km === undefined && tab.waarden.K0 !== undefined) tab.waarden.Km = Math.round((+tab.waarden.K0 || 0) / 12);
   SIMVELDEN.forEach(([id, , standaard]) => zetVeld(id, tab.waarden[id] ?? standaard));
+  tekenStappen(); // na de velden: de jaren hangen af van het startjaar en het aantal jaren
   toonEigenTarief();
 }
 
@@ -6431,6 +6570,7 @@ function kies(i) {
 }
 
 function wijzig() {
+  Object.keys(STAPTABELLEN).forEach(naam => { vulStappenAan(onttrekStappen[naam]); werkStappenBij(naam); });
   Object.assign(tabbladen[actief], { waarden: leesVelden() });
   bewaar();
   herbereken(); // de tabbladen worden hier niet opnieuw opgebouwd: een klik op een tabblad direct na het typen zou anders verloren gaan
@@ -6537,6 +6677,10 @@ function toonVergelijking() {
         if (id === "@eenmalig") {
           return invoerRij("Eenmalige onttrekking", zichtbaar.map(({ tab }) =>
             veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")));
+        }
+        if (id.startsWith("@")) { // de volgende kolommen van de onttrekking per maand of per jaar
+          return invoerRij("Daarna (jaar: bedrag)", zichtbaar.map(({ tab }) => veilig(stappenAlsTekst(stappenVanTab(tab, id.slice(1))) || "geen")), id.slice(1),
+            "Vanaf welk jaar het bedrag verandert, bijvoorbeeld 2040: 2000; 2050: 0. Met 0 stopt de onttrekking.");
         }
         const [, label, standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
         return invoerRij((metKopjes && KORTE_NAMEN[id]) || (eenvoudig && SIMPELE_NAMEN[id]) || VERGELIJKNAMEN[id] || label, zichtbaar.map(({ tab }) => {
@@ -8014,11 +8158,12 @@ function wijzigCel(tabNummer, veldId) {
   const cel = element("vi").querySelector(`td[data-tab="${tabNummer}"][data-veld="${veldId}"]`);
   if (!cel) return;
   const tab = tabbladen[+cel.dataset.tab], id = cel.dataset.veld;
-  const [, , standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
-  const huidig = tab.waarden[id] ?? standaard;
+  const stappen = id in STAPTABELLEN; // een lijst met jaren en bedragen, hier te wijzigen als één tekst
+  const [, , standaard, soort] = stappen ? [, , "", "tekst"] : SIMVELDEN.find(veld => veld[0] === id);
+  const huidig = stappen ? stappenAlsTekst(stappenVanTab(tab, id)) : tab.waarden[id] ?? standaard;
   const opslaan = waarde => {
     if (soort === "tekst" ? typeof waarde !== "string" : !Number.isFinite(waarde)) return;
-    tab.waarden[id] = waarde;
+    tab.waarden[id] = stappen ? leesStappenTekst(waarde) : waarde;
     bewaar();
     toonVergelijking(); // de andere tabbladen komen uit de cache; alleen dit tabblad wordt opnieuw berekend
   };
@@ -8028,6 +8173,7 @@ function wijzigCel(tabNummer, veldId) {
   veld.step = "any";
   veld.value = soort === "jaar" && !+huidig ? "" : huidig;
   if (soort === "jaar") veld.placeholder = "geen";
+  if (stappen) veld.placeholder = "2050: 0";
   veld.setAttribute("aria-label", "Nieuwe waarde");
   cel.textContent = "";
   cel.appendChild(veld);
@@ -8037,7 +8183,7 @@ function wijzigCel(tabNummer, veldId) {
     klaar = true;
     sluitOpenCel = null;
     if (bewaren && soort === "jaar" && veld.value === "") opslaan(0);
-    else if (bewaren && veld.value !== "") opslaan(soort === "tekst" ? veld.value : +veld.value);
+    else if (bewaren && (stappen || veld.value !== "")) opslaan(soort === "tekst" ? veld.value : +veld.value);
     else toonVergelijking();
   };
   sluitOpenCel = stop;
@@ -8045,7 +8191,7 @@ function wijzigCel(tabNummer, veldId) {
     if (e.key === "Enter") stop(true);
     if (e.key === "Escape") stop(false);
     if (e.key === "Tab") { // naar de volgende (of met Shift de vorige) waarde; ja/nee wordt overgeslagen
-      const cellen = [...element("vi").querySelectorAll("td.wijzigbaar")].filter(td => SIMVELDEN.find(v => v[0] === td.dataset.veld)[3] !== "checkbox");
+      const cellen = [...element("vi").querySelectorAll("td.wijzigbaar")].filter(td => SIMVELDEN.find(v => v[0] === td.dataset.veld)?.[3] !== "checkbox");
       const volgende = cellen[cellen.indexOf(cel) + (e.shiftKey ? -1 : 1)];
       if (!volgende) return;
       e.preventDefault();
@@ -8067,8 +8213,17 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
     if (id.startsWith("#")) subs.push({ titel: id.slice(1), ids: [] });
     else (subs.length ? subs : subs.push({ titel: "", ids: [] }) && subs)[subs.length - 1].ids.push(id);
   });
+  const inTabel = id => Object.values(STAPTABELLEN).some(({ jaar, bedrag }) => id === jaar || id === bedrag);
+  const stapTabel = naam => {
+    const { jaar, bedrag, naam: tekst, plek } = STAPTABELLEN[naam], veld = id => SIMVELDEN.find(v => v[0] === id);
+    return `<div class="stapvak"><table class="staptabel" id="${naam}"><tbody>
+<tr><th scope="row">Startjaar</th><td><label><input id="${jaar}" type="number" step="1" value="${veld(jaar)[2]}" aria-label="Startjaar"></label></td></tr>
+<tr><th scope="row"><span class="lt">${tekst}<button type="button" class="vraag" data-tipvan="${bedrag}" data-tip="${veilig(VELDUITLEG[bedrag].tip + STAPTIP)}" aria-label="Uitleg bij ${tekst}">?</button></span></th>
+<td><label><input id="${bedrag}" type="${veld(bedrag)[3] === "tekst" ? "text" : "number"}" step="any" inputmode="decimal" placeholder="${plek}" value="${veld(bedrag)[2]}" aria-label="${tekst}"></label></td></tr>
+</tbody></table></div><p class="uitleg stapuitleg">${STAPUITLEG}</p>`;
+  };
   const subgroep = sub => `<div class="sub" data-sub="${sub.titel}">${sub.titel ? `<h4>${sub.titel}</h4>` : ""}
-<div class="velden stapel">${maakVelden(sub.ids.filter(id => !LIJSTEN[id]).map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.map(id => LIJSTEN[id] || "").join("")}</div>`;
+${sub.ids.filter(id => STAPTABELLEN[id.slice(1)]).map(id => stapTabel(id.slice(1))).join("")}<div class="velden stapel">${maakVelden(sub.ids.filter(id => !id.startsWith("@") && !inTabel(id)).map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.map(id => LIJSTEN[id] || "").join("")}</div>`;
   const kolommen = KOLOMBREEDTES[titel] ? ` style="--kolommen:${KOLOMBREEDTES[titel]}"` : "";
   return `<fieldset class="groep naast"><legend>${titel}</legend><div class="subgroepen"${kolommen}>${subs.map(subgroep).join("")}</div></fieldset>`;
 }).join("");
@@ -8091,7 +8246,7 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
 element("in").insertAdjacentHTML("afterbegin", `<fieldset class="groep naast" id="eenvoudig" hidden><legend>Invoer</legend><div class="subgroepen" style="--kolommen:1fr 1fr 1fr"></div></fieldset>`);
 const subPlaatsen = new Map();
 // Deze invoervelden verschijnen niet in de simpele weergave.
-["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "we", "wme", "wbegin", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
+["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "wbegin", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
 // In de simpele weergave staat de keuze voor het (gemiddelde) rendement onder "Belasting en rendement".
 let inlegTabel = null;
 const SIMPELE_TIPS = {
@@ -8115,7 +8270,7 @@ function voegInlegEnOnttrekkingSamen(eenvoudig) {
       const th = document.createElement("th");
       th.scope = "row";
       th.append(naam);
-      const tip = element(bedrag).closest("label").querySelector("button.vraag");
+      const tip = document.querySelector(`button.vraag[data-tipvan="${bedrag}"]`) || element(bedrag).closest("label").querySelector("button.vraag");
       if (tip) {
         verhuisd.push({ knop: tip, ouder: tip.parentNode, tekst: tip.dataset.tip });
         if (SIMPELE_TIPS[bedrag]) tip.dataset.tip = SIMPELE_TIPS[bedrag]; // in de simpele weergave staat er niets over het jaarbedrag in
@@ -8304,6 +8459,16 @@ element("herstel").onclick = () => {
   TARIEFVELDEN.forEach(([id, , standaard]) => (element(id).value = standaard));
   bewaarTarieven();
 };
+
+// Een kolom in de tabel met onttrekkingen: al tijdens het typen verwerken, zodat er meteen een kolom bij komt.
+element("in").addEventListener("input", gebeurtenis => {
+  const { stappen, i, k } = gebeurtenis.target.dataset;
+  if (!stappen) return;
+  const lijst = onttrekStappen[stappen];
+  lijst[+i][k] = k === "jaar" ? +gebeurtenis.target.value || "" : gebeurtenis.target.value;
+  if (+i === lijst.length - 1) vulStappenAan(lijst); // weghalen gebeurt pas als je het veld verlaat (zie wijzig)
+  werkStappenBij(stappen);
+});
 
 element("in").onchange = wijzig;
 
@@ -8526,8 +8691,6 @@ if (!Array.isArray(tabbladen) || !tabbladen.length) {
     { naam: "Voorbeeld inleg en onttrekking", waarden: { ...voorbeeld, Km: 200, ks: begin, ke: begin + 19, Wm: 500, wms: begin + 20 }, inVergelijking: true },
   ];
 }
-
-tabbladen.forEach(t => zetOnttrekmomentOm(t.waarden));
 
 // Elk tabblad krijgt een vast nummer; daar hangt zijn kleur in de grafiek aan.
 let hoogsteId = Math.max(-1, ...tabbladen.map(t => t.id ?? -1));

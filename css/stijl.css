@@ -2441,6 +2441,70 @@ body.eenvoudig label[data-uitgebreid] {
   height: 17px;
   font-size: 10.5px;
 }
+/* Onttrekking per maand en per jaar: een tabel met per kolom een startjaar en een bedrag. Vier kolommen vullen precies de breedte;
+   komen er meer bij, dan worden ze smaller (--kolommen: zie werkStappenBij in js/tabbladen.js). */
+#in .sub:has(.staptabel) {
+  min-width: 0; /* past de tabel niet, dan schuift hij binnen zijn vak */
+}
+#in .stapvak {
+  container-type: inline-size;
+  overflow-x: auto;
+}
+#in .staptabel {
+  width: auto;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: visible;
+}
+#in .staptabel :is(tr, th, td) {
+  box-sizing: border-box;
+  height: 33px;
+  padding: 2px 0 2px 5px;
+  border: 0;
+  background: transparent;
+  position: static;
+  vertical-align: middle;
+}
+#in .staptabel th {
+  width: 127px;
+  min-width: 127px;
+  padding: 2px 5px 2px 0;
+  color: var(--tekst);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+#in .staptabel td {
+  --breedte: max(57px, calc((100cqw - 127px) / max(4, var(--kolommen, 2))));
+  width: var(--breedte);
+  min-width: var(--breedte);
+}
+#in .staptabel input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 29px;
+  padding: 3px 4px;
+  color: var(--tekst);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: right;
+}
+@media (max-width: 1399.98px) {
+  #in .stapvak {
+    padding-bottom: 10px; /* ruimte voor de schuifbalk */
+  }
+}
+#in .staptabel input.fout {
+  border-color: #b3261e;
+  background: #fdecea;
+}
+#in .stapuitleg {
+  margin: 2px 0 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
 /* Eenmalige bedragen: smalle kaartjes met een kruisje rechtsboven; de knop en het vinkje staan op één regel erboven. */
 #in .sub:has(.eenrij, #inleggen, #aflossingen, #eenmalige) {
   display: flex;

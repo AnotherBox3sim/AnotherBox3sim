@@ -41,6 +41,22 @@ const leesUitSpaar = tekst => { const x = leesEenmalig(tekst); return x.pct ? { 
 
 const aflossingenVanTab = tab => (Array.isArray(tab.waarden.aflossingen) ? tab.waarden.aflossingen : []);
 
+const stappenVanTab = (tab, naam) => (Array.isArray(tab.waarden[naam]) ? tab.waarden[naam] : []);
+const heeftBedrag = tekst => { const { bedrag, pct } = leesEenmalig(tekst); return bedrag > 0 || pct > 0; };
+// Voor de berekening: { jaar, bedrag, pct (in procenten) }. Een kolom zonder jaar doet niet mee.
+const rekenStappen = lijst => lijst.map(s => ({ jaar: Math.round(+s.jaar) || 0, ...leesEenmalig(s.bedrag) })).filter(s => s.jaar > 0)
+  .map(({ jaar, bedrag = 0, pct = 0 }) => ({ jaar, bedrag, pct: pct * 100 }));
+// Achteraan staat altijd precies één kolom zonder bedrag (het eindjaar), tenzij alle kolommen in gebruik zijn.
+function vulStappenAan(lijst) {
+  while (lijst.length > 1 && !heeftBedrag(lijst.at(-1).bedrag) && !heeftBedrag(lijst.at(-2).bedrag)) lijst.pop();
+  if ((!lijst.length || heeftBedrag(lijst.at(-1).bedrag)) && lijst.length < MAX_STAPKOLOMMEN - 1) lijst.push({ jaar: "", bedrag: "" });
+  return lijst;
+}
+// Bij Vergelijken staan de kolommen als tekst in één cel: "2040: 2000; 2050: 0".
+const stappenAlsTekst = lijst => lijst.filter(s => +s.jaar > 0).map(s => `${s.jaar}: ${heeftBedrag(s.bedrag) ? s.bedrag : 0}`).join("; ");
+const leesStappenTekst = tekst => tekst.split(";").map(deel => deel.match(/^\s*(\d{4})\s*(?::\s*(.*?))?\s*$/)).filter(Boolean)
+  .map(([, jaar, bedrag = ""]) => ({ jaar: +jaar, bedrag: heeftBedrag(bedrag) ? bedrag : "" })).slice(0, MAX_STAPKOLOMMEN - 1);
+
 // Tabbladen uit een oudere versie hadden één eenmalige onttrekking in twee losse velden.
 function eenmaligenVanTab(tab) {
   if (Array.isArray(tab.waarden.eenmalige)) return tab.waarden.eenmalige;
@@ -55,6 +71,8 @@ function leesInvoer() {
   const w = leesEenmalig(leesVeld("W0")); // één veld: een bedrag of een percentage van het vermogen
   p.W0 = w.bedrag || 0;
   p.Wp = (w.pct || 0) * 100;
+  p.wmStappen = rekenStappen(onttrekStappen.wmStappen).map(s => ({ ...s, pct: 0 })); // per maand alleen bedragen
+  p.wjStappen = rekenStappen(onttrekStappen.wjStappen);
   p.n = Math.min(60, Math.max(1, Math.round(p.n)));
   p.startjaar = Math.max(2027, Math.round(p.startjaar) || STARTJAAR); // eerder dan 2027 kan niet
   p.sims = Math.min(100000, Math.max(10, Math.round(+element("sims").value || 4000))); // geldt voor alle tabbladen

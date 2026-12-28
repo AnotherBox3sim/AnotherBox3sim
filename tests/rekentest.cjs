@@ -85,6 +85,14 @@ const tests = {
     const stil = { ...p, dy: 0, th: 0, vab: 0 };
     bijna(simuleer(stil, [0, 0, 0]).geen.eind, simuleer({ ...stil, wbegin: 0 }, [0, 0, 0]).geen.eind, "eind zonder rendement");
   },
+  // Met de hand: (500000 - 10000) x 1,05 = 514500; (514500 - 20000 x 1,02) x 1,05 = 518805; daarna 4% eraf en x 1,05; het laatste jaar geen onttrekking.
+  "nagerekend voorbeeld: de onttrekking verandert per kolom en stopt bij 0"() {
+    const p = { ...basis(VELDEN), V0: 500000, wbegin: 1, dy: 0, uit: 1, inf: 2 };
+    const perJaar = simuleer({ ...p, W0: 10000, wjStappen: [{ jaar: 2030, bedrag: 20000, pct: 0 }, { jaar: 2031, bedrag: 0, pct: 4 }, { jaar: 2032, bedrag: 0, pct: 0 }] }, [0.05, 0.05, 0.05, 0.05]);
+    [514500, 518805, 522955.44, 549103.21].forEach((eind, i) => bijna(perJaar.jaren[i].geen.eind, eind, `eind jaar ${i + 1}`));
+    const perMaand = simuleer({ ...p, inf: 0, Km: 100, Wm: 1000, wms: 2030, wmStappen: [{ jaar: 2031, bedrag: 2000, pct: 0 }, { jaar: 2032, bedrag: 0, pct: 0 }] }, [0, 0, 0, 0]);
+    [501200, 489200, 465200, 465200].forEach((eind, i) => bijna(perMaand.jaren[i].geen.eind, eind, `eind jaar ${i + 1}, per maand`)); // inleg stopt zodra de onttrekking begint
+  },
   "nagerekend voorbeeld: elke maand aflossen, deels uit spaargeld"() {
     const { jaren } = simuleer({ ...basis(VELDEN), V0: 500000, S0: 30000, D0: 100000, spaarMin: 15000, rd: 5, rs: 2, dy: 2, herbeleg: 1, uit: 1, inf: 2, kosten: 0, fonds: 0, tk: 0, aftrek: 0,
       afMaand: 1000, afMaandUit: { bedrag: 400 } }, [0.08, 0.08, 0.08]);

@@ -55,11 +55,12 @@ function wijzigCel(tabNummer, veldId) {
   const cel = element("vi").querySelector(`td[data-tab="${tabNummer}"][data-veld="${veldId}"]`);
   if (!cel) return;
   const tab = tabbladen[+cel.dataset.tab], id = cel.dataset.veld;
-  const [, , standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
-  const huidig = tab.waarden[id] ?? standaard;
+  const stappen = id in STAPTABELLEN; // een lijst met jaren en bedragen, hier te wijzigen als één tekst
+  const [, , standaard, soort] = stappen ? [, , "", "tekst"] : SIMVELDEN.find(veld => veld[0] === id);
+  const huidig = stappen ? stappenAlsTekst(stappenVanTab(tab, id)) : tab.waarden[id] ?? standaard;
   const opslaan = waarde => {
     if (soort === "tekst" ? typeof waarde !== "string" : !Number.isFinite(waarde)) return;
-    tab.waarden[id] = waarde;
+    tab.waarden[id] = stappen ? leesStappenTekst(waarde) : waarde;
     bewaar();
     toonVergelijking(); // de andere tabbladen komen uit de cache; alleen dit tabblad wordt opnieuw berekend
   };
@@ -69,6 +70,7 @@ function wijzigCel(tabNummer, veldId) {
   veld.step = "any";
   veld.value = soort === "jaar" && !+huidig ? "" : huidig;
   if (soort === "jaar") veld.placeholder = "geen";
+  if (stappen) veld.placeholder = "2050: 0";
   veld.setAttribute("aria-label", "Nieuwe waarde");
   cel.textContent = "";
   cel.appendChild(veld);
@@ -78,7 +80,7 @@ function wijzigCel(tabNummer, veldId) {
     klaar = true;
     sluitOpenCel = null;
     if (bewaren && soort === "jaar" && veld.value === "") opslaan(0);
-    else if (bewaren && veld.value !== "") opslaan(soort === "tekst" ? veld.value : +veld.value);
+    else if (bewaren && (stappen || veld.value !== "")) opslaan(soort === "tekst" ? veld.value : +veld.value);
     else toonVergelijking();
   };
   sluitOpenCel = stop;
@@ -86,7 +88,7 @@ function wijzigCel(tabNummer, veldId) {
     if (e.key === "Enter") stop(true);
     if (e.key === "Escape") stop(false);
     if (e.key === "Tab") { // naar de volgende (of met Shift de vorige) waarde; ja/nee wordt overgeslagen
-      const cellen = [...element("vi").querySelectorAll("td.wijzigbaar")].filter(td => SIMVELDEN.find(v => v[0] === td.dataset.veld)[3] !== "checkbox");
+      const cellen = [...element("vi").querySelectorAll("td.wijzigbaar")].filter(td => SIMVELDEN.find(v => v[0] === td.dataset.veld)?.[3] !== "checkbox");
       const volgende = cellen[cellen.indexOf(cel) + (e.shiftKey ? -1 : 1)];
       if (!volgende) return;
       e.preventDefault();
@@ -108,8 +110,17 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
     if (id.startsWith("#")) subs.push({ titel: id.slice(1), ids: [] });
     else (subs.length ? subs : subs.push({ titel: "", ids: [] }) && subs)[subs.length - 1].ids.push(id);
   });
+  const inTabel = id => Object.values(STAPTABELLEN).some(({ jaar, bedrag }) => id === jaar || id === bedrag);
+  const stapTabel = naam => {
+    const { jaar, bedrag, naam: tekst, plek } = STAPTABELLEN[naam], veld = id => SIMVELDEN.find(v => v[0] === id);
+    return `<div class="stapvak"><table class="staptabel" id="${naam}"><tbody>
+<tr><th scope="row">Startjaar</th><td><label><input id="${jaar}" type="number" step="1" value="${veld(jaar)[2]}" aria-label="Startjaar"></label></td></tr>
+<tr><th scope="row"><span class="lt">${tekst}<button type="button" class="vraag" data-tipvan="${bedrag}" data-tip="${veilig(VELDUITLEG[bedrag].tip + STAPTIP)}" aria-label="Uitleg bij ${tekst}">?</button></span></th>
+<td><label><input id="${bedrag}" type="${veld(bedrag)[3] === "tekst" ? "text" : "number"}" step="any" inputmode="decimal" placeholder="${plek}" value="${veld(bedrag)[2]}" aria-label="${tekst}"></label></td></tr>
+</tbody></table></div><p class="uitleg stapuitleg">${STAPUITLEG}</p>`;
+  };
   const subgroep = sub => `<div class="sub" data-sub="${sub.titel}">${sub.titel ? `<h4>${sub.titel}</h4>` : ""}
-<div class="velden stapel">${maakVelden(sub.ids.filter(id => !LIJSTEN[id]).map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.map(id => LIJSTEN[id] || "").join("")}</div>`;
+${sub.ids.filter(id => STAPTABELLEN[id.slice(1)]).map(id => stapTabel(id.slice(1))).join("")}<div class="velden stapel">${maakVelden(sub.ids.filter(id => !id.startsWith("@") && !inTabel(id)).map(id => SIMVELDEN.find(veld => veld[0] === id)))}</div>${sub.ids.map(id => LIJSTEN[id] || "").join("")}</div>`;
   const kolommen = KOLOMBREEDTES[titel] ? ` style="--kolommen:${KOLOMBREEDTES[titel]}"` : "";
   return `<fieldset class="groep naast"><legend>${titel}</legend><div class="subgroepen"${kolommen}>${subs.map(subgroep).join("")}</div></fieldset>`;
 }).join("");
@@ -132,7 +143,7 @@ element("in").innerHTML = GROEPEN.map(([titel, ids]) => {
 element("in").insertAdjacentHTML("afterbegin", `<fieldset class="groep naast" id="eenvoudig" hidden><legend>Invoer</legend><div class="subgroepen" style="--kolommen:1fr 1fr 1fr"></div></fieldset>`);
 const subPlaatsen = new Map();
 // Deze invoervelden verschijnen niet in de simpele weergave.
-["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "we", "wme", "wbegin", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
+["harvest", "eigen2029", "e1", "e2", "evrij", "I0", "is", "W0", "ws", "ie", "Km", "ks", "ke", "Wm", "wms", "wbegin", "iinf"].forEach(id => { element(id).closest("label").dataset.uitgebreid = ""; });
 // In de simpele weergave staat de keuze voor het (gemiddelde) rendement onder "Belasting en rendement".
 let inlegTabel = null;
 const SIMPELE_TIPS = {
@@ -156,7 +167,7 @@ function voegInlegEnOnttrekkingSamen(eenvoudig) {
       const th = document.createElement("th");
       th.scope = "row";
       th.append(naam);
-      const tip = element(bedrag).closest("label").querySelector("button.vraag");
+      const tip = document.querySelector(`button.vraag[data-tipvan="${bedrag}"]`) || element(bedrag).closest("label").querySelector("button.vraag");
       if (tip) {
         verhuisd.push({ knop: tip, ouder: tip.parentNode, tekst: tip.dataset.tip });
         if (SIMPELE_TIPS[bedrag]) tip.dataset.tip = SIMPELE_TIPS[bedrag]; // in de simpele weergave staat er niets over het jaarbedrag in
@@ -345,6 +356,16 @@ element("herstel").onclick = () => {
   TARIEFVELDEN.forEach(([id, , standaard]) => (element(id).value = standaard));
   bewaarTarieven();
 };
+
+// Een kolom in de tabel met onttrekkingen: al tijdens het typen verwerken, zodat er meteen een kolom bij komt.
+element("in").addEventListener("input", gebeurtenis => {
+  const { stappen, i, k } = gebeurtenis.target.dataset;
+  if (!stappen) return;
+  const lijst = onttrekStappen[stappen];
+  lijst[+i][k] = k === "jaar" ? +gebeurtenis.target.value || "" : gebeurtenis.target.value;
+  if (+i === lijst.length - 1) vulStappenAan(lijst); // weghalen gebeurt pas als je het veld verlaat (zie wijzig)
+  werkStappenBij(stappen);
+});
 
 element("in").onchange = wijzig;
 
@@ -567,8 +588,6 @@ if (!Array.isArray(tabbladen) || !tabbladen.length) {
     { naam: "Voorbeeld inleg en onttrekking", waarden: { ...voorbeeld, Km: 200, ks: begin, ke: begin + 19, Wm: 500, wms: begin + 20 }, inVergelijking: true },
   ];
 }
-
-tabbladen.forEach(t => zetOnttrekmomentOm(t.waarden));
 
 // Elk tabblad krijgt een vast nummer; daar hangt zijn kleur in de grafiek aan.
 let hoogsteId = Math.max(-1, ...tabbladen.map(t => t.id ?? -1));
