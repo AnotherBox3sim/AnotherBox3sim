@@ -43,6 +43,19 @@ try {
     meld(await f.js(`return !!document.querySelector("#grafiek svg") && document.querySelectorAll("#vgrafieken svg").length === 3`), `${breedte} Vergelijken: grafiek en drie boxplots`);
     const lijnen = await f.js(`return ["vi", "vt", "vm"].map(id => [...element(id).tHead.rows[0].cells].map((cel, i, alle) => Math.round(cel.getBoundingClientRect().left - alle[0].getBoundingClientRect().left)).join(" "))`);
     if (breedte >= 1440 && breedte <= 1920) meld(lijnen[0] === lijnen[1] && lijnen[0] === lijnen[2], `${breedte} Vergelijken: de lijnen in de invoer, de resultaten en de mediane totalen staan onder elkaar (${lijnen.join(" | ")})`);
+    if (breedte >= 1440 && breedte <= 1920) {
+      // Zes scenario's met twee stelsels passen naast elkaar zonder te schuiven; daarna alles weer zoals het was.
+      const zes = await f.js(`const oud = [...tabbladen], stelsels = [...gekozenStelsels];
+        while (tabbladen.length < 6) tabbladen.push({ ...kopie(tabbladen[0]), naam: "Extra " + tabbladen.length });
+        gekozenStelsels.clear(); ["2029", "huidig"].forEach(id => gekozenStelsels.add(id));
+        toonVergelijking();
+        const over = ["vi", "vt", "vm"].map(id => element(id).parentElement.scrollWidth - element(id).parentElement.clientWidth);
+        tabbladen.splice(0, tabbladen.length, ...oud); gekozenStelsels.clear(); stelsels.forEach(id => gekozenStelsels.add(id));
+        bewaar(); toonVergelijking();
+        return over;`);
+      meld(zes.every(over => over <= 1), `${breedte} Vergelijken: zes scenario's passen zonder te schuiven (${zes.join(", ")})`);
+      await new Promise(klaar => setTimeout(klaar, 1500)); // de simulaties staan er weer
+    }
     const klap = await f.js(`const regels = () => element("vm").rows.length, klik = () => element("vm").querySelector('[data-uitklap="kosten"]').click();
       const dicht = regels(); klik(); const open = regels(); klik(); return [open - dicht, regels() - dicht];`);
     meld(klap[0] === 4 && klap[1] === 0, `${breedte} Vergelijken: de kosten in de mediane totalen klappen uit en weer in`);

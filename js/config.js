@@ -341,7 +341,26 @@ const VERGELIJKGROEPEN = GROEPEN.flatMap(([titel, ids]) => {
   const [kopje, eerste, tweede] = VERGELIJKSPLITSING[titel], plek = ids.indexOf(kopje);
   return [[eerste, ids.slice(0, plek)], [tweede, ids.slice(plek)]];
 });
-const SIMPELE_NAMEN = { iinf: "Inleg per maand laten meestijgen met inflatie" }; // inleg per jaar bestaat niet in de simpele weergave
+// Korte namen voor de invoertabel bij Vergelijken, zodat er ruimte is voor veel scenario's. De volledige naam staat erachter als je de muis erop houdt.
+const VERGELIJKNAMEN = {
+  S0: "Spaargeld bij de start (€)", dy: "Dividend (% van de waarde)", rs: "Rente op spaargeld (% per jaar)",
+  eiinf: "Inleg stijgt mee met inflatie", eoinf: "Onttrekking stijgt mee met inflatie",
+  b1stop: "Box 1 inkomen stopt in (jaartal)", pens: "Pensioen voor AOW (€ bruto per jaar)", pensA: "Pensioen vanaf AOW (€ bruto per jaar)",
+  b1inf: "Box 1 inkomen stijgt met inflatie", b1index: "Schijven en korting stijgen met inflatie", ahkaan: "Algemene heffingskorting",
+  afMaand: "Aflossen per maand (€)", afStart: "Per maand start in (jaartal)", afEind: "Per maand tot en met (jaartal)", afMaandSpaar: "Per maand uit spaargeld (€ of %)",
+  afKlaar: "Volledig afgelost eind (jaartal)", afVan: "Daarvoor aflossen vanaf (jaartal)", afKlaarSpaar: "Daarvoor uit spaargeld (€ of %)",
+  afJaar: "In één keer aflossen in (jaartal)", afIneensSpaar: "In één keer uit spaargeld (€ of %)",
+  wbegin: "Op 1 januari (nee = 31 december)", herbeleg: "Dividend herbeleggen (nee = uitkeren)",
+  spaarEerst: "Eerst uit spaargeld onttrekken", spaarMin: "Minimaal spaargeld (€)",
+  fonds: "Fondskosten (% per jaar)", kosten: "Brokerkosten (% per jaar)", tk: "Transactiekosten (%)", aftrek: "Brokerkosten aftrekbaar (2029)",
+  harvest: "Tax gain harvesting (2029)", uit: "Belasting uit de portefeuille", eigen2029: "Eigen tarief en vrijstelling (2029)",
+  reeel: "Reële waarden tonen", gemrend: "Vast gemiddeld rendement (dataset)", gemmu: "Vast gemiddeld rendement",
+};
+// In de simpele weergave staan er geen kopjes boven en bestaan inleg en onttrekking per jaar niet.
+const SIMPELE_NAMEN = {
+  Km: "Inleg per maand (€, onbelast)", ks: "Inleg start in (jaartal)", iinf: "Inleg stijgt mee met inflatie",
+  Wm: "Onttrekking per maand (€)", wms: "Onttrekking start in (jaartal)",
+};
 const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"];
 const STELSELOPSLAG = "box3-stelsels";
 const INVOERTABOPSLAG = "box3-invoertab", VERGELIJKTABOPSLAG = "box3-vergelijktab", AANNAMESTABOPSLAG = "box3-aannamestab"; // de gekozen groep in de blokken met invoer

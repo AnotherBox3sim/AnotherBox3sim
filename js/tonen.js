@@ -22,7 +22,7 @@ function verschilSpan(nieuw, huidig, laagIsGoed = false) {
 }
 
 // Bedrag gevolgd door dat verschil tussen haakjes.
-const metVerschil = (bedrag, nieuw, huidig, laagIsGoed = false) => `${bedrag} (${verschilSpan(nieuw, huidig, laagIsGoed)})`;
+const metVerschil = (bedrag, nieuw, huidig, laagIsGoed = false) => `${bedrag} <span class="erbij">(${verschilSpan(nieuw, huidig, laagIsGoed)})</span>`;
 
 // Tabel met blokkoppen: elk element van rijen is een rij (lijst cellen) of { blok: "Titel" }.
 function tabelBlokken(id, koppen, rijen) {
@@ -867,12 +867,12 @@ function voegMaxRijenToe() {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   if (!tabs.every(x => systemen.every(([id]) => x.perStelsel[id]))) return;
   const kopStelsels = tabs.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
-  const tekst = ({ bedrag, ofMeer, kans }) => (bedrag === null ? "Niet haalbaar" : `${euro(bedrag)}${ofMeer ? " of meer" : ""} (${tekstKans(kans)})`);
+  const tekst = ({ bedrag, ofMeer, kans }) => (bedrag === null ? "Niet haalbaar" : `${euro(bedrag)}${ofMeer ? " of meer" : ""} <span class="erbij">(${tekstKans(kans)})</span>`);
   // Het pensioen verschilt per periode; hier staat de laatste periode (bij Scenario's staan ze allemaal).
   const deel = kies => ({ bedrag, perioden = [] }) => {
     if (bedrag === null) return "–";
     const laatste = perioden[perioden.length - 1];
-    return laatste ? `${euro(kies(bedrag, laatste.pensioen))} (vanaf ${laatste.van})` : euro(kies(bedrag, 0));
+    return laatste ? `${euro(kies(bedrag, laatste.pensioen))} <span class="erbij">(vanaf ${laatste.van})</span>` : euro(kies(bedrag, 0));
   };
   const metPensioen = tabs.some(x => systemen.some(([id]) => x.perStelsel[id].perioden?.length));
   const rij = (label, tekst) => `<tr class="maxuitkomst"><td>${label}</td>${tabs.map(x => systemen.map(([id], k) => `<td${k === 0 ? ' class="scheid"' : ""}>${tekst(x.perStelsel[id])}</td>`).join("")).join("")}</tr>`;

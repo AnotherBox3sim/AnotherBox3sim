@@ -2374,12 +2374,35 @@ body.eenvoudig label[data-uitgebreid] {
 :is(#vt, #vm).meten td:first-child {
   white-space: nowrap;
 }
+:is(#vt, #vm) .erbij {
+  white-space: nowrap;
+}
+/* Veel scenario's of stelsels: de percentages staan onder de bedragen en de namen van de stelsels mogen afbreken. */
+:is(#vt, #vm).krap .erbij {
+  display: block;
+  font-size: 11px;
+  line-height: 1.2;
+}
+#verg :is(#vt, #vm).krap :is(th, td):not(:first-child) {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+:is(#vt, #vm).krap.meten tr.blok {
+  display: none; /* de namen van de stelsels lopen door op de volgende regel en bepalen de breedte niet */
+}
+#verg :is(#vt, #vm).krap th {
+  white-space: normal;
+}
+:is(#vi, #vt, #vm) thead th {
+  white-space: normal; /* de naam van een scenario */
+  overflow-wrap: anywhere;
+}
 #vi td:not(:first-child) {
   white-space: normal; /* een lange lijst met bedragen loopt door op de volgende regel */
   overflow-wrap: anywhere;
 }
 #vm td:not(:first-child),
-#vm th {
+#vm tbody th {
   white-space: nowrap;
 }
 
@@ -4350,7 +4373,26 @@ const VERGELIJKGROEPEN = GROEPEN.flatMap(([titel, ids]) => {
   const [kopje, eerste, tweede] = VERGELIJKSPLITSING[titel], plek = ids.indexOf(kopje);
   return [[eerste, ids.slice(0, plek)], [tweede, ids.slice(plek)]];
 });
-const SIMPELE_NAMEN = { iinf: "Inleg per maand laten meestijgen met inflatie" }; // inleg per jaar bestaat niet in de simpele weergave
+// Korte namen voor de invoertabel bij Vergelijken, zodat er ruimte is voor veel scenario's. De volledige naam staat erachter als je de muis erop houdt.
+const VERGELIJKNAMEN = {
+  S0: "Spaargeld bij de start (€)", dy: "Dividend (% van de waarde)", rs: "Rente op spaargeld (% per jaar)",
+  eiinf: "Inleg stijgt mee met inflatie", eoinf: "Onttrekking stijgt mee met inflatie",
+  b1stop: "Box 1 inkomen stopt in (jaartal)", pens: "Pensioen voor AOW (€ bruto per jaar)", pensA: "Pensioen vanaf AOW (€ bruto per jaar)",
+  b1inf: "Box 1 inkomen stijgt met inflatie", b1index: "Schijven en korting stijgen met inflatie", ahkaan: "Algemene heffingskorting",
+  afMaand: "Aflossen per maand (€)", afStart: "Per maand start in (jaartal)", afEind: "Per maand tot en met (jaartal)", afMaandSpaar: "Per maand uit spaargeld (€ of %)",
+  afKlaar: "Volledig afgelost eind (jaartal)", afVan: "Daarvoor aflossen vanaf (jaartal)", afKlaarSpaar: "Daarvoor uit spaargeld (€ of %)",
+  afJaar: "In één keer aflossen in (jaartal)", afIneensSpaar: "In één keer uit spaargeld (€ of %)",
+  wbegin: "Op 1 januari (nee = 31 december)", herbeleg: "Dividend herbeleggen (nee = uitkeren)",
+  spaarEerst: "Eerst uit spaargeld onttrekken", spaarMin: "Minimaal spaargeld (€)",
+  fonds: "Fondskosten (% per jaar)", kosten: "Brokerkosten (% per jaar)", tk: "Transactiekosten (%)", aftrek: "Brokerkosten aftrekbaar (2029)",
+  harvest: "Tax gain harvesting (2029)", uit: "Belasting uit de portefeuille", eigen2029: "Eigen tarief en vrijstelling (2029)",
+  reeel: "Reële waarden tonen", gemrend: "Vast gemiddeld rendement (dataset)", gemmu: "Vast gemiddeld rendement",
+};
+// In de simpele weergave staan er geen kopjes boven en bestaan inleg en onttrekking per jaar niet.
+const SIMPELE_NAMEN = {
+  Km: "Inleg per maand (€, onbelast)", ks: "Inleg start in (jaartal)", iinf: "Inleg stijgt mee met inflatie",
+  Wm: "Onttrekking per maand (€)", wms: "Onttrekking start in (jaartal)",
+};
 const EENVOUDIGE_BLOKKEN = ["Vermogen", "Dividend en rente", "Inleg per maand (onbelast)", "Stelsels tonen in dit scenario", "Looptijd en inflatie", "Belasting"];
 const STELSELOPSLAG = "box3-stelsels";
 const INVOERTABOPSLAG = "box3-invoertab", VERGELIJKTABOPSLAG = "box3-vergelijktab", AANNAMESTABOPSLAG = "box3-aannamestab"; // de gekozen groep in de blokken met invoer
@@ -5362,7 +5404,7 @@ function verschilSpan(nieuw, huidig, laagIsGoed = false) {
 }
 
 // Bedrag gevolgd door dat verschil tussen haakjes.
-const metVerschil = (bedrag, nieuw, huidig, laagIsGoed = false) => `${bedrag} (${verschilSpan(nieuw, huidig, laagIsGoed)})`;
+const metVerschil = (bedrag, nieuw, huidig, laagIsGoed = false) => `${bedrag} <span class="erbij">(${verschilSpan(nieuw, huidig, laagIsGoed)})</span>`;
 
 // Tabel met blokkoppen: elk element van rijen is een rij (lijst cellen) of { blok: "Titel" }.
 function tabelBlokken(id, koppen, rijen) {
@@ -6207,12 +6249,12 @@ function voegMaxRijenToe() {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   if (!tabs.every(x => systemen.every(([id]) => x.perStelsel[id]))) return;
   const kopStelsels = tabs.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
-  const tekst = ({ bedrag, ofMeer, kans }) => (bedrag === null ? "Niet haalbaar" : `${euro(bedrag)}${ofMeer ? " of meer" : ""} (${tekstKans(kans)})`);
+  const tekst = ({ bedrag, ofMeer, kans }) => (bedrag === null ? "Niet haalbaar" : `${euro(bedrag)}${ofMeer ? " of meer" : ""} <span class="erbij">(${tekstKans(kans)})</span>`);
   // Het pensioen verschilt per periode; hier staat de laatste periode (bij Scenario's staan ze allemaal).
   const deel = kies => ({ bedrag, perioden = [] }) => {
     if (bedrag === null) return "–";
     const laatste = perioden[perioden.length - 1];
-    return laatste ? `${euro(kies(bedrag, laatste.pensioen))} (vanaf ${laatste.van})` : euro(kies(bedrag, 0));
+    return laatste ? `${euro(kies(bedrag, laatste.pensioen))} <span class="erbij">(vanaf ${laatste.van})</span>` : euro(kies(bedrag, 0));
   };
   const metPensioen = tabs.some(x => systemen.some(([id]) => x.perStelsel[id].perioden?.length));
   const rij = (label, tekst) => `<tr class="maxuitkomst"><td>${label}</td>${tabs.map(x => systemen.map(([id], k) => `<td${k === 0 ? ' class="scheid"' : ""}>${tekst(x.perStelsel[id])}</td>`).join("")).join("")}</tr>`;
@@ -6497,10 +6539,10 @@ function toonVergelijking() {
             veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")));
         }
         const [, label, standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
-        return invoerRij((metKopjes && KORTE_NAMEN[id]) || (eenvoudig && SIMPELE_NAMEN[id]) || label, zichtbaar.map(({ tab }) => {
+        return invoerRij((metKopjes && KORTE_NAMEN[id]) || (eenvoudig && SIMPELE_NAMEN[id]) || VERGELIJKNAMEN[id] || label, zichtbaar.map(({ tab }) => {
           const waarde = tab.waarden[id] ?? standaard;
           return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : soort === "jaar" && !+waarde ? "geen" : veilig(waarde);
-        }), id);
+        }), id, label);
       })] : [];
     }),
   ];
@@ -6547,7 +6589,7 @@ function toonVergelijkSpreiding(resultaten, zichtbaar) {
 // Bouwstenen voor de tabellen. Blokkop; bij resultaatblokken staan de kopjes 2029-stelsel en huidig stelsel in dezelfde regel.
 const blok = (titel, metStelsels = false, invoer = false, sub = false) => ({ titel, metStelsels, invoer, sub });
 // Invoerrij: één waarde per tabblad, over alle kolommen van dat tabblad.
-const invoerRij = (label, waarden, veld = null) => ({ label, waarden, veld, invoer: true, anders: new Set(waarden).size > 1 });
+const invoerRij = (label, waarden, veld = null, uitleg = "") => ({ label, waarden, veld, uitleg, invoer: true, anders: new Set(waarden).size > 1 });
 // Resultaatrij: per tabblad een rijtje [2029-stelsel, huidig stelsel, VAB].
 const duoRij = (label, paren) => ({ label, paren });
 
@@ -6562,7 +6604,7 @@ function vergelijkRijen(rijen, zichtbaar, systemen) {
   const cellen = rij => {
     if (rij.titel && rij.metStelsels) return `<tr class="blok"><th>${rij.titel}</th>${kopStelsels}</tr>`;
     if (rij.titel) return `<tr class="blok${rij.sub ? " sub" : ""}${rij.invoer ? " invoer" : ""}"><th colspan="${kolommen}">${rij.titel}</th></tr>`;
-    if (rij.waarden) return `<tr class="${rij.anders ? "anders " : ""}invoer"><td>${rij.label}</td>${rij.waarden.map((w, k) => invoerCel(rij, w, k)).join("")}</tr>`;
+    if (rij.waarden) return `<tr class="${rij.anders ? "anders " : ""}invoer"><td${rij.uitleg && rij.uitleg !== rij.label ? ` title="${rij.uitleg}"` : ""}>${rij.label}</td>${rij.waarden.map((w, k) => invoerCel(rij, w, k)).join("")}</tr>`;
     return `<tr><td>${rij.label}</td>${rij.paren.map(paar => paar.map((c, k) => `<td${scheid(k)}>${c}</td>`).join("")).join("")}</tr>`;
   };
   return rijen.map(cellen).join("");
@@ -6624,8 +6666,12 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
 
 // De invoer, de resultaten en de mediane totalen krijgen dezelfde kolommen, zodat de lijnen tussen de tekst en de scenario's precies onder elkaar staan.
 // De tekstkolom past bij de langste omschrijving, elk scenario bij de langste bedragen; de rest is een lege kolom rechts (zie css/stijl.css).
-// Past het niet in de breedte, dan schuiven de tabellen samen opzij. Staat een tabel niet onder de invoer (heel breed scherm), dan krijgt hij eigen kolommen.
-const SCENARIOKOLOM = 210; // minstens; een naam als "Voorbeeld inleg en onttrekking" past op één regel
+// Past het niet in de breedte, dan worden de scenario's eerst smaller en komen de percentages onder de bedragen (klasse krap); pas als ook dat
+// niet past, schuiven de tabellen samen opzij. Staat een tabel niet onder de invoer (heel breed scherm), dan krijgt hij eigen kolommen.
+const SCENARIOKOLOM = 210; // als er ruimte is; een naam als "Voorbeeld inleg en onttrekking" past op één regel
+const SCENARIOKOLOM_KRAP = 110; // minstens; lange namen lopen door op de volgende regel
+const STELSELKOLOM_KRAP = 86; // minstens; "2029-stelsel" past op één regel
+const TEKSTKOLOM_UITKOMSTEN = 270; // langere omschrijvingen van uitkomsten lopen door op de volgende regel
 const TEKSTKOLOM_SMAL = 260; // hoogstens, op een smal scherm
 let invoerTeksten = []; // de omschrijvingen van alle groepen in de invoertabel, ook van de tabbladen die dicht zijn
 function lijnTabellenUit() {
@@ -6639,29 +6685,33 @@ function lijnTabellenUit() {
   };
   const samen = uitkomsten.filter(onderInvoer), los = uitkomsten.filter(tabel => !samen.includes(tabel));
   // De breedte die de teksten en de bedragen nodig hebben; per stelsel gelijk voor alle scenario's.
-  const meet = (tabellen, tekst) => {
-    const nodig = Array(perScenario).fill(0);
+  const meet = (tabellen, tekst, krap) => {
+    tabellen.forEach(tabel => tabel.classList.toggle("krap", krap));
+    const nodig = Array(perScenario).fill(krap ? STELSELKOLOM_KRAP : 0);
     tabellen.filter(tabel => tabel.offsetWidth).forEach(tabel => {
       tabel.classList.add("meten");
       [...tabel.tBodies[0].rows].forEach(rij => [...rij.cells].forEach((cel, i) => {
         const breedte = cel.offsetWidth + 1; // 1: offsetWidth is afgerond
-        if (i) nodig[(i - 1) % perScenario] = Math.max(nodig[(i - 1) % perScenario], breedte); else tekst = Math.max(tekst, breedte);
+        if (i) nodig[(i - 1) % perScenario] = Math.max(nodig[(i - 1) % perScenario], breedte); else tekst = Math.max(tekst, Math.min(breedte, TEKSTKOLOM_UITKOMSTEN));
       }));
       tabel.classList.remove("meten");
     });
     if (window.innerWidth < 1000) tekst = Math.min(tekst, TEKSTKOLOM_SMAL);
-    const bedragen = telOp(nodig, w => w), scenario = Math.max(SCENARIOKOLOM, bedragen);
+    const bedragen = telOp(nodig, w => w), ruimte = Math.min(...tabellen.map(tabel => tabel.parentElement.clientWidth || Infinity));
+    const deel = Math.floor((ruimte - tekst - 4) / aantal); // 4: de rand van de tabel en de lijn rechts
+    if (!krap && deel < Math.max(bedragen, SCENARIOKOLOM_KRAP)) return meet(tabellen, tekst, true);
+    const scenario = Math.max(bedragen, SCENARIOKOLOM_KRAP, Math.min(SCENARIOKOLOM, deel));
     return { tekst, scenario, stelsels: nodig.map(w => w + (scenario - bedragen) / perScenario) };
   };
   const zet = (tabel, { tekst, stelsels }) => {
     const breedtes = [tekst, ...Array.from({ length: aantal * perScenario }, (_, i) => stelsels[i % perScenario])];
     tabel.insertAdjacentHTML("afterbegin", `<colgroup>${breedtes.map(w => `<col style="width:${w}px">`).join("")}</colgroup>`);
   };
-  const maten = meet(samen, breedsteInvoertekst());
+  const maten = meet(samen, breedsteInvoertekst(), false);
   element("verg").style.setProperty("--tekstkolom", `${maten.tekst}px`);
   element("verg").style.setProperty("--scenariokolom", `${maten.scenario}px`);
   samen.forEach(tabel => zet(tabel, maten));
-  los.forEach(tabel => zet(tabel, meet([tabel], 0)));
+  los.forEach(tabel => zet(tabel, meet([tabel], 0, false)));
 }
 
 function breedsteInvoertekst() {

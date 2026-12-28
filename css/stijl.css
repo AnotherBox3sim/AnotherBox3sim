@@ -2367,12 +2367,35 @@ body.eenvoudig label[data-uitgebreid] {
 :is(#vt, #vm).meten td:first-child {
   white-space: nowrap;
 }
+:is(#vt, #vm) .erbij {
+  white-space: nowrap;
+}
+/* Veel scenario's of stelsels: de percentages staan onder de bedragen en de namen van de stelsels mogen afbreken. */
+:is(#vt, #vm).krap .erbij {
+  display: block;
+  font-size: 11px;
+  line-height: 1.2;
+}
+#verg :is(#vt, #vm).krap :is(th, td):not(:first-child) {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+:is(#vt, #vm).krap.meten tr.blok {
+  display: none; /* de namen van de stelsels lopen door op de volgende regel en bepalen de breedte niet */
+}
+#verg :is(#vt, #vm).krap th {
+  white-space: normal;
+}
+:is(#vi, #vt, #vm) thead th {
+  white-space: normal; /* de naam van een scenario */
+  overflow-wrap: anywhere;
+}
 #vi td:not(:first-child) {
   white-space: normal; /* een lange lijst met bedragen loopt door op de volgende regel */
   overflow-wrap: anywhere;
 }
 #vm td:not(:first-child),
-#vm th {
+#vm tbody th {
   white-space: nowrap;
 }
 
