@@ -2196,7 +2196,7 @@ body.eenvoudig label[data-uitgebreid] {
   box-sizing: border-box;
 }
 /* Onttrokken, kosten en belasting: één regel die uitklapt naar de onderdelen. */
-:is(#tot, #mcTotalen) .uitklapknop {
+:is(#tot, #mcTotalen, #vm) .uitklapknop {
   padding: 0;
   border: 0;
   background: none;
@@ -2204,11 +2204,11 @@ body.eenvoudig label[data-uitgebreid] {
   font: inherit;
   cursor: pointer;
 }
-:is(#tot, #mcTotalen) .uitklapknop::after {
+:is(#tot, #mcTotalen, #vm) .uitklapknop::after {
   content: " ▸";
   color: var(--nieuw);
 }
-:is(#tot, #mcTotalen) .uitklapknop[aria-expanded="true"]::after {
+:is(#tot, #mcTotalen, #vm) .uitklapknop[aria-expanded="true"]::after {
   content: " ▾";
 }
 #totalenvak .exportrij button {
@@ -2292,6 +2292,21 @@ body.eenvoudig label[data-uitgebreid] {
   #vt td:first-child {
     min-width: 150px;
   }
+}
+
+/* Mediane totalen bij Vergelijken: met weinig scenario's niet breder dan nodig. De eerste kolom verspringt niet bij het uitklappen. */
+.w.smal:has(#vm) {
+  width: fit-content;
+  max-width: 100%;
+}
+.w.smal > #vm {
+  width: auto;
+}
+#vm td:first-child {
+  min-width: 170px;
+}
+#vm td:not(:first-child) {
+  white-space: nowrap;
 }
 
 /* Compacte invoer bij Scenario's en Belastingtarieven: iets kleinere velden, zodat de regels dichter op elkaar staan. */

@@ -41,6 +41,9 @@ try {
       [...document.querySelectorAll("#vitabs button")].find(k => k.textContent === naam).click();
       return [naam, Math.round(element("vi").getBoundingClientRect().bottom)]; })`);
     meld(await f.js(`return !!document.querySelector("#grafiek svg") && document.querySelectorAll("#vgrafieken svg").length === 3`), `${breedte} Vergelijken: grafiek en drie boxplots`);
+    const klap = await f.js(`const regels = () => element("vm").rows.length, klik = () => element("vm").querySelector('[data-uitklap="kosten"]').click();
+      const dicht = regels(); klik(); const open = regels(); klik(); return [open - dicht, regels() - dicht];`);
+    meld(klap[0] === 4 && klap[1] === 0, `${breedte} Vergelijken: de kosten in de mediane totalen klappen uit en weer in`);
     // Het eerste en het laatste scenario (dat ertussen heeft een vast rendement). De mediane simulatie is gekozen op het netto eindvermogen in het eerste stelsel: dat bedrag staat ook bij de resultaten.
     const medianen = await f.js(`const cel = (tabel, naam, k) => [...element(tabel).rows].find(r => r.cells[0].textContent === naam).cells[k].textContent.split(" (")[0];
       return [1, 1 + gekozenStelsels.size * (tabbladen.length - 1)].map(k => [cel("vm", "Netto", k), cel("vt", "Mediaan netto eindvermogen", k)]);`);

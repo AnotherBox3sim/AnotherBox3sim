@@ -2203,7 +2203,7 @@ body.eenvoudig label[data-uitgebreid] {
   box-sizing: border-box;
 }
 /* Onttrokken, kosten en belasting: één regel die uitklapt naar de onderdelen. */
-:is(#tot, #mcTotalen) .uitklapknop {
+:is(#tot, #mcTotalen, #vm) .uitklapknop {
   padding: 0;
   border: 0;
   background: none;
@@ -2211,11 +2211,11 @@ body.eenvoudig label[data-uitgebreid] {
   font: inherit;
   cursor: pointer;
 }
-:is(#tot, #mcTotalen) .uitklapknop::after {
+:is(#tot, #mcTotalen, #vm) .uitklapknop::after {
   content: " ▸";
   color: var(--nieuw);
 }
-:is(#tot, #mcTotalen) .uitklapknop[aria-expanded="true"]::after {
+:is(#tot, #mcTotalen, #vm) .uitklapknop[aria-expanded="true"]::after {
   content: " ▾";
 }
 #totalenvak .exportrij button {
@@ -2299,6 +2299,21 @@ body.eenvoudig label[data-uitgebreid] {
   #vt td:first-child {
     min-width: 150px;
   }
+}
+
+/* Mediane totalen bij Vergelijken: met weinig scenario's niet breder dan nodig. De eerste kolom verspringt niet bij het uitklappen. */
+.w.smal:has(#vm) {
+  width: fit-content;
+  max-width: 100%;
+}
+.w.smal > #vm {
+  width: auto;
+}
+#vm td:first-child {
+  min-width: 170px;
+}
+#vm td:not(:first-child) {
+  white-space: nowrap;
 }
 
 /* Compacte invoer bij Scenario's en Belastingtarieven: iets kleinere velden, zodat de regels dichter op elkaar staan. */
@@ -5319,12 +5334,17 @@ function controleerTotalen() {
 // Totalen van de getoonde reeks.
 function tekenTotalen() {
   tekenTotalentabel("tot", uitkomst, totalenInklapbaar);
-  element("tot").querySelectorAll(".uitklapknop").forEach(knop => {
+  koppelUitklapknoppen("tot", totalenOpen, tekenTotalen);
+}
+
+// De knoppen in een tabel met totalen klappen de onderdelen van een regel in of uit. open: de regels die openstaan; teken: tekent de tabel opnieuw.
+function koppelUitklapknoppen(tabelId, open, teken) {
+  element(tabelId).querySelectorAll(".uitklapknop").forEach(knop => {
     knop.onclick = () => {
       const sleutel = knop.dataset.uitklap;
-      if (!totalenOpen.delete(sleutel)) totalenOpen.add(sleutel);
-      tekenTotalen();
-      element("tot").querySelector(`[data-uitklap="${sleutel}"]`).focus({ preventScroll: true });
+      if (!open.delete(sleutel)) open.add(sleutel);
+      teken();
+      element(tabelId).querySelector(`[data-uitklap="${sleutel}"]`).focus({ preventScroll: true });
     };
   });
 }
@@ -5353,20 +5373,20 @@ function tekenTotalentabel(tabelId, u, inklapbaar) {
   const kies = ([label, ...cellen]) => [label, ...cellen.filter((cel, i) => st.has(["2029", "huidig", "vab", "geen"][i]))];
   element(tabelId).classList.toggle("vierstelsels", st.size > 3);
   const koppen = ["", ...[["2029", "2029-stelsel"], ["Huidig", "Huidig stelsel"], ["VAB", "Vermogensaanwasbelasting"], ["Geen", "Zonder belasting"]].map(([kort, lang]) => `<span title="${lang}">${kort}</span>`)];
-  tabelBlokken(tabelId, kies(koppen), totalenRijen(u, st.has("huidig"), inklapbaar).map(rij => (rij.blok ? rij : kies(rij))));
+  tabelBlokken(tabelId, kies(koppen), totalenRijen(u, st.has("huidig"), inklapbaar ? totalenOpen : null).map(rij => (rij.blok ? rij : kies(rij))));
 }
 
 // De regels van de tabel met totalen: { blok: "Titel" } of [naam, 2029, huidig, VAB, geen]. metH: met het verschil ten opzichte van het huidige stelsel.
-// metAflossing: ook de regels over het aflossen van de schuld.
-function totalenRijen(u, metH, inklapbaar, metAflossing = u.aflossing > 0) {
+// open: de regels waarvan de onderdelen openstaan, of null als alles er gewoon staat. metAflossing: ook de regels over het aflossen van de schuld.
+function totalenRijen(u, metH, open, metAflossing = u.aflossing > 0) {
   const geen = "–";
   // Het verschil met het huidige stelsel staat achter het bedrag, of eronder bij vier stelsels op een smaller scherm (zie css/stijl.css).
   const mv = (bedrag, nieuw, huidig, laagIsGoed) => (metH ? `${bedrag} <span class="erbij">(${verschilSpan(nieuw, huidig, laagIsGoed)})</span>` : bedrag);
   // De tabel staat tussen de grafiek en de boxplot: korte namen, met de volledige omschrijving als je de muis erop houdt.
   const naam = (kort, lang) => `<span title="${lang}">${kort}</span>`;
   // Een regel met onderdelen heeft een knop als naam; de onderdelen staan er alleen onder als de regel openstaat.
-  const uitklap = (sleutel, kort, lang) => !inklapbaar ? naam(kort, lang) : `<button type="button" class="uitklapknop" data-uitklap="${sleutel}" aria-expanded="${totalenOpen.has(sleutel)}" title="${lang}">${kort}</button>`;
-  const onderdelen = (sleutel, rijen) => (!inklapbaar || totalenOpen.has(sleutel) ? rijen : []);
+  const uitklap = (sleutel, kort, lang) => !open ? naam(kort, lang) : `<button type="button" class="uitklapknop" data-uitklap="${sleutel}" aria-expanded="${open.has(sleutel)}" title="${lang}">${kort}</button>`;
+  const onderdelen = (sleutel, rijen) => (!open || open.has(sleutel) ? rijen : []);
   // Eén cel per stelsel (2029, huidig, VAB, geen), met de uitkomsten van dat stelsel.
   const perStelsel = cel => [u.nieuw, u.huidig, u.vab, u.geen].map(cel);
   const bedragen = post => perStelsel(x => euroRond(x[post]));
@@ -6536,18 +6556,22 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
 
 // Totalen van de mediane simulatie van elk scenario, met dezelfde regels als bij Scenario's. Elk scenario heeft een eigen mediane simulatie:
 // die met het middelste netto eindvermogen in het eerste gekozen stelsel.
+const medianenOpen = new Set(); // regels die openstaan: "onttrokken", "kosten" en "belasting"
+const SMAL_TOT_EN_MET = 3; // met zoveel scenario's of minder is de tabel niet breder dan nodig
 function toonVergelijkMediaan(resultaten, zichtbaar) {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id)), [eerste, naam] = systemen[0];
   const kolommen = systemen.map(([id]) => 1 + ["2029", "huidig", "vab", "geen"].indexOf(id));
   const metAflossing = resultaten.some(x => x.u.aflossing > 0);
   const perScenario = resultaten.map(x => {
     const leeg = x.vast ? "–" : x.spreiding ? null : "…"; // vast rendement, of nog aan het doorrekenen
-    const rijen = totalenRijen(leeg ? x.u : mediaanUitkomst(x.p, x.spreiding, eerste), gekozenStelsels.has("huidig"), false, metAflossing);
+    const rijen = totalenRijen(leeg ? x.u : mediaanUitkomst(x.p, x.spreiding, eerste), gekozenStelsels.has("huidig"), medianenOpen, metAflossing);
     return rijen.map(rij => rij.blok || kolommen.map(k => leeg || rij[k]));
   });
-  const rijen = totalenRijen(resultaten[0].u, false, false, metAflossing).map((rij, i) => (rij.blok ? blok(rij.blok, true) : duoRij(rij[0], perScenario.map(cellen => cellen[i]))));
+  const rijen = totalenRijen(resultaten[0].u, false, medianenOpen, metAflossing).map((rij, i) => (rij.blok ? blok(rij.blok, true) : duoRij(rij[0], perScenario.map(cellen => cellen[i]))));
   const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
   element("vm").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
+  element("vm").parentElement.classList.toggle("smal", zichtbaar.length <= SMAL_TOT_EN_MET);
+  koppelUitklapknoppen("vm", medianenOpen, () => toonVergelijkMediaan(resultaten, zichtbaar));
   element("vm").dataset.exporttitel = "Totalen van de mediane simulatie";
   element("vmtoelichting").textContent = `Per scenario de simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels van dat scenario rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan.`
     + (resultaten.some(x => x.vast) ? " Een scenario met een vast rendement heeft geen mediane simulatie." : "");
