@@ -1765,11 +1765,25 @@ body:not(.eenvoudig) #mcgrafieken {
 .plotraster > .spreidingtabellen:last-child {
   order: 3;
 }
-/* Een smalle kolom: het percentage staat onder het bedrag. */
+/* Het percentage staat achter het bedrag, of eronder als de kolom daar te smal voor is. */
+.plotraster .erbij {
+  font-size: 11px;
+}
+.plotraster td:has(.erbij) {
+  white-space: normal; /* past een lang bedrag toch niet, dan gaat alleen het percentage naar de volgende regel */
+}
+.plotraster :is(.bedrag, .erbij) {
+  white-space: nowrap;
+}
 @container (max-width: 540px) {
+  .plotraster .spreidingtabellen :is(th, td) {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+}
+@container (max-width: 510px) {
   .plotraster .erbij {
     display: block;
-    font-size: 11px;
     line-height: 1.2;
   }
 }
@@ -1840,8 +1854,19 @@ body:not(.eenvoudig) #mcgrafieken .w svg text {
   font-size: 13px;
 }
 @media (min-width: 1000px) {
-  body:not(.eenvoudig) .spreidingrij {
+  /* Beide rijen delen deze twee kolommen: de slagingskans en de maximale onttrekking bewegen mee met de totalen en de boxplots. */
+  body:not(.eenvoudig) .spreidingkolommen {
+    display: grid;
+    column-gap: 24px;
     grid-template-columns: minmax(min-content, 2fr) minmax(0, 3fr); /* 40% en 60%, zolang de tabel links past */
+  }
+  /* Een of twee stelsels: de tabel heeft weinig ruimte nodig en de rest is voor de boxplots. */
+  body:not(.eenvoudig) .spreidingkolommen:has(.tweestelsels) {
+    grid-template-columns: minmax(min-content, 380px) minmax(0, 1fr);
+  }
+  body:not(.eenvoudig) .spreidingrij {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
   }
   /* Titel, uitleg en inhoud delen hun rijen, zodat de tabel en de boxplots op dezelfde hoogte beginnen, hoe lang de uitleg ook is. */
   body:not(.eenvoudig) .spreidingrij:has(> .spreidingplots) {
@@ -1882,12 +1907,9 @@ body:not(.eenvoudig) #mcgrafieken .w svg text {
   }
 }
 @media (min-width: 1400px) {
-  /* Vier stelsels met het percentage achter het bedrag; de rij eronder krijgt dezelfde kolommen. */
+  /* Vier stelsels met het percentage achter het bedrag. */
   .spreidingtabellen #mcTotalen.vierstelsels {
     min-width: 612px;
-  }
-  body:not(.eenvoudig) .spreidingrij:has(.vierstelsels) + .spreidingrij {
-    grid-template-columns: minmax(614px, 2fr) minmax(0, 3fr);
   }
 }
 #eindgrafiek h3 {
@@ -2301,12 +2323,14 @@ body.eenvoudig label[data-uitgebreid] {
   }
 }
 
-/* Mediane totalen bij Vergelijken: met weinig scenario's niet breder dan nodig. De eerste kolom verspringt niet bij het uitklappen. */
-.w.smal:has(#vm) {
+/* Resultaten en mediane totalen bij Vergelijken: met weinig scenario's niet breder dan nodig, in het midden van het blok. De eerste kolom verspringt niet bij het uitklappen. */
+.w.smal {
   width: fit-content;
   max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
 }
-.w.smal > #vm {
+.w.smal > table {
   width: auto;
 }
 #vm td:first-child {
@@ -3236,91 +3260,93 @@ body #verg > .vouw:first-child {
           </button>
         </div>
         <p id="spreidingtoelichting" class="zacht alleen-eenvoudig"></p>
-        <!-- Uitgebreid: links de totalen van de mediane simulatie, rechts de boxplots met elk hun tabel eronder. Simpel: alleen de boxplot van het eindvermogen. -->
-        <div class="spreidingrij">
-          <div class="spreidingtabellen" data-uitgebreid>
-            <h4 class="tabelkop">Totalen van de mediane simulatie</h4>
-            <p id="mediaantoelichting" class="uitleg"></p>
-            <div class="w"><table id="mcTotalen"></table></div>
-          </div>
-          <div class="spreidingplots">
-            <h4 class="tabelkop" data-uitgebreid>Boxplots van belasting en eindvermogen</h4>
-            <div class="plotkop">
-              <p class="uitleg" data-uitgebreid>
-                De streep en het getal zijn de mediaan, het vak loopt van
-                het 25e tot 75e percentiel en de lijnen van het 10e tot 90e.
-                Netto is met uitgestelde belasting, bruto zonder.
-              </p>
-              <p class="exportrij">
-                <button
-                  type="button"
-                  data-staafgroep="mcgrafieken"
-                  data-bestand="staafdiagrammen-simulatie.png"
-                >
-                  Exporteer als PNG
-                </button>
-              </p>
+        <div class="spreidingkolommen">
+          <!-- Uitgebreid: links de totalen van de mediane simulatie, rechts de boxplots met elk hun tabel eronder. Simpel: alleen de boxplot van het eindvermogen. -->
+          <div class="spreidingrij">
+            <div class="spreidingtabellen" data-uitgebreid>
+              <h4 class="tabelkop">Totalen van de mediane simulatie</h4>
+              <p id="mediaantoelichting" class="uitleg"></p>
+              <div class="w"><table id="mcTotalen"></table></div>
             </div>
-            <div class="plotraster">
-              <div class="simvak">
-                <div id="mcgrafieken" class="grafieken"></div>
-                <div id="mcbezig" class="simbezig" hidden>
-                  <b role="status">Simulaties worden doorgerekend…</b>
-                  <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
-                  <span class="aantal"></span>
+            <div class="spreidingplots">
+              <h4 class="tabelkop" data-uitgebreid>Boxplots van belasting en eindvermogen</h4>
+              <div class="plotkop">
+                <p class="uitleg" data-uitgebreid>
+                  De streep en het getal zijn de mediaan, het vak loopt van
+                  het 25e tot 75e percentiel en de lijnen van het 10e tot 90e.
+                  Netto is met uitgestelde belasting, bruto zonder.
+                </p>
+                <p class="exportrij">
+                  <button
+                    type="button"
+                    data-staafgroep="mcgrafieken"
+                    data-bestand="staafdiagrammen-simulatie.png"
+                  >
+                    Exporteer als PNG
+                  </button>
+                </p>
+              </div>
+              <div class="plotraster">
+                <div class="simvak">
+                  <div id="mcgrafieken" class="grafieken"></div>
+                  <div id="mcbezig" class="simbezig" hidden>
+                    <b role="status">Simulaties worden doorgerekend…</b>
+                    <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
+                    <span class="aantal"></span>
+                  </div>
+                </div>
+                <div class="spreidingtabellen" data-uitgebreid>
+                  <h4 class="tabelkop">Belasting over de hele periode</h4>
+                  <div class="w"><table id="mcBelasting"></table></div>
+                </div>
+                <div class="spreidingtabellen" data-uitgebreid>
+                  <h4 class="tabelkop">Eindvermogen</h4>
+                  <div class="w"><table id="mcVermogen"></table></div>
                 </div>
               </div>
-              <div class="spreidingtabellen" data-uitgebreid>
-                <h4 class="tabelkop">Belasting over de hele periode</h4>
-                <div class="w"><table id="mcBelasting"></table></div>
-              </div>
-              <div class="spreidingtabellen" data-uitgebreid>
-                <h4 class="tabelkop">Eindvermogen</h4>
-                <div class="w"><table id="mcVermogen"></table></div>
-              </div>
             </div>
           </div>
-        </div>
-        <!-- Eronder: de slagingskans en de maximale onttrekking die daarbij hoort. -->
-        <div class="spreidingrij" data-uitgebreid>
-          <div class="spreidingtabellen">
-            <h4 class="tabelkop">Slagingskans (meer dan € 0 over)</h4>
-            <div class="w"><table id="mcKans"></table></div>
-          </div>
-          <div>
-            <h4 class="tabelkop">
-              Maximale onttrekking bij een gewenste slagingskans
-            </h4>
-            <p class="uitleg">
-              Berekent per stelsel de hoogste onttrekking per jaar (op € 100
-              nauwkeurig, in prijzen van het startjaar) waarbij in minstens het
-              gekozen percentage van de simulaties meer dan € 0 overblijft. De
-              andere invoer blijft gelijk. Het is een nettobedrag: de belasting
-              over je beleggingen is er al af.
-            </p>
-            <div class="maxrij">
-              <label>
-                Gewenste slagingskans (%)
-                <input
-                  type="number"
-                  id="maxKans"
-                  value="95"
-                  min="1"
-                  max="100"
-                  step="1"
-                />
-              </label>
-              <button type="button" id="maxBereken">
-                Bereken maximale onttrekking
-              </button>
-              <span id="maxStatus" class="zacht"></span>
+          <!-- Eronder: de slagingskans en de maximale onttrekking die daarbij hoort. -->
+          <div class="spreidingrij" data-uitgebreid>
+            <div class="spreidingtabellen">
+              <h4 class="tabelkop">Slagingskans (meer dan € 0 over)</h4>
+              <div class="w"><table id="mcKans"></table></div>
             </div>
-            <div class="w"><table id="mcMax"></table></div>
-            <p id="maxPensioen" class="uitleg" hidden>
-              Nettopensioen vanaf de AOW-leeftijd: na box 1-belasting en heffingskortingen, gemiddeld
-              per jaar in die periode en in prijzen van het startjaar. Uit
-              portefeuille is de rest: dividend, verkoop en spaargeld.
-            </p>
+            <div>
+              <h4 class="tabelkop">
+                Maximale onttrekking bij een gewenste slagingskans
+              </h4>
+              <p class="uitleg">
+                Berekent per stelsel de hoogste onttrekking per jaar (op € 100
+                nauwkeurig, in prijzen van het startjaar) waarbij in minstens het
+                gekozen percentage van de simulaties meer dan € 0 overblijft. De
+                andere invoer blijft gelijk. Het is een nettobedrag: de belasting
+                over je beleggingen is er al af.
+              </p>
+              <div class="maxrij">
+                <label>
+                  Gewenste slagingskans (%)
+                  <input
+                    type="number"
+                    id="maxKans"
+                    value="95"
+                    min="1"
+                    max="100"
+                    step="1"
+                  />
+                </label>
+                <button type="button" id="maxBereken">
+                  Bereken maximale onttrekking
+                </button>
+                <span id="maxStatus" class="zacht"></span>
+              </div>
+              <div class="w"><table id="mcMax"></table></div>
+              <p id="maxPensioen" class="uitleg" hidden>
+                Nettopensioen vanaf de AOW-leeftijd: na box 1-belasting en heffingskortingen, gemiddeld
+                per jaar in die periode en in prijzen van het startjaar. Uit
+                portefeuille is de rest: dividend, verkoop en spaargeld.
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -5372,6 +5398,7 @@ function tekenTotalentabel(tabelId, u, inklapbaar) {
   const st = stelselsVan(invoer);
   const kies = ([label, ...cellen]) => [label, ...cellen.filter((cel, i) => st.has(["2029", "huidig", "vab", "geen"][i]))];
   element(tabelId).classList.toggle("vierstelsels", st.size > 3);
+  element(tabelId).classList.toggle("tweestelsels", st.size <= 2);
   const koppen = ["", ...[["2029", "2029-stelsel"], ["Huidig", "Huidig stelsel"], ["VAB", "Vermogensaanwasbelasting"], ["Geen", "Zonder belasting"]].map(([kort, lang]) => `<span title="${lang}">${kort}</span>`)];
   tabelBlokken(tabelId, kies(koppen), totalenRijen(u, st.has("huidig"), inklapbaar ? totalenOpen : null).map(rij => (rij.blok ? rij : kies(rij))));
 }
@@ -5502,7 +5529,7 @@ function toonSpreiding() {
   const koppen = ["", "Laag (10%)", "Mediaan", "Hoog (90%)"];
   // Per percentiel: bedrag gevolgd door het procentuele verschil met hetzelfde percentiel van het huidige stelsel.
   const rij = (label, bron, referentie, laagIsGoed = false) => leeg ? [label, leeg, leeg, leeg] :
-    [label, ...bron.teksten.map((tekst, i) => (referentie ? `${tekst} <span class="erbij">(${verschilSpan(bron.waarden[i], referentie.waarden[i], laagIsGoed)})</span>` : tekst))];
+    [label, ...bron.teksten.map((tekst, i) => (referentie ? `<span class="bedrag">${tekst}</span> <span class="erbij">(${verschilSpan(bron.waarden[i], referentie.waarden[i], laagIsGoed)})</span>` : tekst))];
 
   // Titels voor de export (Reddit-tabel): in de lege eerste cel van de kopregel, met het aantal simulaties.
   const aantalSims = simulatieTekst(invoer);
@@ -6500,6 +6527,10 @@ function vergelijkRijen(rijen, zichtbaar, systemen) {
   return rijen.map(cellen).join("");
 }
 
+// Met weinig scenario's zijn de tabellen met uitkomsten niet breder dan nodig.
+const SMAL_TOT_EN_MET = 3;
+const maakSmal = (tabelId, scenarios) => element(tabelId).parentElement.classList.toggle("smal", scenarios <= SMAL_TOT_EN_MET);
+
 function toonVergelijkResultaten(resultaten, zichtbaar) {
   // Alleen het 2029-stelsel kent uitgestelde belasting; bij de andere stelsels zijn bruto en netto gelijk.
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
@@ -6551,13 +6582,13 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
   ];
   const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
   element("vt").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
+  maakSmal("vt", zichtbaar.length);
   voegMaxRijenToe();
 }
 
 // Totalen van de mediane simulatie van elk scenario, met dezelfde regels als bij Scenario's. Elk scenario heeft een eigen mediane simulatie:
 // die met het middelste netto eindvermogen in het eerste gekozen stelsel.
 const medianenOpen = new Set(); // regels die openstaan: "onttrokken", "kosten" en "belasting"
-const SMAL_TOT_EN_MET = 3; // met zoveel scenario's of minder is de tabel niet breder dan nodig
 function toonVergelijkMediaan(resultaten, zichtbaar) {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id)), [eerste, naam] = systemen[0];
   const kolommen = systemen.map(([id]) => 1 + ["2029", "huidig", "vab", "geen"].indexOf(id));
@@ -6570,7 +6601,7 @@ function toonVergelijkMediaan(resultaten, zichtbaar) {
   const rijen = totalenRijen(resultaten[0].u, false, medianenOpen, metAflossing).map((rij, i) => (rij.blok ? blok(rij.blok, true) : duoRij(rij[0], perScenario.map(cellen => cellen[i]))));
   const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
   element("vm").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
-  element("vm").parentElement.classList.toggle("smal", zichtbaar.length <= SMAL_TOT_EN_MET);
+  maakSmal("vm", zichtbaar.length);
   koppelUitklapknoppen("vm", medianenOpen, () => toonVergelijkMediaan(resultaten, zichtbaar));
   element("vm").dataset.exporttitel = "Totalen van de mediane simulatie";
   element("vmtoelichting").textContent = `Per scenario de simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels van dat scenario rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan.`

@@ -97,6 +97,7 @@ function tekenTotalentabel(tabelId, u, inklapbaar) {
   const st = stelselsVan(invoer);
   const kies = ([label, ...cellen]) => [label, ...cellen.filter((cel, i) => st.has(["2029", "huidig", "vab", "geen"][i]))];
   element(tabelId).classList.toggle("vierstelsels", st.size > 3);
+  element(tabelId).classList.toggle("tweestelsels", st.size <= 2);
   const koppen = ["", ...[["2029", "2029-stelsel"], ["Huidig", "Huidig stelsel"], ["VAB", "Vermogensaanwasbelasting"], ["Geen", "Zonder belasting"]].map(([kort, lang]) => `<span title="${lang}">${kort}</span>`)];
   tabelBlokken(tabelId, kies(koppen), totalenRijen(u, st.has("huidig"), inklapbaar ? totalenOpen : null).map(rij => (rij.blok ? rij : kies(rij))));
 }
@@ -227,7 +228,7 @@ function toonSpreiding() {
   const koppen = ["", "Laag (10%)", "Mediaan", "Hoog (90%)"];
   // Per percentiel: bedrag gevolgd door het procentuele verschil met hetzelfde percentiel van het huidige stelsel.
   const rij = (label, bron, referentie, laagIsGoed = false) => leeg ? [label, leeg, leeg, leeg] :
-    [label, ...bron.teksten.map((tekst, i) => (referentie ? `${tekst} <span class="erbij">(${verschilSpan(bron.waarden[i], referentie.waarden[i], laagIsGoed)})</span>` : tekst))];
+    [label, ...bron.teksten.map((tekst, i) => (referentie ? `<span class="bedrag">${tekst}</span> <span class="erbij">(${verschilSpan(bron.waarden[i], referentie.waarden[i], laagIsGoed)})</span>` : tekst))];
 
   // Titels voor de export (Reddit-tabel): in de lege eerste cel van de kopregel, met het aantal simulaties.
   const aantalSims = simulatieTekst(invoer);

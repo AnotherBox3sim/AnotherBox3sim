@@ -1758,11 +1758,25 @@ body:not(.eenvoudig) #mcgrafieken {
 .plotraster > .spreidingtabellen:last-child {
   order: 3;
 }
-/* Een smalle kolom: het percentage staat onder het bedrag. */
+/* Het percentage staat achter het bedrag, of eronder als de kolom daar te smal voor is. */
+.plotraster .erbij {
+  font-size: 11px;
+}
+.plotraster td:has(.erbij) {
+  white-space: normal; /* past een lang bedrag toch niet, dan gaat alleen het percentage naar de volgende regel */
+}
+.plotraster :is(.bedrag, .erbij) {
+  white-space: nowrap;
+}
 @container (max-width: 540px) {
+  .plotraster .spreidingtabellen :is(th, td) {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+}
+@container (max-width: 510px) {
   .plotraster .erbij {
     display: block;
-    font-size: 11px;
     line-height: 1.2;
   }
 }
@@ -1833,8 +1847,19 @@ body:not(.eenvoudig) #mcgrafieken .w svg text {
   font-size: 13px;
 }
 @media (min-width: 1000px) {
-  body:not(.eenvoudig) .spreidingrij {
+  /* Beide rijen delen deze twee kolommen: de slagingskans en de maximale onttrekking bewegen mee met de totalen en de boxplots. */
+  body:not(.eenvoudig) .spreidingkolommen {
+    display: grid;
+    column-gap: 24px;
     grid-template-columns: minmax(min-content, 2fr) minmax(0, 3fr); /* 40% en 60%, zolang de tabel links past */
+  }
+  /* Een of twee stelsels: de tabel heeft weinig ruimte nodig en de rest is voor de boxplots. */
+  body:not(.eenvoudig) .spreidingkolommen:has(.tweestelsels) {
+    grid-template-columns: minmax(min-content, 380px) minmax(0, 1fr);
+  }
+  body:not(.eenvoudig) .spreidingrij {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
   }
   /* Titel, uitleg en inhoud delen hun rijen, zodat de tabel en de boxplots op dezelfde hoogte beginnen, hoe lang de uitleg ook is. */
   body:not(.eenvoudig) .spreidingrij:has(> .spreidingplots) {
@@ -1875,12 +1900,9 @@ body:not(.eenvoudig) #mcgrafieken .w svg text {
   }
 }
 @media (min-width: 1400px) {
-  /* Vier stelsels met het percentage achter het bedrag; de rij eronder krijgt dezelfde kolommen. */
+  /* Vier stelsels met het percentage achter het bedrag. */
   .spreidingtabellen #mcTotalen.vierstelsels {
     min-width: 612px;
-  }
-  body:not(.eenvoudig) .spreidingrij:has(.vierstelsels) + .spreidingrij {
-    grid-template-columns: minmax(614px, 2fr) minmax(0, 3fr);
   }
 }
 #eindgrafiek h3 {
@@ -2294,12 +2316,14 @@ body.eenvoudig label[data-uitgebreid] {
   }
 }
 
-/* Mediane totalen bij Vergelijken: met weinig scenario's niet breder dan nodig. De eerste kolom verspringt niet bij het uitklappen. */
-.w.smal:has(#vm) {
+/* Resultaten en mediane totalen bij Vergelijken: met weinig scenario's niet breder dan nodig, in het midden van het blok. De eerste kolom verspringt niet bij het uitklappen. */
+.w.smal {
   width: fit-content;
   max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
 }
-.w.smal > #vm {
+.w.smal > table {
   width: auto;
 }
 #vm td:first-child {
