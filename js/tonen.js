@@ -80,36 +80,31 @@ function mediaanUitkomst(p, spreiding, stelsel) {
   return uitCache(`m|${spreidingSleutel(p)}|${nummer}`, () => simuleer(p, maakSimulatieRendementen(p, nummer)));
 }
 
-// Het mediane eindvermogen over alle simulaties, per stelsel. Dat hoeft niet uit dezelfde simulatie te komen als de rest van de tabel.
-const mediaanEind = spreiding => Object.fromEntries(["nieuw", "huidig", "vab", "geen"].map(s => [s, { eind: spreiding[s].bruto.mediaan, netto: spreiding[s].netto.mediaan }]));
-
 // Dezelfde totalen voor de mediane simulatie: de simulatie met het middelste netto eindvermogen, gemeten in het eerste stelsel dat getoond wordt.
 // Alle stelsels rekenen met de rendementen van die ene simulatie, zodat ze eerlijk te vergelijken zijn. leeg: tekst in plaats van de bedragen.
 function toonMediaan(spreiding, leeg) {
   const [id, naam] = STELSELS.find(([stelsel]) => stelselsVan(invoer).has(stelsel));
   const u = leeg ? uitkomst : mediaanUitkomst(invoer, spreiding, id);
-  tekenTotalentabel("mcTotalen", u, false, leeg ? u : mediaanEind(spreiding));
+  tekenTotalentabel("mcTotalen", u, false);
   if (leeg) element("mcTotalen").querySelectorAll("td:not(:first-child)").forEach(cel => { cel.textContent = leeg; }); // zelfde regels, zodat er niets verspringt
   element("mcTotalen").dataset.exporttitel = `Totalen van de mediane simulatie (van ${simulatieTekst(invoer)})`;
   element("mediaantoelichting").textContent = heeftVastRendement(invoer) ? "Dit scenario rekent met een vast rendement. Dan is er geen mediane simulatie."
-    : `De simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan. Die staat onderaan, ter vergelijking.`;
+    : `De simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan bij Eindvermogen.`;
 }
 
 // Tabel met totalen, geordend van inkomsten via uitgaven en belasting naar eindvermogen. inklapbaar: de onderdelen zijn in te klappen.
-// mediaan: zie totalenRijen.
-function tekenTotalentabel(tabelId, u, inklapbaar, mediaan = null) {
+function tekenTotalentabel(tabelId, u, inklapbaar) {
   const st = stelselsVan(invoer);
   const kies = ([label, ...cellen]) => [label, ...cellen.filter((cel, i) => st.has(["2029", "huidig", "vab", "geen"][i]))];
   element(tabelId).classList.toggle("vierstelsels", st.size > 3);
   element(tabelId).classList.toggle("tweestelsels", st.size <= 2);
   const koppen = ["", ...[["2029", "2029-stelsel"], ["Huidig", "Huidig stelsel"], ["VAB", "Vermogensaanwasbelasting"], ["Geen", "Zonder belasting"]].map(([kort, lang]) => `<span title="${lang}">${kort}</span>`)];
-  tabelBlokken(tabelId, kies(koppen), totalenRijen(u, st.has("huidig"), inklapbaar ? totalenOpen : null, undefined, mediaan).map(rij => (rij.blok ? rij : kies(rij))));
+  tabelBlokken(tabelId, kies(koppen), totalenRijen(u, st.has("huidig"), inklapbaar ? totalenOpen : null).map(rij => (rij.blok ? rij : kies(rij))));
 }
 
 // De regels van de tabel met totalen: { blok: "Titel" } of [naam, 2029, huidig, VAB, geen]. metH: met het verschil ten opzichte van het huidige stelsel.
 // open: de regels waarvan de onderdelen openstaan, of null als alles er gewoon staat. metAflossing: ook de regels over het aflossen van de schuld.
-// mediaan: het mediane eindvermogen over alle simulaties (zie mediaanEind), dat dan ter vergelijking onderaan staat.
-function totalenRijen(u, metH, open, metAflossing = u.aflossing > 0, mediaan = null) {
+function totalenRijen(u, metH, open, metAflossing = u.aflossing > 0) {
   const geen = "–";
   // Het verschil met het huidige stelsel staat achter het bedrag, of eronder bij vier stelsels op een smaller scherm (zie css/stijl.css).
   const mv = (bedrag, nieuw, huidig, laagIsGoed) => (metH ? `${bedrag} <span class="erbij">(${verschilSpan(nieuw, huidig, laagIsGoed)})</span>` : bedrag);
@@ -123,7 +118,7 @@ function totalenRijen(u, metH, open, metAflossing = u.aflossing > 0, mediaan = n
   const bedragen = post => perStelsel(x => euroRond(x[post]));
   const gelijk = bedrag => Array(4).fill(euroRond(bedrag)); // voor alle stelsels hetzelfde
   const alleen2029 = bedrag => [euroRond(bedrag), geen, geen, geen];
-  const metHuidig = (post, van = u) => [van.nieuw, van.huidig, van.vab, van.geen].map(x => (x === van.huidig ? euroRond(x[post]) : mv(euroRond(x[post]), x[post], van.huidig[post])));
+  const metHuidig = post => perStelsel(x => (x === u.huidig ? euroRond(x[post]) : mv(euroRond(x[post]), x[post], u.huidig[post])));
   // De kosten staan samen op één regel; uitgeklapt volgen de onderdelen.
   const kosten = [
     ["fonds", "Fondskosten (uit het rendement, bij benadering)", x => x.fondskosten],
@@ -160,11 +155,6 @@ function totalenRijen(u, metH, open, metAflossing = u.aflossing > 0, mediaan = n
     [naam("Bruto", "Bruto eindvermogen"), ...metHuidig("eind")],
     [naam("Netto", "Netto eindvermogen (na uitgestelde belasting)"), ...metHuidig("netto")],
     ...(metAflossing ? [[naam("Restschuld", "Schuld die aan het einde nog openstaat; niet van het eindvermogen afgetrokken"), ...gelijk(u.restschuld)]] : []),
-    ...(mediaan ? [
-      { blok: "Ter vergelijking: mediaan van alle simulaties" },
-      [naam("Bruto", "Mediaan van het bruto eindvermogen over alle simulaties; niet van deze ene simulatie"), ...metHuidig("eind", mediaan)],
-      [naam("Netto", "Mediaan van het netto eindvermogen (na uitgestelde belasting) over alle simulaties; niet van deze ene simulatie"), ...metHuidig("netto", mediaan)],
-    ] : []),
   ];
 }
 

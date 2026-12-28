@@ -73,9 +73,6 @@ try {
     const medianen = await f.js(`const cel = (tabel, naam, k) => [...element(tabel).rows].find(r => r.cells[0].textContent === naam).cells[k].textContent.split(" (")[0];
       return [1, 1 + gekozenStelsels.size * (tabbladen.length - 1)].map(k => [cel("vm", "Netto", k), cel("vt", "Mediaan netto eindvermogen", k)]);`);
     meld(medianen.every(([a, b]) => a === b && a.includes("€")), `${breedte} Vergelijken: totalen van de mediane simulatie kloppen (${medianen.map(m => m[0]).join(", ")})`);
-    const onderaan = await f.js(`const rijen = (id, tekst) => [...element(id).rows].filter(r => r.cells[0].textContent === tekst).at(-1).cells[1].textContent.split(" (")[0];
-      return ["Bruto", "Netto"].map(post => [rijen("vm", post), rijen("vt", "Mediaan " + post.toLowerCase() + " eindvermogen")]);`);
-    meld(onderaan.every(([a, b]) => a === b && a.includes("€")), `${breedte} Vergelijken: onder de mediane simulatie staat de mediaan van alle simulaties (${onderaan.map(m => m[0]).join(", ")})`);
     const teLaag = onderkant.filter(([, onder]) => onder > hoogte).map(([naam, onder]) => `${naam} (${onder})`);
     if (breedte >= 1920) meld(!teLaag.length, `${breedte} Vergelijken: de invoer past onder de grafiek${teLaag.length ? ": niet " + teLaag.join(", ") : ""}`);
     await foto(`${breedte}-vergelijken`);
