@@ -2,7 +2,7 @@
 // Scenario-tabbladen: opslaan, kiezen, hernoemen, verplaatsen en de hoofdtabs.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
-const leesVelden = () => ({ ...Object.fromEntries(SIMVELDEN.map(([id]) => [id, leesVeld(id)])), eenmalige: kopie(eenmaligen), inleggen: kopie(inleggen), aflossingen: kopie(aflossingen) });
+const leesVelden = () => ({ ...Object.fromEntries(SIMVELDEN.map(([id]) => [id, leesVeld(id)])), eenmalige: kopie(eenmaligen), inleggen: kopie(inleggen), aflossingen: kopie(aflossingen), ...kopie(onttrekStappen) });
 
 const kopie = x => JSON.parse(JSON.stringify(x));
 
@@ -48,14 +48,50 @@ function zetAflossenOm(w) {
   delete w.afSpaar;
 }
 
-// Scenario's uit een oudere versie onttrokken altijd aan het einde van het jaar; dat blijft zo, zodat hun uitkomsten niet veranderen.
-// Een scenario zonder ingevulde waarden is nieuw en krijgt de standaard (1 januari).
-function zetOnttrekmomentOm(w) {
-  if (w.wbegin === undefined && w.W0 !== undefined) w.wbegin = 0;
+// Een eerdere versie had een eindjaar (tot en met); nu is dat een kolom die een jaar later begint, zonder bedrag.
+function zetEindjarenOm(w) {
+  [["wme", "wmStappen"], ["we", "wjStappen"]].forEach(([oud, naam]) => {
+    if (w[naam] === undefined && +w[oud] > 0) w[naam] = [{ jaar: +w[oud] + 1, bedrag: "" }];
+    delete w[oud];
+  });
+}
+
+// De tabellen met de onttrekking per maand en per jaar. Tijdens het typen verandert alleen het aantal kolommen, zodat je in het veld blijft.
+const stapCel = (naam, i, k, waarde) => `<td data-stap><input data-stappen="${naam}" data-i="${i}" data-k="${k}" type="${naam === "wmStappen" || k === "jaar" ? "number" : "text"}"`
+  + ` step="any" inputmode="decimal" value="${veilig(waarde)}" aria-label="${k === "jaar" ? "Startjaar" : "Bedrag"} in kolom ${i + 2}"></td>`;
+function tekenStappen() {
+  Object.keys(STAPTABELLEN).forEach(naam => {
+    element(naam).querySelectorAll("td[data-stap]").forEach(cel => cel.remove());
+    vulStappenAan(onttrekStappen[naam]);
+    werkStappenBij(naam);
+  });
+}
+function werkStappenBij(naam) {
+  const lijst = onttrekStappen[naam], rijen = [...element(naam).tBodies[0].rows], { jaar, bedrag } = STAPTABELLEN[naam];
+  rijen.forEach((rij, r) => {
+    const k = r ? "bedrag" : "jaar", cellen = rij.querySelectorAll("td[data-stap]");
+    [...cellen].slice(lijst.length).forEach(cel => cel.remove());
+    for (let i = cellen.length; i < lijst.length; i++) rij.insertAdjacentHTML("beforeend", stapCel(naam, i, k, lijst[i][k]));
+  });
+  element(naam).style.setProperty("--kolommen", lijst.length + 1);
+  const eindjaar = (Math.round(+element("startjaar").value) || STARTJAAR) + (Math.round(+element("n").value) || 0); // het eerste jaar na de simulatie
+  let vorige = +element(jaar).value;
+  const [jaren, bedragen] = rijen.map(rij => [...rij.querySelectorAll("td[data-stap] input")]);
+  lijst.forEach((stap, i) => {
+    const metBedrag = heeftBedrag(stap.bedrag), fout = metBedrag && !(+stap.jaar > 0) ? "Vul een jaar in; zonder jaar telt dit bedrag niet mee"
+      : +stap.jaar > 0 && +stap.jaar <= vorige ? "Dit jaar moet later zijn dan het jaar in de vorige kolom" : "";
+    jaren[i].placeholder = metBedrag ? "jaar" : eindjaar;
+    bedragen[i].placeholder = "0";
+    jaren[i].classList.toggle("fout", !!fout);
+    jaren[i].title = fout;
+    if (+stap.jaar > 0) vorige = +stap.jaar;
+  });
 }
 
 function vulVelden(tab) {
   zetAflossenOm(tab.waarden);
+  zetEindjarenOm(tab.waarden);
+  onttrekStappen = Object.fromEntries(Object.keys(STAPTABELLEN).map(naam => [naam, kopie(stappenVanTab(tab, naam))]));
   eenmaligen = kopie(eenmaligenVanTab(tab));
   inleggen = kopie(inleggenVanTab(tab));
   aflossingen = kopie(aflossingenVanTab(tab));
@@ -65,6 +101,7 @@ function vulVelden(tab) {
   // Oudere tabbladen hadden "Inkomsten per jaar" (K0); dat wordt omgerekend naar een maandbedrag.
   if (tab.waarden.Km === undefined && tab.waarden.K0 !== undefined) tab.waarden.Km = Math.round((+tab.waarden.K0 || 0) / 12);
   SIMVELDEN.forEach(([id, , standaard]) => zetVeld(id, tab.waarden[id] ?? standaard));
+  tekenStappen(); // na de velden: de jaren hangen af van het startjaar en het aantal jaren
   toonEigenTarief();
 }
 
@@ -156,6 +193,7 @@ function kies(i) {
 }
 
 function wijzig() {
+  Object.keys(STAPTABELLEN).forEach(naam => { vulStappenAan(onttrekStappen[naam]); werkStappenBij(naam); });
   Object.assign(tabbladen[actief], { waarden: leesVelden() });
   bewaar();
   herbereken(); // de tabbladen worden hier niet opnieuw opgebouwd: een klik op een tabblad direct na het typen zou anders verloren gaan

@@ -699,13 +699,16 @@ function toonSpreidingOfReken() {
   if (spreidingOntbreekt(invoer)) rekenSimulaties([invoer], "mcbezig", toonSpreiding, toonSpreidingOfReken);
 }
 
+// De invoer met één vast bedrag per jaar in plaats van de ingevulde bedragen en percentages; een kolom met 0 (gestopt of een pauze) blijft 0.
+const metJaarbedrag = (p, bedrag) => ({ ...p, W0: bedrag, Wp: 0, wjStappen: p.wjStappen.map(s => ({ jaar: s.jaar, bedrag: s.bedrag > 0 || s.pct > 0 ? bedrag : 0, pct: 0 })) });
+
 // Welk deel van een onttrekking per jaar (bedrag) is nettopensioen? Per periode (vóór en vanaf de AOW-leeftijd) het gemiddelde
 // per jaar, in prijzen van het startjaar. Het nettopensioen hangt via de heffingskortingen af van het box 3 inkomen en dus van de rendementen;
 // daarom het gemiddelde over een aantal simulaties. Geeft [{ van, tot, pensioen }], of een lege lijst als er geen pensioen is.
 const PENSIOENSIMULATIES = 100;
 function pensioenPerPeriode(p, id, bedrag) {
   if (!(bedrag > 0) || !(p.pensA > 0)) return [];
-  const q = { ...p, W0: bedrag, Wp: 0 }, aantal = p.ahkaan >= 1 ? Math.min(PENSIOENSIMULATIES, p.sims) : 1;
+  const q = metJaarbedrag(p, bedrag), aantal = p.ahkaan >= 1 ? Math.min(PENSIOENSIMULATIES, p.sims) : 1;
   const jaren = Array.from({ length: p.n }, (_, i) => ({ jaar: p.startjaar + i, pensioen: 0 }));
   for (let nummer = 0; nummer < aantal; nummer++) {
     simuleer(q, maakSimulatieRendementen(q, nummer)).jarenNominaal.forEach((rij, i) => {
@@ -715,9 +718,9 @@ function pensioenPerPeriode(p, id, bedrag) {
     });
   }
   const perioden = [];
-  jaren.filter(({ jaar }) => inPeriode(jaar, p.ws, p.we)).forEach(({ jaar, pensioen }) => {
+  jaren.filter(({ jaar }) => kolomInJaar(jaarKolommen(q), jaar).bedrag > 0).forEach(({ jaar, pensioen }) => {
     const met = pensioen >= 0.5, laatste = perioden[perioden.length - 1];
-    if (laatste?.met === met) { laatste.tot = jaar; laatste.lijst.push(pensioen); }
+    if (laatste?.met === met && laatste.tot === jaar - 1) { laatste.tot = jaar; laatste.lijst.push(pensioen); }
     else perioden.push({ met, van: jaar, tot: jaar, lijst: [pensioen] });
   });
   if (!perioden.some(({ met }) => met)) return [];
@@ -736,7 +739,7 @@ async function zoekMaxOnttrekking(p, doel, st, mag, melding) {
   const { sims } = p;
   // Het minimale spaargeld blijft altijd staan. "Leeg" betekent dus: het eindvermogen is niet meer dan wat bij een
   // onbetaalbaar hoge onttrekking overblijft (zonder minimaal spaargeld is dat 0).
-  const leeg = p.spaarMin > 0 ? simuleer({ ...p, W0: 1e15, Wp: 0 }, maakSimulatieRendementen(p, 0)) : null;
+  const leeg = p.spaarMin > 0 ? simuleer(metJaarbedrag(p, 1e15), maakSimulatieRendementen(p, 0)) : null;
   const metingen = STELSELS.filter(([id]) => st.has(id)).map(([id]) => {
     const post = id === "2029" ? "nieuw" : id; // 2029-stelsel: bruto, vóór uitgestelde belasting
     return { id, plek: BEWAARD.findIndex(([stelsel, wat]) => stelsel === post && wat === "eind"), bodem: leeg ? leeg[post].eind : 0,
@@ -748,7 +751,7 @@ async function zoekMaxOnttrekking(p, doel, st, mag, melding) {
     melding(++geprobeerd);
     const open = [];
     for (let i = 0; i < aantal; i++) if (meting.goed[i] < w && meting.mis[i] > w) open.push(i);
-    const q = { ...p, W0: w, Wp: 0 }, stukken = [];
+    const q = metJaarbedrag(p, w), stukken = [];
     for (let van = 0; van < open.length; van += STUKGROOTTE) {
       const nummers = open.slice(van, van + STUKGROOTTE);
       const bewaar = (getallen, begin) => {

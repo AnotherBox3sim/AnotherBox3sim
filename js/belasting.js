@@ -332,18 +332,22 @@ function inkomenInJaar(p, jaar, startjaar, index) {
   return { g: p.b1index >= 1 ? index : 1, aow, box1, pensioen }; // g: schaal voor schijfgrenzen en heffingskorting
 }
 
+// De kolommen van de onttrekking per maand en per jaar: elk een jaar, een bedrag en een percentage. In een jaar geldt de laatste kolom die al is begonnen.
+const maandKolommen = p => [{ jaar: p.wms, bedrag: p.Wm, pct: 0 }, ...p.wmStappen];
+const jaarKolommen = p => [{ jaar: p.ws, bedrag: p.W0, pct: p.Wp || 0 }, ...p.wjStappen];
+const kolomInJaar = (kolommen, jaar) => kolommen.findLast(k => k.jaar <= jaar) || { bedrag: 0, pct: 0 };
+
 // Gewenste onttrekking in een jaar, vóór aftrek van het nettopensioen. Vaste bedragen stijgen mee met de inflatie (eenmalige naar keuze);
 // percentages niet, die volgen het vermogen.
 function onttrekkingInJaar(p, jaar, index) {
-  const maandelijks = inPeriode(jaar, p.wms, p.wme) ? p.Wm * 12 * index : 0; // maandbedrag, per jaar twaalf keer
-  const jaarlijksActief = inPeriode(jaar, p.ws, p.we);
-  const periodiek = (jaarlijksActief ? p.W0 * index : 0) + maandelijks;
+  const maandelijks = kolomInJaar(maandKolommen(p), jaar).bedrag * 12 * index; // maandbedrag, per jaar twaalf keer
+  const jaarlijks = kolomInJaar(jaarKolommen(p), jaar), jaarbedrag = jaarlijks.bedrag * index, jaarlijksPct = jaarlijks.pct / 100;
+  const periodiek = jaarbedrag + maandelijks;
   const vandaag = p.eenmalige.filter(e => e.jaar === jaar).map(e => ({ ...e, bedrag: (e.bedrag || 0) * (p.eoinf >= 1 ? index : 1) }));
   const eenmalig = telOp(vandaag, e => e.bedrag);
-  const opBegin = p.wbegin >= 1 && jaarlijksActief; // de onttrekking per jaar gaat er dan op 1 januari af (zie beginOnttrekking)
-  const jaarlijksPct = jaarlijksActief ? (p.Wp || 0) / 100 : 0;
+  const opBegin = p.wbegin >= 1; // de onttrekking per jaar gaat er dan op 1 januari af (zie beginOnttrekking)
   const pct = telOp(vandaag, e => e.pct || 0) + (opBegin ? 0 : jaarlijksPct); // percentages aan het einde van het jaar: eenmalige plus het jaarlijkse
-  return { begin: { bedrag: opBegin ? p.W0 * index : 0, pct: opBegin ? jaarlijksPct : 0 }, maandelijks, periodiek, eenmalig, gewenst: periodiek + eenmalig, pct,
+  return { begin: { bedrag: opBegin ? jaarbedrag : 0, pct: opBegin ? jaarlijksPct : 0 }, maandelijks, periodiek, eenmalig, gewenst: periodiek + eenmalig, pct,
     // Deel dat direct wordt herbelegd: vaste bedragen apart, bij percentages als gewogen gemiddelde (het jaarlijkse percentage wordt niet herbelegd).
     herbelegVast: telOp(vandaag, e => e.bedrag * e.herbeleg),
     herbelegDeel: pct > 0 ? telOp(vandaag, e => (e.pct || 0) * e.herbeleg) / pct : 0 };
@@ -351,7 +355,7 @@ function onttrekkingInJaar(p, jaar, index) {
 
 // Inleg in een jaar. De periodieke inleg (inleg per jaar, inkomsten per maand) stopt vanaf het jaar waarin de onttrekking begint; eenmalige inleg blijft staan.
 function inlegInJaar(p, jaar, index) {
-  const stop = Math.min(p.W0 > 0 || p.Wp > 0 ? p.ws : Infinity, p.Wm > 0 ? p.wms : Infinity);
+  const stop = Math.min(...[...maandKolommen(p), ...jaarKolommen(p)].map(k => (k.bedrag > 0 || k.pct > 0 ? k.jaar : Infinity)));
   const inflatie = p.iinf >= 1 ? index : 1; // naar keuze meestijgen met inflatie
   const eenmalig = telOp(p.eenmaligeInleg.filter(e => e.jaar === jaar), e => e.bedrag) * (p.eiinf >= 1 ? index : 1);
   return { inleg: (jaar < stop && inPeriode(jaar, p.is, p.ie) ? p.I0 * inflatie : 0) + eenmalig,

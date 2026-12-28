@@ -100,6 +100,10 @@ function toonVergelijking() {
           return invoerRij("Eenmalige onttrekking", zichtbaar.map(({ tab }) =>
             veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")));
         }
+        if (id.startsWith("@")) { // de volgende kolommen van de onttrekking per maand of per jaar
+          return invoerRij("Daarna (jaar: bedrag)", zichtbaar.map(({ tab }) => veilig(stappenAlsTekst(stappenVanTab(tab, id.slice(1))) || "geen")), id.slice(1),
+            "Vanaf welk jaar het bedrag verandert, bijvoorbeeld 2040: 2000; 2050: 0. Met 0 stopt de onttrekking.");
+        }
         const [, label, standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
         return invoerRij((metKopjes && KORTE_NAMEN[id]) || (eenvoudig && SIMPELE_NAMEN[id]) || VERGELIJKNAMEN[id] || label, zichtbaar.map(({ tab }) => {
           const waarde = tab.waarden[id] ?? standaard;

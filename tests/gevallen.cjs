@@ -17,7 +17,7 @@ const TARIEVEN = { t1: 35.5, t2: 38.5, grens: 60000, vrij: 1800, th: 36, f: 6.38
   b1ta1: 17.94, ahkamax: 1584, ahkaperc: 3.174, okmax: 2100, okpunt: 46718, okperc: 15, aokmax: 549 };
 const basis = VELDEN => ({ ...Object.fromEntries(VELDEN.map(([id, , waarde]) => [id, +waarde || 0])), ...TARIEVEN,
   wbegin: 0, // onttrekken aan het einde van het jaar; de tests voor 1 januari zetten hem aan
-  startjaar: 2029, is: 2029, ks: 2029, ws: 2029, wms: 2029, afStart: 2029, Wp: 0, eenmalige: [], eenmaligeInleg: [], aflossingen: [] });
+  startjaar: 2029, is: 2029, ks: 2029, ws: 2029, wms: 2029, afStart: 2029, Wp: 0, wmStappen: [], wjStappen: [], eenmalige: [], eenmaligeInleg: [], aflossingen: [] });
 
 function willekeur(zaad) { // mulberry32: een kleine reeks die bij hetzelfde zaad altijd gelijk is
   return () => {
@@ -44,6 +44,8 @@ function maakGeval(VELDEN, nummer) {
     afMaandUit: kies({}, { bedrag: 400 }, { pct: 0.5 }), afKlaarUit: kies({}, { pct: 1 }), afIneensUit: kies({}, { bedrag: 1e4 }),
     aflossingen: kies([], [{ jaar: 2031, bedrag: 2e4, uit: kies({}, { pct: 0.4 }) }]), eenmaligeInleg: kies([], [{ jaar: 2031, bedrag: 2e4 }]),
     eenmalige: kies([], [{ jaar: 2033, pct: 0.1, herbeleg: kies(0, 0.5) }, { jaar: 2033, bedrag: 2e4, herbeleg: kies(0, 0.3) }]) };
+  // Een eindjaar (tot en met) is nu een kolom zonder bedrag vanaf het jaar erna.
+  [["we", "wjStappen"], ["wme", "wmStappen"]].forEach(([eind, naam]) => { if (p[eind]) p[naam] = [{ jaar: p[eind] + 1, bedrag: 0, pct: 0 }]; delete p[eind]; });
   return { p, rendementen: Array.from({ length: jaar(5, 30) }, () => tussen(-25, 35) / 100) };
 }
 

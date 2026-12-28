@@ -35,6 +35,16 @@ try {
     if (breedte >= 1440) meld(uitgebreid.breed, `${breedte} Uitgebreid: niet breder dan het scherm`);
     await foto(`${breedte}-uitgebreid`);
 
+    const stappen = await f.js(`const vul = (k, i, waarde) => { const veld = document.querySelector('#wjStappen [data-k="' + k + '"][data-i="' + i + '"]'); veld.value = waarde; ["input", "change"].forEach(soort => veld.dispatchEvent(new Event(soort, { bubbles: true }))); };
+      const kolommen = () => element("wjStappen").rows[0].cells.length - 1, uit = [kolommen()];
+      vul("jaar", 0, 2035); vul("bedrag", 0, "4%"); uit.push(kolommen());
+      vul("jaar", 1, 2040); uit.push(JSON.stringify(leesInvoer().wjStappen), tabbladen[0].waarden.wjStappen.length);
+      for (let i = 1; i < 5; i++) { vul("jaar", i, 2040 + i); vul("bedrag", i, 100000 + i); }
+      const vak = element("wjStappen").parentElement; uit.push(kolommen(), innerWidth < 1400 || vak.scrollWidth <= vak.clientWidth);
+      for (let i = 4; i >= 0; i--) { vul("bedrag", i, ""); } vul("jaar", 0, ""); uit.push(kolommen());
+      return uit.join(" ");`);
+    meld(stappen === '2 3 [{"jaar":2035,"bedrag":0,"pct":4},{"jaar":2040,"bedrag":0,"pct":0}] 2 6 true 2', `${breedte} Uitgebreid: de tabel met onttrekkingen krijgt er een kolom bij na een bedrag, tot zes (${stappen})`);
+    await f.klaar();
     await f.js(`tabbladen.push({ ...kopie(tabbladen[0]), naam: "Tweede" }); tabbladen.at(-1).waarden.W0 = "4%"; kies(tabbladen.length)`);
     await f.klaar();
     const onderkant = await f.js(`return [...document.querySelectorAll("#vitabs button")].map(k => k.textContent).map(naam => {
