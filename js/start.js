@@ -587,6 +587,7 @@ if (!Array.isArray(tabbladen) || !tabbladen.length) {
     // Derde voorbeeld: 20 jaar lang € 100 per maand inleggen, daarna € 500 per maand onttrekken.
     { naam: "50k 100pm onttrekking", waarden: { ...voorbeeld, ks: begin, ke: begin + 19, Wm: 500, wms: begin + 20 }, inVergelijking: true },
   ];
+  zetWeergave("eenvoudig"); // de voorbeelden beginnen in Simpel, ook als er nog een oude keuze voor Uitgebreid is bewaard
 }
 
 // Elk tabblad krijgt een vast nummer; daar hangt zijn kleur in de grafiek aan.

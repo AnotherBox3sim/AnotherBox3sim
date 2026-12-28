@@ -140,6 +140,16 @@ try {
   meld(pensioen === '[{"van":2030,"tot":2035,"pensioen":0},{"van":2036,"tot":2048,"pensioen":23000}]', `maximale onttrekking, deel nettopensioen: ${pensioen}`);
   await f.ga(new URL("box3-rekentool.html", PROJECT).href);
   meld(await f.js(`return typeof uitkomst === "object" && HOOFDTABS.length === document.querySelectorAll("#hoofdtabs button").length`), "box3-rekentool.html werkt");
+  // De voorbeelden openen in Simpel, ook met een oude keuze voor Uitgebreid. Bij eigen scenario's blijft de gekozen weergave staan.
+  const start = [];
+  for (const eigen of [false, true]) {
+    await f.js(`localStorage.clear(); localStorage.setItem(WEERGAVEOPSLAG, "uitgebreid"); if (${eigen}) localStorage.setItem(OPSLAG, JSON.stringify([{ naam: "Eigen", waarden: {}, inVergelijking: true }]));`);
+    await f.ga(new URL("index.html", PROJECT).href);
+    await f.klaar();
+    start.push(await f.js(`return [tabbladen[0].naam, document.querySelector("#weergaverij .aan").dataset.weergave, document.body.classList.contains("eenvoudig"), localStorage.getItem(WEERGAVEOPSLAG)].join(" ")`));
+  }
+  await f.js(`localStorage.clear()`);
+  meld(start.join(" | ") === "50k 100pm eenvoudig true eenvoudig | Eigen uitgebreid false uitgebreid", `de voorbeelden openen in Simpel, eigen scenario's in de gekozen weergave (${start.join(" | ")})`);
   meld(!f.fouten.length, `geen JavaScript-fouten${f.fouten.length ? ": " + f.fouten.join(" | ") : ""}`);
 } catch (fout) {
   meld(false, fout.message);
