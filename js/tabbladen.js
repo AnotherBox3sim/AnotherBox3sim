@@ -88,7 +88,14 @@ function werkStappenBij(naam) {
   });
 }
 
+// Een eerdere versie had een apart vinkje voor het gemiddelde van de dataset.
+function zetVastRendementOm(w) {
+  if (+w.gemrend >= 1) w.gemmu = 1;
+  delete w.gemrend;
+}
+
 function vulVelden(tab) {
+  zetVastRendementOm(tab.waarden);
   zetAflossenOm(tab.waarden);
   zetEindjarenOm(tab.waarden);
   onttrekStappen = Object.fromEntries(Object.keys(STAPTABELLEN).map(naam => [naam, kopie(stappenVanTab(tab, naam))]));

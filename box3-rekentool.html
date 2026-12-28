@@ -4165,7 +4165,6 @@ const VELDEN = [
   ["stvab", "VAB", 0, "checkbox"],
   ["stgeen", "Zonder belasting", 0, "checkbox"],
   ["eigen2029", "Eigen tarief en vrijstelling 2029-stelsel", 0, "checkbox"],
-  ["gemrend", "Reken met vast gemiddeld rendement dataset", 0, "checkbox"],
   ["gemmu", "Reken met vast gemiddeld rendement", 0, "checkbox"],
   ["e1", "Eigen tarief 2029 laag (%)", 35.5],
   ["e2", "Eigen tarief 2029 hoog (%)", 38.5],
@@ -4249,7 +4248,7 @@ const GROEPEN = [
   ["Looptijd en inflatie", [
     "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel",
     "#Leeftijd", "leeftijd", "aow",
-    "#Rekenen met vast rendement", "gemrend", "gemmu",
+    "#Rekenen met vast rendement", "gemmu",
   ]],
 ];
 {
@@ -4321,8 +4320,7 @@ const VELDUITLEG = {
   st2029: { label: "2029-stelsel", tip: "Welke stelsels dit scenario toont in de grafieken en tabellen. Minimaal één stelsel blijft geselecteerd. Standaard staan het 2029-stelsel en het huidige stelsel aan." },
   sthuidig: { label: "Huidig stelsel", tip: "Toon het huidige stelsel (forfaitair, met tegenbewijs) in dit scenario. Zonder het huidige stelsel verdwijnen ook de percentages ten opzichte van het huidige stelsel." },
   eigen2029: { label: "Eigen tarief en vrijstelling", tip: "Gebruik voor het 2029-stelsel in dit scenario een eigen tarief en heffingsvrij resultaat, in plaats van de waarden op het tabblad Belastingtarieven. Alleen dit scenario; de andere stelsels en scenario's blijven ongewijzigd." },
-  gemmu: { label: "Reken met vast gemiddeld rendement", tip: "Elk jaar krijgt in dit scenario hetzelfde rendement: het gemiddelde (samengestelde jaarrendement) van de gekozen normale of Student-t-verdeling, zoals ingesteld bij Rendementen en simulaties. De spreiding over de simulaties blijft op de verdeling gebaseerd. Dit geldt alleen voor dit scenario." },
-  gemrend: { label: "Reken met vast gemiddeld rendement dataset", tip: "Elk jaar krijgt in dit scenario hetzelfde rendement: het samengestelde jaargemiddelde van de geladen historische data (met dividend zoals ingesteld). Dit geldt alleen voor dit scenario en alleen als er data is geladen; de spreiding over de simulaties blijft op de historische data gebaseerd." },
+  gemmu: { label: "Reken met vast gemiddeld rendement", tip: "Elk jaar krijgt in dit scenario hetzelfde rendement. Reken je met historische data, dan is dat het samengestelde jaargemiddelde van de geladen data (met dividend zoals ingesteld). Reken je met een normale of Student-t-verdeling, dan is het het gemiddelde van die verdeling, zoals ingesteld bij Rendementen en simulaties. Dit geldt alleen voor dit scenario. De spreiding over de simulaties blijft op de data of de verdeling gebaseerd." },
   e1: { label: "Tarief laag (%)", tip: "Tarief over het deel van het resultaat tot de schijfgrens (zie Belastingtarieven). Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
   e2: { label: "Tarief hoog (%)", tip: "Tarief over het deel van het resultaat boven de schijfgrens. Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
   evrij: { label: "Heffingsvrij resultaat p.p. (€)", tip: "In het 2029-stelsel is de vrijstelling een bedrag aan resultaat (rendement) per persoon, geen vermogen. Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
@@ -4433,7 +4431,7 @@ const WEERGAVEOPSLAG = "box3-weergave";
 const SIMPELE_GROEPEN = [
   ["Vermogen en inkomen", ["V0", "S0", "D0", "dy", "rs", "rd"]],
   ["Inleg en onttrekking", ["Km", "ks", "Wm", "wms", "iinf"]],
-  ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
+  ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemmu"]],
 ];
 // Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de drie langste zijn gesplitst,
 // zodat elk tabblad onder de grafiek op het scherm past. Per groep: het kopje waar het tweede deel begint en de twee namen.
@@ -4461,7 +4459,7 @@ const VERGELIJKNAMEN = {
   spaarEerst: "Eerst uit spaargeld onttrekken", spaarMin: "Minimaal spaargeld (€)",
   fonds: "Fondskosten (% per jaar)", kosten: "Brokerkosten (% per jaar)", tk: "Transactiekosten (%)", aftrek: "Brokerkosten aftrekbaar (2029)",
   harvest: "Tax gain harvesting (2029)", uit: "Belasting uit de portefeuille", eigen2029: "Eigen tarief en vrijstelling (2029)",
-  reeel: "Reële waarden tonen", gemrend: "Vast gemiddeld rendement (dataset)", gemmu: "Vast gemiddeld rendement",
+  reeel: "Reële waarden tonen", gemmu: "Vast gemiddeld rendement",
 };
 // In de simpele weergave staan er geen kopjes boven en bestaan inleg en onttrekking per jaar niet.
 const SIMPELE_NAMEN = {
@@ -4652,9 +4650,9 @@ function leesInvoer() {
     p.sigma = Math.max(0, +element("sigma").value || 0);
     p.nu = p.bron === "student" ? Math.min(100, Math.max(2.5, +element("nu").value || 5)) : 0;
   }
-  // Per tabblad: rekenen met het vaste gemiddelde uit de dataset (alleen als er data is geladen).
+  // Per tabblad: rekenen met het vaste gemiddelde, van de dataset (als er data is geladen) of van de verdeling.
   const verdeling = p.bron === "normaal" || p.bron === "student";
-  if (p.gemrend >= 1 && heeftData() && p.bron === "historisch") { p.bron = "data-gemiddeld"; p.reeks = 0; p.vastRend = 0; } else p.gemrend = 0;
+  if (p.gemmu >= 1 && heeftData() && p.bron === "historisch") { p.bron = "data-gemiddeld"; p.reeks = 0; p.vastRend = 0; }
   if (!verdeling) p.gemmu = 0; // alleen bij een normale of Student-t-verdeling: elk jaar het gemiddelde (mu) van de verdeling
   return p;
 }
@@ -4692,27 +4690,30 @@ function toonEigenTarief() {
 
 // Het blok "Rekenen met vast rendement": welke keuze er zichtbaar is hangt af van de bron van de rendementen.
 // Rekent het tabblad al met een vast rendement, dan staat er in plaats van de vinkjes een zin met dat rendement.
+// Het vinkje hoort bij historische data (als die geladen is) en bij een verdeling; bij de andere bronnen is het rendement al vast.
+function vastRendementRelevant() {
+  const bron = element("bron").value;
+  return bron === "historisch" ? heeftData() : bron === "normaal" || bron === "student";
+}
 function toonVastRendement() {
   const bron = element("bron").value;
   const sub = document.querySelector('.sub[data-sub="Rekenen met vast rendement"]');
   if (!sub) return;
-  const labelRend = element("gemrend").closest("label"), labelMu = element("gemmu").closest("label");
+  const label = element("gemmu").closest("label");
   let tekst = element("vastrendtekst");
   if (!tekst) {
     tekst = document.createElement("p");
     tekst.id = "vastrendtekst";
     tekst.className = "zacht";
-    labelRend.parentNode.before(tekst);
+    label.parentNode.before(tekst);
   }
   let zin = "";
   if (bron === "vast") zin = `${(+element("vastRend").value || 0).toLocaleString("nl-NL", { maximumFractionDigits: 2 })}% per jaar`;
   else if (bron === "data-gemiddeld" && heeftData()) zin = procent(schatVerdeling().mu / 100) + " per jaar";
   tekst.textContent = zin ? `We rekenen met het volgende vaste rendement: ${zin}.` : "";
   tekst.hidden = !zin;
-  const verdeling = bron === "normaal" || bron === "student";
-  labelRend.hidden = !(bron === "historisch" && heeftData());
-  labelMu.hidden = !verdeling;
-  if (!document.body.classList.contains("eenvoudig")) sub.hidden = !zin && labelRend.hidden && labelMu.hidden;
+  label.hidden = !vastRendementRelevant();
+  if (!document.body.classList.contains("eenvoudig")) sub.hidden = !zin && label.hidden;
 }
 
 // Blok met tabbladen: de titels zijn knoppen, de gekozen titel is gekleurd. Met de pijltjestoetsen ga je naar de titel ernaast.
@@ -6465,7 +6466,14 @@ function werkStappenBij(naam) {
   });
 }
 
+// Een eerdere versie had een apart vinkje voor het gemiddelde van de dataset.
+function zetVastRendementOm(w) {
+  if (+w.gemrend >= 1) w.gemmu = 1;
+  delete w.gemrend;
+}
+
 function vulVelden(tab) {
+  zetVastRendementOm(tab.waarden);
   zetAflossenOm(tab.waarden);
   zetEindjarenOm(tab.waarden);
   onttrekStappen = Object.fromEntries(Object.keys(STAPTABELLEN).map(naam => [naam, kopie(stappenVanTab(tab, naam))]));
@@ -6616,14 +6624,6 @@ function toonTabkeuze() {
   });
 }
 
-// Het vinkje voor een vast gemiddeld rendement hoort alleen bij de gekozen bron: de dataset bij historische data, de verdeling bij normaal of Student-t.
-function vastRendementRelevant(id) {
-  const bron = element("bron").value;
-  if (id === "gemrend") return bron === "historisch" && heeftData();
-  if (id === "gemmu") return bron === "normaal" || bron === "student";
-  return true;
-}
-
 function toonVergelijking() {
   wisVergelijkMax();
   toonTabkeuze(); // staat in de vaste balk, dus ook zonder data zichtbaar
@@ -6656,7 +6656,7 @@ function toonVergelijking() {
   const eenvoudig = document.body.classList.contains("eenvoudig");
   const rijen = [
     ...(eenvoudig ? SIMPELE_GROEPEN : VERGELIJKGROEPEN).flatMap(([titel, alleIds]) => {
-      const ids = alleIds.filter(id => !id.startsWith("#") && vastRendementRelevant(id));
+      const ids = alleIds.filter(id => !id.startsWith("#") && (id !== "gemmu" || vastRendementRelevant()));
       // Uitgebreid: bij inleg en onttrekkingen staan dezelfde kopjes en korte namen als in het invoerformulier.
       const metKopjes = !eenvoudig && alleIds.some(id => id.startsWith("#")) && ids.some(id => id in KORTE_NAMEN);
       const inhoud = metKopjes ? alleIds.filter((id, i) => {
@@ -8317,7 +8317,7 @@ function voegInlegEnOnttrekkingSamen(eenvoudig) {
 let vastRendementPlek = null;
 function verplaatsVastRendement(eenvoudig) {
   toonVastRendement(); // zorgt dat de tekst bestaat
-  const labels = [element("vastrendtekst"), element("gemrend").closest("label"), element("gemmu").closest("label")];
+  const labels = [element("vastrendtekst"), element("gemmu").closest("label")];
   const belasting = element("in").querySelector('.sub[data-sub="Belasting"]') || element("eenvoudig").querySelector('.sub[data-sub="Belasting"]');
   if (!belasting) return;
   const kop = belasting.querySelector("h4");

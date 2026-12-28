@@ -38,14 +38,6 @@ function toonTabkeuze() {
   });
 }
 
-// Het vinkje voor een vast gemiddeld rendement hoort alleen bij de gekozen bron: de dataset bij historische data, de verdeling bij normaal of Student-t.
-function vastRendementRelevant(id) {
-  const bron = element("bron").value;
-  if (id === "gemrend") return bron === "historisch" && heeftData();
-  if (id === "gemmu") return bron === "normaal" || bron === "student";
-  return true;
-}
-
 function toonVergelijking() {
   wisVergelijkMax();
   toonTabkeuze(); // staat in de vaste balk, dus ook zonder data zichtbaar
@@ -78,7 +70,7 @@ function toonVergelijking() {
   const eenvoudig = document.body.classList.contains("eenvoudig");
   const rijen = [
     ...(eenvoudig ? SIMPELE_GROEPEN : VERGELIJKGROEPEN).flatMap(([titel, alleIds]) => {
-      const ids = alleIds.filter(id => !id.startsWith("#") && vastRendementRelevant(id));
+      const ids = alleIds.filter(id => !id.startsWith("#") && (id !== "gemmu" || vastRendementRelevant()));
       // Uitgebreid: bij inleg en onttrekkingen staan dezelfde kopjes en korte namen als in het invoerformulier.
       const metKopjes = !eenvoudig && alleIds.some(id => id.startsWith("#")) && ids.some(id => id in KORTE_NAMEN);
       const inhoud = metKopjes ? alleIds.filter((id, i) => {

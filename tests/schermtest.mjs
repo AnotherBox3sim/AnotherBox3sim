@@ -77,6 +77,17 @@ try {
     if (breedte >= 1920) meld(!teLaag.length, `${breedte} Vergelijken: de invoer past onder de grafiek${teLaag.length ? ": niet " + teLaag.join(", ") : ""}`);
     await foto(`${breedte}-vergelijken`);
   }
+  // Eén vinkje voor een vast rendement: het blijft gelden als er historische data wordt geladen, en een oud vinkje voor de dataset telt nog mee.
+  const vast = await f.js(`
+    const oud = { maanden, bron: element("bron").value, tab: kopie(tabbladen[0].waarden) }, uit = [];
+    const kijk = () => { kies(0); const r = maakRendementen(invoer, invoer.reeks); uit.push([!element("gemmu").closest("label").hidden, new Set(r.map(x => x.toFixed(9))).size === 1, (r[0] * 100).toFixed(2)].join(" ")); };
+    delete tabbladen[0].waarden.gemrend; tabbladen[0].waarden.gemmu = 1;
+    maanden = []; element("bron").value = "student"; element("mu").value = 8; kijk();
+    maanden = Array.from({ length: 24 }, () => 0.01); element("bron").value = "historisch"; koersData = false; kijk();
+    Object.assign(tabbladen[0].waarden, { gemmu: 0, gemrend: 1 }); kijk();
+    maanden = oud.maanden; element("bron").value = oud.bron; tabbladen[0].waarden = oud.tab; bewaar(); kies(tabbladen.length);
+    return uit.join(" | ");`);
+  meld(vast === "true true 8.00 | true true 12.68 | true true 12.68", `Vast gemiddeld rendement geldt voor de verdeling en voor de dataset (${vast})`);
   // Meerdere processorkernen geven precies hetzelfde als de pagina alleen, ook met reële waarden en met eigen koersdata.
   const kernen = await f.js(`
     stopSimulaties();

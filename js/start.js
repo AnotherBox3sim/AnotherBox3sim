@@ -214,7 +214,7 @@ function voegInlegEnOnttrekkingSamen(eenvoudig) {
 let vastRendementPlek = null;
 function verplaatsVastRendement(eenvoudig) {
   toonVastRendement(); // zorgt dat de tekst bestaat
-  const labels = [element("vastrendtekst"), element("gemrend").closest("label"), element("gemmu").closest("label")];
+  const labels = [element("vastrendtekst"), element("gemmu").closest("label")];
   const belasting = element("in").querySelector('.sub[data-sub="Belasting"]') || element("eenvoudig").querySelector('.sub[data-sub="Belasting"]');
   if (!belasting) return;
   const kop = belasting.querySelector("h4");

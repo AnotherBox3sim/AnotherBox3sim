@@ -96,9 +96,9 @@ function leesInvoer() {
     p.sigma = Math.max(0, +element("sigma").value || 0);
     p.nu = p.bron === "student" ? Math.min(100, Math.max(2.5, +element("nu").value || 5)) : 0;
   }
-  // Per tabblad: rekenen met het vaste gemiddelde uit de dataset (alleen als er data is geladen).
+  // Per tabblad: rekenen met het vaste gemiddelde, van de dataset (als er data is geladen) of van de verdeling.
   const verdeling = p.bron === "normaal" || p.bron === "student";
-  if (p.gemrend >= 1 && heeftData() && p.bron === "historisch") { p.bron = "data-gemiddeld"; p.reeks = 0; p.vastRend = 0; } else p.gemrend = 0;
+  if (p.gemmu >= 1 && heeftData() && p.bron === "historisch") { p.bron = "data-gemiddeld"; p.reeks = 0; p.vastRend = 0; }
   if (!verdeling) p.gemmu = 0; // alleen bij een normale of Student-t-verdeling: elk jaar het gemiddelde (mu) van de verdeling
   return p;
 }
@@ -136,27 +136,30 @@ function toonEigenTarief() {
 
 // Het blok "Rekenen met vast rendement": welke keuze er zichtbaar is hangt af van de bron van de rendementen.
 // Rekent het tabblad al met een vast rendement, dan staat er in plaats van de vinkjes een zin met dat rendement.
+// Het vinkje hoort bij historische data (als die geladen is) en bij een verdeling; bij de andere bronnen is het rendement al vast.
+function vastRendementRelevant() {
+  const bron = element("bron").value;
+  return bron === "historisch" ? heeftData() : bron === "normaal" || bron === "student";
+}
 function toonVastRendement() {
   const bron = element("bron").value;
   const sub = document.querySelector('.sub[data-sub="Rekenen met vast rendement"]');
   if (!sub) return;
-  const labelRend = element("gemrend").closest("label"), labelMu = element("gemmu").closest("label");
+  const label = element("gemmu").closest("label");
   let tekst = element("vastrendtekst");
   if (!tekst) {
     tekst = document.createElement("p");
     tekst.id = "vastrendtekst";
     tekst.className = "zacht";
-    labelRend.parentNode.before(tekst);
+    label.parentNode.before(tekst);
   }
   let zin = "";
   if (bron === "vast") zin = `${(+element("vastRend").value || 0).toLocaleString("nl-NL", { maximumFractionDigits: 2 })}% per jaar`;
   else if (bron === "data-gemiddeld" && heeftData()) zin = procent(schatVerdeling().mu / 100) + " per jaar";
   tekst.textContent = zin ? `We rekenen met het volgende vaste rendement: ${zin}.` : "";
   tekst.hidden = !zin;
-  const verdeling = bron === "normaal" || bron === "student";
-  labelRend.hidden = !(bron === "historisch" && heeftData());
-  labelMu.hidden = !verdeling;
-  if (!document.body.classList.contains("eenvoudig")) sub.hidden = !zin && labelRend.hidden && labelMu.hidden;
+  label.hidden = !vastRendementRelevant();
+  if (!document.body.classList.contains("eenvoudig")) sub.hidden = !zin && label.hidden;
 }
 
 // Blok met tabbladen: de titels zijn knoppen, de gekozen titel is gekleurd. Met de pijltjestoetsen ga je naar de titel ernaast.

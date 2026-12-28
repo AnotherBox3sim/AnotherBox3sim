@@ -64,7 +64,6 @@ const VELDEN = [
   ["stvab", "VAB", 0, "checkbox"],
   ["stgeen", "Zonder belasting", 0, "checkbox"],
   ["eigen2029", "Eigen tarief en vrijstelling 2029-stelsel", 0, "checkbox"],
-  ["gemrend", "Reken met vast gemiddeld rendement dataset", 0, "checkbox"],
   ["gemmu", "Reken met vast gemiddeld rendement", 0, "checkbox"],
   ["e1", "Eigen tarief 2029 laag (%)", 35.5],
   ["e2", "Eigen tarief 2029 hoog (%)", 38.5],
@@ -148,7 +147,7 @@ const GROEPEN = [
   ["Looptijd en inflatie", [
     "#Looptijd en inflatie", "startjaar", "n", "inf", "reeel",
     "#Leeftijd", "leeftijd", "aow",
-    "#Rekenen met vast rendement", "gemrend", "gemmu",
+    "#Rekenen met vast rendement", "gemmu",
   ]],
 ];
 {
@@ -220,8 +219,7 @@ const VELDUITLEG = {
   st2029: { label: "2029-stelsel", tip: "Welke stelsels dit scenario toont in de grafieken en tabellen. Minimaal één stelsel blijft geselecteerd. Standaard staan het 2029-stelsel en het huidige stelsel aan." },
   sthuidig: { label: "Huidig stelsel", tip: "Toon het huidige stelsel (forfaitair, met tegenbewijs) in dit scenario. Zonder het huidige stelsel verdwijnen ook de percentages ten opzichte van het huidige stelsel." },
   eigen2029: { label: "Eigen tarief en vrijstelling", tip: "Gebruik voor het 2029-stelsel in dit scenario een eigen tarief en heffingsvrij resultaat, in plaats van de waarden op het tabblad Belastingtarieven. Alleen dit scenario; de andere stelsels en scenario's blijven ongewijzigd." },
-  gemmu: { label: "Reken met vast gemiddeld rendement", tip: "Elk jaar krijgt in dit scenario hetzelfde rendement: het gemiddelde (samengestelde jaarrendement) van de gekozen normale of Student-t-verdeling, zoals ingesteld bij Rendementen en simulaties. De spreiding over de simulaties blijft op de verdeling gebaseerd. Dit geldt alleen voor dit scenario." },
-  gemrend: { label: "Reken met vast gemiddeld rendement dataset", tip: "Elk jaar krijgt in dit scenario hetzelfde rendement: het samengestelde jaargemiddelde van de geladen historische data (met dividend zoals ingesteld). Dit geldt alleen voor dit scenario en alleen als er data is geladen; de spreiding over de simulaties blijft op de historische data gebaseerd." },
+  gemmu: { label: "Reken met vast gemiddeld rendement", tip: "Elk jaar krijgt in dit scenario hetzelfde rendement. Reken je met historische data, dan is dat het samengestelde jaargemiddelde van de geladen data (met dividend zoals ingesteld). Reken je met een normale of Student-t-verdeling, dan is het het gemiddelde van die verdeling, zoals ingesteld bij Rendementen en simulaties. Dit geldt alleen voor dit scenario. De spreiding over de simulaties blijft op de data of de verdeling gebaseerd." },
   e1: { label: "Tarief laag (%)", tip: "Tarief over het deel van het resultaat tot de schijfgrens (zie Belastingtarieven). Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
   e2: { label: "Tarief hoog (%)", tip: "Tarief over het deel van het resultaat boven de schijfgrens. Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
   evrij: { label: "Heffingsvrij resultaat p.p. (€)", tip: "In het 2029-stelsel is de vrijstelling een bedrag aan resultaat (rendement) per persoon, geen vermogen. Alleen gebruikt als 'Eigen tarief en vrijstelling' aan staat." },
@@ -332,7 +330,7 @@ const WEERGAVEOPSLAG = "box3-weergave";
 const SIMPELE_GROEPEN = [
   ["Vermogen en inkomen", ["V0", "S0", "D0", "dy", "rs", "rd"]],
   ["Inleg en onttrekking", ["Km", "ks", "Wm", "wms", "iinf"]],
-  ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemrend", "gemmu"]],
+  ["Kosten en instellingen", ["startjaar", "n", "inf", "reeel", "st2029", "sthuidig", "stvab", "stgeen", "partner", "uit", "gemmu"]],
 ];
 // Uitgebreide weergave bij Vergelijken: dezelfde groepen als in het invoerformulier, maar de drie langste zijn gesplitst,
 // zodat elk tabblad onder de grafiek op het scherm past. Per groep: het kopje waar het tweede deel begint en de twee namen.
@@ -360,7 +358,7 @@ const VERGELIJKNAMEN = {
   spaarEerst: "Eerst uit spaargeld onttrekken", spaarMin: "Minimaal spaargeld (€)",
   fonds: "Fondskosten (% per jaar)", kosten: "Brokerkosten (% per jaar)", tk: "Transactiekosten (%)", aftrek: "Brokerkosten aftrekbaar (2029)",
   harvest: "Tax gain harvesting (2029)", uit: "Belasting uit de portefeuille", eigen2029: "Eigen tarief en vrijstelling (2029)",
-  reeel: "Reële waarden tonen", gemrend: "Vast gemiddeld rendement (dataset)", gemmu: "Vast gemiddeld rendement",
+  reeel: "Reële waarden tonen", gemmu: "Vast gemiddeld rendement",
 };
 // In de simpele weergave staan er geen kopjes boven en bestaan inleg en onttrekking per jaar niet.
 const SIMPELE_NAMEN = {
