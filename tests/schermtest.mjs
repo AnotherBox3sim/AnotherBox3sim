@@ -41,6 +41,8 @@ try {
       [...document.querySelectorAll("#vitabs button")].find(k => k.textContent === naam).click();
       return [naam, Math.round(element("vi").getBoundingClientRect().bottom)]; })`);
     meld(await f.js(`return !!document.querySelector("#grafiek svg") && document.querySelectorAll("#vgrafieken svg").length === 3`), `${breedte} Vergelijken: grafiek en drie boxplots`);
+    const lijnen = await f.js(`return ["vi", "vt"].map(id => [...element(id).tHead.rows[0].cells].map((cel, i, alle) => Math.round(cel.getBoundingClientRect().left - alle[0].getBoundingClientRect().left)).join(" "))`);
+    if (breedte >= 1440) meld(lijnen[0] === lijnen[1], `${breedte} Vergelijken: de lijnen in de invoer en de resultaten staan onder elkaar (${lijnen.join(" | ")})`);
     const klap = await f.js(`const regels = () => element("vm").rows.length, klik = () => element("vm").querySelector('[data-uitklap="kosten"]').click();
       const dicht = regels(); klik(); const open = regels(); klik(); return [open - dicht, regels() - dicht];`);
     meld(klap[0] === 4 && klap[1] === 0, `${breedte} Vergelijken: de kosten in de mediane totalen klappen uit en weer in`);

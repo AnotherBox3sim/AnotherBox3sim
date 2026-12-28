@@ -431,6 +431,15 @@ element("exportjarencompact").onclick = () => exporteerJarenCompact(element("jar
   document.querySelectorAll(".w > table").forEach(tabel => { kijker.observe(tabel); kijker.observe(tabel.parentElement); });
 }
 
+// Verandert de ruimte bij Vergelijken (ander venster, of het blok met resultaten gaat open), dan worden de kolommen opnieuw verdeeld.
+{
+  let vorige = 0;
+  new ResizeObserver(() => {
+    const breedte = element("vt").closest(".meebreed").parentElement.clientWidth * (element("vt").offsetWidth ? 1 : 0);
+    if (breedte !== vorige) { vorige = breedte; if (breedte) lijnTabellenUit(); }
+  }).observe(element("vt").closest(".meebreed").parentElement);
+}
+
 // De tabel met totalen is alleen in te klappen als hij niet samen met de invoer op het scherm past.
 window.addEventListener("resize", controleerTotalen);
 {

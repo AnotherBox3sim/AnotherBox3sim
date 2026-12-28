@@ -2339,6 +2339,32 @@ body.eenvoudig label[data-uitgebreid] {
   min-width: 100%;
   box-sizing: border-box;
 }
+/* De invoertabel en de resultaten met dezelfde kolommen (zie lijnTabellenUit in js/vergelijken.js). */
+#vt.meten {
+  width: max-content;
+}
+#vt.meten thead {
+  display: none; /* een lange naam bepaalt de breedte niet */
+}
+.uitgelijnd .meebreed {
+  width: calc(var(--tabelbreedte) + 2px);
+  min-width: 0;
+}
+.uitgelijnd #vt {
+  table-layout: fixed;
+}
+.uitgelijnd #vi {
+  width: var(--tabelbreedte);
+}
+.uitgelijnd #vi thead th {
+  width: var(--scenariokolom);
+}
+.uitgelijnd #vi thead th:first-child {
+  width: var(--tekstkolom);
+}
+.uitgelijnd #vi td:not(:first-child) {
+  white-space: normal; /* een lange lijst met bedragen loopt door op de volgende regel */
+}
 #vm td:first-child {
   min-width: 170px;
 }

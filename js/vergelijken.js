@@ -224,6 +224,38 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
   element("vt").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
   element("vt").closest(".meebreed").style.setProperty("--scenarios", zichtbaar.length); // even breed als de invoertabel erboven
   voegMaxRijenToe();
+  lijnTabellenUit();
+}
+
+// De invoertabel en de resultaten krijgen dezelfde kolommen, zodat de lijnen tussen de tekst en de scenario's precies onder elkaar staan.
+// Elk scenario is zo breed als de breedste bedragen nodig hebben; is er te weinig ruimte, dan wordt eerst de tekstkolom smaller.
+// Past het dan nog niet (veel scenario's en stelsels), dan houdt elke tabel zijn eigen breedte.
+const TEKSTKOLOM = { ruim: 420, krap: 260 }, SCENARIOKOLOM = 210;
+function lijnTabellenUit() {
+  const pagina = element("verg"), tabel = element("vt");
+  pagina.classList.remove("uitgelijnd");
+  tabel.querySelector("colgroup")?.remove();
+  const aantal = tabel.tHead?.rows[0].cells.length - 1, perScenario = gekozenStelsels.size;
+  if (!aantal || !tabel.offsetWidth) return; // geen uitkomsten, of het blok is dichtgeklapt
+  // De breedte die de bedragen nodig hebben, per stelsel gelijk voor alle scenario's.
+  tabel.classList.add("meten");
+  const nodig = Array(perScenario).fill(0);
+  [...tabel.tBodies[0].rows].forEach(rij => [...rij.cells].slice(1).forEach((cel, i) => {
+    nodig[i % perScenario] = Math.max(nodig[i % perScenario], Math.ceil(cel.getBoundingClientRect().width));
+  }));
+  tabel.classList.remove("meten");
+  const scenario = Math.max(SCENARIOKOLOM, telOp(nodig, w => w));
+  const binnen = vak => { const stijl = getComputedStyle(vak); return vak.clientWidth - parseFloat(stijl.paddingLeft) - parseFloat(stijl.paddingRight); };
+  const ruimte = Math.floor(Math.min(binnen(element("vginvoer")), binnen(tabel.closest(".meebreed").parentElement))) - 2; // 2: de randen om de tabel
+  const tekst = Math.min(TEKSTKOLOM.ruim, ruimte - aantal * scenario);
+  if (tekst < TEKSTKOLOM.krap) return;
+  const extra = (scenario - telOp(nodig, w => w)) / perScenario;
+  const breedtes = Array.from({ length: aantal * perScenario }, (_, i) => nodig[i % perScenario] + extra);
+  tabel.insertAdjacentHTML("afterbegin", `<colgroup>${[tekst, ...breedtes].map(w => `<col style="width:${w}px">`).join("")}</colgroup>`);
+  pagina.style.setProperty("--tekstkolom", `${tekst}px`);
+  pagina.style.setProperty("--scenariokolom", `${scenario}px`);
+  pagina.style.setProperty("--tabelbreedte", `${tekst + aantal * scenario}px`);
+  pagina.classList.add("uitgelijnd");
 }
 
 // Totalen van de mediane simulatie van elk scenario, met dezelfde regels als bij Scenario's. Elk scenario heeft een eigen mediane simulatie:

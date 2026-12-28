@@ -856,6 +856,7 @@ let vergelijkMaxData = null;
 function toonMaxVergelijking(tabs) {
   vergelijkMaxData = tabs;
   voegMaxRijenToe();
+  lijnTabellenUit();
 }
 function voegMaxRijenToe() {
   const tabel = element("vt");
