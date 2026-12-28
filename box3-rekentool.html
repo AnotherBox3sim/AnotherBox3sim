@@ -2323,7 +2323,7 @@ body.eenvoudig label[data-uitgebreid] {
   }
 }
 
-/* Resultaten en mediane totalen bij Vergelijken: met weinig scenario's niet breder dan nodig, in het midden van het blok. De eerste kolom verspringt niet bij het uitklappen. */
+/* Mediane totalen bij Vergelijken: met weinig scenario's niet breder dan nodig, in het midden van het blok. De eerste kolom verspringt niet bij het uitklappen. */
 .w.smal {
   width: fit-content;
   max-width: 100%;
@@ -2333,15 +2333,16 @@ body.eenvoudig label[data-uitgebreid] {
 .w.smal > table {
   width: auto;
 }
-/* Wat onder de resultaten staat, is even breed als de tabel, maar nooit te smal om te lezen. De tabel bepaalt de breedte, niet de teksten. */
-.meebreed:has(> .w.smal) {
-  width: fit-content;
-  min-width: min(100%, 640px);
+/* De resultaten zijn even breed als de invoertabel erboven (#vi: 420px plus 210px per scenario, met de randen), of breder als de bedragen niet passen.
+   Wat eronder staat, krijgt dezelfde breedte. */
+.meebreed {
+  width: min-content;
+  min-width: min(100%, 422px + 210px * var(--scenarios, 1));
   max-width: 100%;
   margin: 0 auto;
 }
-.meebreed:has(> .w.smal) > :not(.w) {
-  width: 0;
+.meebreed > :not(.w) {
+  width: 0; /* de tabel bepaalt de breedte, niet deze teksten */
   min-width: 100%;
   box-sizing: border-box;
 }
@@ -3415,7 +3416,7 @@ body #verg > .vouw:first-child {
             Voer nieuwe simulaties uit
           </button>
         </summary>
-        <!-- Met weinig scenario's is de tabel smaller; de knoppen en de maximale onttrekking eronder worden dan even breed. -->
+        <!-- De tabel is even breed als de invoertabel erboven; de knoppen en de maximale onttrekking eronder bewegen mee. -->
         <div class="meebreed">
           <div class="w"><table id="vt"></table></div>
           <p class="exportrij">
@@ -6542,10 +6543,6 @@ function vergelijkRijen(rijen, zichtbaar, systemen) {
   return rijen.map(cellen).join("");
 }
 
-// Met weinig scenario's zijn de tabellen met uitkomsten niet breder dan nodig.
-const SMAL_TOT_EN_MET = 3;
-const maakSmal = (tabelId, scenarios) => element(tabelId).parentElement.classList.toggle("smal", scenarios <= SMAL_TOT_EN_MET);
-
 function toonVergelijkResultaten(resultaten, zichtbaar) {
   // Alleen het 2029-stelsel kent uitgestelde belasting; bij de andere stelsels zijn bruto en netto gelijk.
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
@@ -6597,12 +6594,13 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
   ];
   const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
   element("vt").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
-  maakSmal("vt", zichtbaar.length);
+  element("vt").closest(".meebreed").style.setProperty("--scenarios", zichtbaar.length); // even breed als de invoertabel erboven
   voegMaxRijenToe();
 }
 
 // Totalen van de mediane simulatie van elk scenario, met dezelfde regels als bij Scenario's. Elk scenario heeft een eigen mediane simulatie:
 // die met het middelste netto eindvermogen in het eerste gekozen stelsel.
+const SMAL_TOT_EN_MET = 3; // met zoveel scenario's of minder is de tabel niet breder dan nodig
 const medianenOpen = new Set(); // regels die openstaan: "onttrokken", "kosten" en "belasting"
 function toonVergelijkMediaan(resultaten, zichtbaar) {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id)), [eerste, naam] = systemen[0];
@@ -6616,7 +6614,7 @@ function toonVergelijkMediaan(resultaten, zichtbaar) {
   const rijen = totalenRijen(resultaten[0].u, false, medianenOpen, metAflossing).map((rij, i) => (rij.blok ? blok(rij.blok, true) : duoRij(rij[0], perScenario.map(cellen => cellen[i]))));
   const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
   element("vm").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
-  maakSmal("vm", zichtbaar.length);
+  element("vm").parentElement.classList.toggle("smal", zichtbaar.length <= SMAL_TOT_EN_MET);
   koppelUitklapknoppen("vm", medianenOpen, () => toonVergelijkMediaan(resultaten, zichtbaar));
   element("vm").dataset.exporttitel = "Totalen van de mediane simulatie";
   element("vmtoelichting").textContent = `Per scenario de simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels van dat scenario rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan.`

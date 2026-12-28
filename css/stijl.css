@@ -2316,7 +2316,7 @@ body.eenvoudig label[data-uitgebreid] {
   }
 }
 
-/* Resultaten en mediane totalen bij Vergelijken: met weinig scenario's niet breder dan nodig, in het midden van het blok. De eerste kolom verspringt niet bij het uitklappen. */
+/* Mediane totalen bij Vergelijken: met weinig scenario's niet breder dan nodig, in het midden van het blok. De eerste kolom verspringt niet bij het uitklappen. */
 .w.smal {
   width: fit-content;
   max-width: 100%;
@@ -2326,15 +2326,16 @@ body.eenvoudig label[data-uitgebreid] {
 .w.smal > table {
   width: auto;
 }
-/* Wat onder de resultaten staat, is even breed als de tabel, maar nooit te smal om te lezen. De tabel bepaalt de breedte, niet de teksten. */
-.meebreed:has(> .w.smal) {
-  width: fit-content;
-  min-width: min(100%, 640px);
+/* De resultaten zijn even breed als de invoertabel erboven (#vi: 420px plus 210px per scenario, met de randen), of breder als de bedragen niet passen.
+   Wat eronder staat, krijgt dezelfde breedte. */
+.meebreed {
+  width: min-content;
+  min-width: min(100%, 422px + 210px * var(--scenarios, 1));
   max-width: 100%;
   margin: 0 auto;
 }
-.meebreed:has(> .w.smal) > :not(.w) {
-  width: 0;
+.meebreed > :not(.w) {
+  width: 0; /* de tabel bepaalt de breedte, niet deze teksten */
   min-width: 100%;
   box-sizing: border-box;
 }
