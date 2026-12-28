@@ -2326,6 +2326,18 @@ body.eenvoudig label[data-uitgebreid] {
 .w.smal > table {
   width: auto;
 }
+/* Wat onder de resultaten staat, is even breed als de tabel, maar nooit te smal om te lezen. De tabel bepaalt de breedte, niet de teksten. */
+.meebreed:has(> .w.smal) {
+  width: fit-content;
+  min-width: min(100%, 640px);
+  max-width: 100%;
+  margin: 0 auto;
+}
+.meebreed:has(> .w.smal) > :not(.w) {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+}
 #vm td:first-child {
   min-width: 170px;
 }
