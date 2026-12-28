@@ -431,6 +431,20 @@ element("exportjarencompact").onclick = () => exporteerJarenCompact(element("jar
   document.querySelectorAll(".w > table").forEach(tabel => { kijker.observe(tabel); kijker.observe(tabel.parentElement); });
 }
 
+// Verandert de ruimte bij Vergelijken (ander venster, of een blok gaat open), dan worden de kolommen opnieuw verdeeld.
+// Schuif je een van de tabellen opzij, dan schuiven de andere mee, zodat de kolommen onder elkaar blijven.
+{
+  let vorige = "";
+  const tabellen = ["vi", "vt", "vm"].map(element), blokken = tabellen.map(tabel => tabel.closest("details, fieldset"));
+  const kijker = new ResizeObserver(() => {
+    const maat = [...blokken.map(blok => blok.offsetWidth), ...tabellen.map(tabel => tabel.offsetWidth > 0)].join(" ");
+    if (maat !== vorige) { vorige = maat; lijnTabellenUit(); }
+  });
+  blokken.forEach(blok => kijker.observe(blok));
+  const vakken = tabellen.map(tabel => tabel.parentElement);
+  vakken.forEach(vak => vak.addEventListener("scroll", () => vakken.forEach(ander => { if (ander !== vak) ander.scrollLeft = vak.scrollLeft; })));
+}
+
 // De tabel met totalen is alleen in te klappen als hij niet samen met de invoer op het scherm past.
 window.addEventListener("resize", controleerTotalen);
 {

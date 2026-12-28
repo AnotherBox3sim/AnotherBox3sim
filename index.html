@@ -520,91 +520,93 @@
           </button>
         </div>
         <p id="spreidingtoelichting" class="zacht alleen-eenvoudig"></p>
-        <!-- Uitgebreid: links de totalen van de mediane simulatie, rechts de boxplots met elk hun tabel eronder. Simpel: alleen de boxplot van het eindvermogen. -->
-        <div class="spreidingrij">
-          <div class="spreidingtabellen" data-uitgebreid>
-            <h4 class="tabelkop">Totalen van de mediane simulatie</h4>
-            <p id="mediaantoelichting" class="uitleg"></p>
-            <div class="w"><table id="mcTotalen"></table></div>
-          </div>
-          <div class="spreidingplots">
-            <h4 class="tabelkop" data-uitgebreid>Boxplots van belasting en eindvermogen</h4>
-            <div class="plotkop">
-              <p class="uitleg" data-uitgebreid>
-                De streep en het getal zijn de mediaan, het vak loopt van
-                het 25e tot 75e percentiel en de lijnen van het 10e tot 90e.
-                Netto is met uitgestelde belasting, bruto zonder.
-              </p>
-              <p class="exportrij">
-                <button
-                  type="button"
-                  data-staafgroep="mcgrafieken"
-                  data-bestand="staafdiagrammen-simulatie.png"
-                >
-                  Exporteer als PNG
-                </button>
-              </p>
+        <div class="spreidingkolommen">
+          <!-- Uitgebreid: links de totalen van de mediane simulatie, rechts de boxplots met elk hun tabel eronder. Simpel: alleen de boxplot van het eindvermogen. -->
+          <div class="spreidingrij">
+            <div class="spreidingtabellen" data-uitgebreid>
+              <h4 class="tabelkop">Totalen van de mediane simulatie</h4>
+              <p id="mediaantoelichting" class="uitleg"></p>
+              <div class="w"><table id="mcTotalen"></table></div>
             </div>
-            <div class="plotraster">
-              <div class="simvak">
-                <div id="mcgrafieken" class="grafieken"></div>
-                <div id="mcbezig" class="simbezig" hidden>
-                  <b role="status">Simulaties worden doorgerekend…</b>
-                  <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
-                  <span class="aantal"></span>
+            <div class="spreidingplots">
+              <h4 class="tabelkop" data-uitgebreid>Boxplots van belasting en eindvermogen</h4>
+              <div class="plotkop">
+                <p class="uitleg" data-uitgebreid>
+                  De streep en het getal zijn de mediaan, het vak loopt van
+                  het 25e tot 75e percentiel en de lijnen van het 10e tot 90e.
+                  Netto is met uitgestelde belasting, bruto zonder.
+                </p>
+                <p class="exportrij">
+                  <button
+                    type="button"
+                    data-staafgroep="mcgrafieken"
+                    data-bestand="staafdiagrammen-simulatie.png"
+                  >
+                    Exporteer als PNG
+                  </button>
+                </p>
+              </div>
+              <div class="plotraster">
+                <div class="simvak">
+                  <div id="mcgrafieken" class="grafieken"></div>
+                  <div id="mcbezig" class="simbezig" hidden>
+                    <b role="status">Simulaties worden doorgerekend…</b>
+                    <progress max="1" value="0" aria-label="Voortgang van de simulaties"></progress>
+                    <span class="aantal"></span>
+                  </div>
+                </div>
+                <div class="spreidingtabellen" data-uitgebreid>
+                  <h4 class="tabelkop">Belasting over de hele periode</h4>
+                  <div class="w"><table id="mcBelasting"></table></div>
+                </div>
+                <div class="spreidingtabellen" data-uitgebreid>
+                  <h4 class="tabelkop">Eindvermogen</h4>
+                  <div class="w"><table id="mcVermogen"></table></div>
                 </div>
               </div>
-              <div class="spreidingtabellen" data-uitgebreid>
-                <h4 class="tabelkop">Belasting over de hele periode</h4>
-                <div class="w"><table id="mcBelasting"></table></div>
-              </div>
-              <div class="spreidingtabellen" data-uitgebreid>
-                <h4 class="tabelkop">Eindvermogen</h4>
-                <div class="w"><table id="mcVermogen"></table></div>
-              </div>
             </div>
           </div>
-        </div>
-        <!-- Eronder: de slagingskans en de maximale onttrekking die daarbij hoort. -->
-        <div class="spreidingrij" data-uitgebreid>
-          <div class="spreidingtabellen">
-            <h4 class="tabelkop">Slagingskans (meer dan € 0 over)</h4>
-            <div class="w"><table id="mcKans"></table></div>
-          </div>
-          <div>
-            <h4 class="tabelkop">
-              Maximale onttrekking bij een gewenste slagingskans
-            </h4>
-            <p class="uitleg">
-              Berekent per stelsel de hoogste onttrekking per jaar (op € 100
-              nauwkeurig, in prijzen van het startjaar) waarbij in minstens het
-              gekozen percentage van de simulaties meer dan € 0 overblijft. De
-              andere invoer blijft gelijk. Het is een nettobedrag: de belasting
-              over je beleggingen is er al af.
-            </p>
-            <div class="maxrij">
-              <label>
-                Gewenste slagingskans (%)
-                <input
-                  type="number"
-                  id="maxKans"
-                  value="95"
-                  min="1"
-                  max="100"
-                  step="1"
-                />
-              </label>
-              <button type="button" id="maxBereken">
-                Bereken maximale onttrekking
-              </button>
-              <span id="maxStatus" class="zacht"></span>
+          <!-- Eronder: de slagingskans en de maximale onttrekking die daarbij hoort. -->
+          <div class="spreidingrij" data-uitgebreid>
+            <div class="spreidingtabellen">
+              <h4 class="tabelkop">Slagingskans (meer dan € 0 over)</h4>
+              <div class="w"><table id="mcKans"></table></div>
             </div>
-            <div class="w"><table id="mcMax"></table></div>
-            <p id="maxPensioen" class="uitleg" hidden>
-              Nettopensioen vanaf de AOW-leeftijd: na box 1-belasting en heffingskortingen, gemiddeld
-              per jaar in die periode en in prijzen van het startjaar. Uit
-              portefeuille is de rest: dividend, verkoop en spaargeld.
-            </p>
+            <div>
+              <h4 class="tabelkop">
+                Maximale onttrekking bij een gewenste slagingskans
+              </h4>
+              <p class="uitleg">
+                Berekent per stelsel de hoogste onttrekking per jaar (op € 100
+                nauwkeurig, in prijzen van het startjaar) waarbij in minstens het
+                gekozen percentage van de simulaties meer dan € 0 overblijft. De
+                andere invoer blijft gelijk. Het is een nettobedrag: de belasting
+                over je beleggingen is er al af.
+              </p>
+              <div class="maxrij">
+                <label>
+                  Gewenste slagingskans (%)
+                  <input
+                    type="number"
+                    id="maxKans"
+                    value="95"
+                    min="1"
+                    max="100"
+                    step="1"
+                  />
+                </label>
+                <button type="button" id="maxBereken">
+                  Bereken maximale onttrekking
+                </button>
+                <span id="maxStatus" class="zacht"></span>
+              </div>
+              <div class="w"><table id="mcMax"></table></div>
+              <p id="maxPensioen" class="uitleg" hidden>
+                Nettopensioen vanaf de AOW-leeftijd: na box 1-belasting en heffingskortingen, gemiddeld
+                per jaar in die periode en in prijzen van het startjaar. Uit
+                portefeuille is de rest: dividend, verkoop en spaargeld.
+              </p>
+            </div>
           </div>
         </div>
       </div>

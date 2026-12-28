@@ -1758,11 +1758,25 @@ body:not(.eenvoudig) #mcgrafieken {
 .plotraster > .spreidingtabellen:last-child {
   order: 3;
 }
-/* Een smalle kolom: het percentage staat onder het bedrag. */
+/* Het percentage staat achter het bedrag, of eronder als de kolom daar te smal voor is. */
+.plotraster .erbij {
+  font-size: 11px;
+}
+.plotraster td:has(.erbij) {
+  white-space: normal; /* past een lang bedrag toch niet, dan gaat alleen het percentage naar de volgende regel */
+}
+.plotraster :is(.bedrag, .erbij) {
+  white-space: nowrap;
+}
 @container (max-width: 540px) {
+  .plotraster .spreidingtabellen :is(th, td) {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+}
+@container (max-width: 510px) {
   .plotraster .erbij {
     display: block;
-    font-size: 11px;
     line-height: 1.2;
   }
 }
@@ -1833,8 +1847,19 @@ body:not(.eenvoudig) #mcgrafieken .w svg text {
   font-size: 13px;
 }
 @media (min-width: 1000px) {
-  body:not(.eenvoudig) .spreidingrij {
+  /* Beide rijen delen deze twee kolommen: de slagingskans en de maximale onttrekking bewegen mee met de totalen en de boxplots. */
+  body:not(.eenvoudig) .spreidingkolommen {
+    display: grid;
+    column-gap: 24px;
     grid-template-columns: minmax(min-content, 2fr) minmax(0, 3fr); /* 40% en 60%, zolang de tabel links past */
+  }
+  /* Een of twee stelsels: de tabel heeft weinig ruimte nodig en de rest is voor de boxplots. */
+  body:not(.eenvoudig) .spreidingkolommen:has(.tweestelsels) {
+    grid-template-columns: minmax(min-content, 380px) minmax(0, 1fr);
+  }
+  body:not(.eenvoudig) .spreidingrij {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
   }
   /* Titel, uitleg en inhoud delen hun rijen, zodat de tabel en de boxplots op dezelfde hoogte beginnen, hoe lang de uitleg ook is. */
   body:not(.eenvoudig) .spreidingrij:has(> .spreidingplots) {
@@ -1875,12 +1900,9 @@ body:not(.eenvoudig) #mcgrafieken .w svg text {
   }
 }
 @media (min-width: 1400px) {
-  /* Vier stelsels met het percentage achter het bedrag; de rij eronder krijgt dezelfde kolommen. */
+  /* Vier stelsels met het percentage achter het bedrag. */
   .spreidingtabellen #mcTotalen.vierstelsels {
     min-width: 612px;
-  }
-  body:not(.eenvoudig) .spreidingrij:has(.vierstelsels) + .spreidingrij {
-    grid-template-columns: minmax(614px, 2fr) minmax(0, 3fr);
   }
 }
 #eindgrafiek h3 {
@@ -2196,7 +2218,7 @@ body.eenvoudig label[data-uitgebreid] {
   box-sizing: border-box;
 }
 /* Onttrokken, kosten en belasting: één regel die uitklapt naar de onderdelen. */
-:is(#tot, #mcTotalen) .uitklapknop {
+:is(#tot, #mcTotalen, #vm) .uitklapknop {
   padding: 0;
   border: 0;
   background: none;
@@ -2204,11 +2226,11 @@ body.eenvoudig label[data-uitgebreid] {
   font: inherit;
   cursor: pointer;
 }
-:is(#tot, #mcTotalen) .uitklapknop::after {
+:is(#tot, #mcTotalen, #vm) .uitklapknop::after {
   content: " ▸";
   color: var(--nieuw);
 }
-:is(#tot, #mcTotalen) .uitklapknop[aria-expanded="true"]::after {
+:is(#tot, #mcTotalen, #vm) .uitklapknop[aria-expanded="true"]::after {
   content: " ▾";
 }
 #totalenvak .exportrij button {
@@ -2292,6 +2314,89 @@ body.eenvoudig label[data-uitgebreid] {
   #vt td:first-child {
     min-width: 150px;
   }
+}
+
+/* De drie tabellen bij Vergelijken lopen over de hele breedte van het blok, maar de kolommen beginnen links en zijn niet breder dan nodig.
+   De ruimte die overblijft is een lege cel aan het einde van elke regel: zo lopen de balken en lijnen door en blijven de bedragen dicht bij de tekst. */
+:is(#vi, #vt, #vm) tr::after {
+  content: "";
+  display: table-cell;
+  border-left: 2px solid var(--lijn);
+  border-bottom: 1px solid var(--lijn);
+}
+:is(#vi, #vt, #vm) tbody tr:last-child::after {
+  border-bottom: 0;
+}
+:is(#vi, #vt, #vm) thead tr::after {
+  background: var(--nieuw-zacht);
+}
+#vi thead tr::after {
+  position: sticky; /* blijft staan met de rest van de kop */
+  top: 0;
+  z-index: 5;
+}
+:is(#vi, #vt, #vm) tr.blok::after {
+  background: var(--nieuw);
+}
+:is(#vi, #vt, #vm) tr.blok.sub::after {
+  background: var(--sel);
+}
+:is(#vi, #vt, #vm) tr.anders::after {
+  background: #fff1c7;
+}
+/* De regel onder de muis licht op, zodat je ziet welk bedrag bij welke tekst hoort. */
+:is(#vi, #vt, #vm) tbody tr:not(.blok):hover:hover > td,
+:is(#vi, #vt, #vm) tbody tr:not(.blok):hover:hover::after {
+  background: var(--sel);
+}
+:is(#vi, #vt, #vm) tbody tr.anders:not(.blok):hover:hover > td,
+:is(#vi, #vt, #vm) tbody tr.anders:not(.blok):hover:hover::after {
+  background: #ffe69c;
+}
+/* De invoertabel en de resultaten met dezelfde kolommen (zie lijnTabellenUit in js/vergelijken.js). */
+:is(#vt, #vm) {
+  table-layout: fixed;
+}
+:is(#vt, #vm).meten {
+  table-layout: auto;
+  width: max-content;
+}
+:is(#vt, #vm).meten thead {
+  display: none; /* een lange naam bepaalt de breedte niet */
+}
+:is(#vt, #vm).meten td:first-child {
+  white-space: nowrap;
+}
+:is(#vt, #vm) .erbij {
+  white-space: nowrap;
+}
+/* Veel scenario's of stelsels: de percentages staan onder de bedragen en de namen van de stelsels mogen afbreken. */
+:is(#vt, #vm).krap .erbij {
+  display: block;
+  font-size: 11px;
+  line-height: 1.2;
+}
+#verg :is(#vt, #vm).krap :is(th, td):not(:first-child) {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+:is(#vt, #vm).krap.meten tr.blok {
+  display: none; /* de namen van de stelsels lopen door op de volgende regel en bepalen de breedte niet */
+}
+#verg :is(#vt, #vm).krap th {
+  white-space: normal;
+}
+:is(#vi, #vt, #vm) thead th {
+  white-space: normal; /* de naam van een scenario */
+  overflow-wrap: anywhere;
+}
+#vi td:not(:first-child) {
+  white-space: normal; /* een lange lijst met bedragen loopt door op de volgende regel */
+  overflow-wrap: anywhere;
+}
+#vm td:not(:first-child),
+#vm tbody th {
+  white-space: nowrap;
 }
 
 /* Compacte invoer bij Scenario's en Belastingtarieven: iets kleinere velden, zodat de regels dichter op elkaar staan. */
@@ -2603,26 +2708,22 @@ body.eenvoudig label[data-uitgebreid] {
   margin: 22px 0 0;
   padding: 8px 18px 14px;
 }
-/* De tabel is niet breder dan nodig: een vaste breedte voor de omschrijving en per scenario een kolom erbij, tot het blok vol is. In het midden van het blok. */
+/* Een vaste breedte voor de omschrijving en per scenario een kolom erbij, tot het blok vol is. */
 #vginvoer .w {
   clear: both;
   box-shadow: none;
   border-radius: 10px;
-  width: fit-content;
-  max-width: 100%;
-  margin-left: auto;
-  margin-right: auto;
 }
 #vi {
-  width: auto;
+  table-layout: fixed;
   border-collapse: separate; /* de randen blijven staan bij de vaste kop en eerste kolom */
   border-spacing: 0;
 }
 #vi thead th {
-  width: 210px; /* een naam als "Voorbeeld inleg en onttrekking" past op één regel */
+  width: var(--scenariokolom, 210px); /* een naam als "Voorbeeld inleg en onttrekking" past op één regel */
 }
 #vi thead th:first-child {
-  width: 420px;
+  width: var(--tekstkolom, 420px);
 }
 /* Weinig ruimte: de titels passen niet op één regel en staan dan binnen het blok in plaats van in de rand. */
 @media (max-width: 1200px) {

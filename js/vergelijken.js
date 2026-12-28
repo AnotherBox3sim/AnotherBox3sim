@@ -101,10 +101,10 @@ function toonVergelijking() {
             veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")));
         }
         const [, label, standaard, soort] = SIMVELDEN.find(veld => veld[0] === id);
-        return invoerRij((metKopjes && KORTE_NAMEN[id]) || (eenvoudig && SIMPELE_NAMEN[id]) || label, zichtbaar.map(({ tab }) => {
+        return invoerRij((metKopjes && KORTE_NAMEN[id]) || (eenvoudig && SIMPELE_NAMEN[id]) || VERGELIJKNAMEN[id] || label, zichtbaar.map(({ tab }) => {
           const waarde = tab.waarden[id] ?? standaard;
           return soort === "checkbox" ? (+waarde >= 1 ? "ja" : "nee") : soort === "jaar" && !+waarde ? "geen" : veilig(waarde);
-        }), id);
+        }), id, label);
       })] : [];
     }),
   ];
@@ -120,6 +120,7 @@ let vergelijkTab = leesBlokTab(VERGELIJKTABOPSLAG);
 function toonInvoertabel(kop, rijen, zichtbaar, systemen) {
   const groepen = [];
   rijen.forEach(rij => { if (rij.titel && !rij.sub) groepen.push({ titel: rij.titel, rijen: [] }); else groepen[groepen.length - 1].rijen.push(rij); });
+  invoerTeksten = groepen.flatMap(g => g.rijen.map(rij => rij.label || "").filter(Boolean));
   const teken = () => {
     const open = groepen.find(g => g.titel === vergelijkTab) || groepen[0]; // in de simpele weergave ontbreken groepen zonder velden
     tekenBlokTabs(element("vitabs"), groepen.map(g => g.titel), open.titel, titel => { vergelijkTab = titel; bewaarBlokTab(VERGELIJKTABOPSLAG, titel); teken(); });
@@ -150,7 +151,7 @@ function toonVergelijkSpreiding(resultaten, zichtbaar) {
 // Bouwstenen voor de tabellen. Blokkop; bij resultaatblokken staan de kopjes 2029-stelsel en huidig stelsel in dezelfde regel.
 const blok = (titel, metStelsels = false, invoer = false, sub = false) => ({ titel, metStelsels, invoer, sub });
 // Invoerrij: één waarde per tabblad, over alle kolommen van dat tabblad.
-const invoerRij = (label, waarden, veld = null) => ({ label, waarden, veld, invoer: true, anders: new Set(waarden).size > 1 });
+const invoerRij = (label, waarden, veld = null, uitleg = "") => ({ label, waarden, veld, uitleg, invoer: true, anders: new Set(waarden).size > 1 });
 // Resultaatrij: per tabblad een rijtje [2029-stelsel, huidig stelsel, VAB].
 const duoRij = (label, paren) => ({ label, paren });
 
@@ -165,7 +166,7 @@ function vergelijkRijen(rijen, zichtbaar, systemen) {
   const cellen = rij => {
     if (rij.titel && rij.metStelsels) return `<tr class="blok"><th>${rij.titel}</th>${kopStelsels}</tr>`;
     if (rij.titel) return `<tr class="blok${rij.sub ? " sub" : ""}${rij.invoer ? " invoer" : ""}"><th colspan="${kolommen}">${rij.titel}</th></tr>`;
-    if (rij.waarden) return `<tr class="${rij.anders ? "anders " : ""}invoer"><td>${rij.label}</td>${rij.waarden.map((w, k) => invoerCel(rij, w, k)).join("")}</tr>`;
+    if (rij.waarden) return `<tr class="${rij.anders ? "anders " : ""}invoer"><td${rij.uitleg && rij.uitleg !== rij.label ? ` title="${rij.uitleg}"` : ""}>${rij.label}</td>${rij.waarden.map((w, k) => invoerCel(rij, w, k)).join("")}</tr>`;
     return `<tr><td>${rij.label}</td>${rij.paren.map(paar => paar.map((c, k) => `<td${scheid(k)}>${c}</td>`).join("")).join("")}</tr>`;
   };
   return rijen.map(cellen).join("");
@@ -225,23 +226,83 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
   voegMaxRijenToe();
 }
 
+// De invoer, de resultaten en de mediane totalen krijgen dezelfde kolommen, zodat de lijnen tussen de tekst en de scenario's precies onder elkaar staan.
+// De tekstkolom past bij de langste omschrijving, elk scenario bij de langste bedragen; de rest is een lege kolom rechts (zie css/stijl.css).
+// Past het niet in de breedte, dan worden de scenario's eerst smaller en komen de percentages onder de bedragen (klasse krap); pas als ook dat
+// niet past, schuiven de tabellen samen opzij. Staat een tabel niet onder de invoer (heel breed scherm), dan krijgt hij eigen kolommen.
+const SCENARIOKOLOM = 210; // als er ruimte is; een naam als "Voorbeeld inleg en onttrekking" past op één regel
+const SCENARIOKOLOM_KRAP = 110; // minstens; lange namen lopen door op de volgende regel
+const STELSELKOLOM_KRAP = 86; // minstens; "2029-stelsel" past op één regel
+const TEKSTKOLOM_UITKOMSTEN = 270; // langere omschrijvingen van uitkomsten lopen door op de volgende regel
+const TEKSTKOLOM_SMAL = 260; // hoogstens, op een smal scherm
+let invoerTeksten = []; // de omschrijvingen van alle groepen in de invoertabel, ook van de tabbladen die dicht zijn
+function lijnTabellenUit() {
+  const invoerBlok = element("vginvoer"), uitkomsten = ["vt", "vm"].map(element);
+  uitkomsten.forEach(tabel => tabel.querySelector("colgroup")?.remove());
+  const aantal = uitkomsten[0].tHead?.rows[0].cells.length - 1, perScenario = gekozenStelsels.size;
+  if (!aantal || !element("vi").offsetWidth) return;
+  const onderInvoer = tabel => {
+    const a = invoerBlok.getBoundingClientRect(), b = tabel.closest("details").getBoundingClientRect();
+    return Math.abs(a.left - b.left) < 2 && Math.abs(a.width - b.width) < 2;
+  };
+  const samen = uitkomsten.filter(onderInvoer), los = uitkomsten.filter(tabel => !samen.includes(tabel));
+  // De breedte die de teksten en de bedragen nodig hebben; per stelsel gelijk voor alle scenario's.
+  const meet = (tabellen, tekst, krap) => {
+    tabellen.forEach(tabel => tabel.classList.toggle("krap", krap));
+    const nodig = Array(perScenario).fill(krap ? STELSELKOLOM_KRAP : 0);
+    tabellen.filter(tabel => tabel.offsetWidth).forEach(tabel => {
+      tabel.classList.add("meten");
+      [...tabel.tBodies[0].rows].forEach(rij => [...rij.cells].forEach((cel, i) => {
+        const breedte = cel.offsetWidth + 1; // 1: offsetWidth is afgerond
+        if (i) nodig[(i - 1) % perScenario] = Math.max(nodig[(i - 1) % perScenario], breedte); else tekst = Math.max(tekst, Math.min(breedte, TEKSTKOLOM_UITKOMSTEN));
+      }));
+      tabel.classList.remove("meten");
+    });
+    if (window.innerWidth < 1000) tekst = Math.min(tekst, TEKSTKOLOM_SMAL);
+    const bedragen = telOp(nodig, w => w), ruimte = Math.min(...tabellen.map(tabel => tabel.parentElement.clientWidth || Infinity));
+    const deel = Math.floor((ruimte - tekst - 4) / aantal); // 4: de rand van de tabel en de lijn rechts
+    if (!krap && deel < Math.max(bedragen, SCENARIOKOLOM_KRAP)) return meet(tabellen, tekst, true);
+    const scenario = Math.max(bedragen, SCENARIOKOLOM_KRAP, Math.min(SCENARIOKOLOM, deel));
+    return { tekst, scenario, stelsels: nodig.map(w => w + (scenario - bedragen) / perScenario) };
+  };
+  const zet = (tabel, { tekst, stelsels }) => {
+    const breedtes = [tekst, ...Array.from({ length: aantal * perScenario }, (_, i) => stelsels[i % perScenario])];
+    tabel.insertAdjacentHTML("afterbegin", `<colgroup>${breedtes.map(w => `<col style="width:${w}px">`).join("")}</colgroup>`);
+  };
+  const maten = meet(samen, breedsteInvoertekst(), false);
+  element("verg").style.setProperty("--tekstkolom", `${maten.tekst}px`);
+  element("verg").style.setProperty("--scenariokolom", `${maten.scenario}px`);
+  samen.forEach(tabel => zet(tabel, maten));
+  los.forEach(tabel => zet(tabel, meet([tabel], 0, false)));
+}
+
+function breedsteInvoertekst() {
+  const cel = element("vi").querySelector("tbody td"), stijl = getComputedStyle(cel), potlood = document.createElement("canvas").getContext("2d"), vak = document.createElement("span");
+  potlood.font = `650 ${stijl.fontSize} ${stijl.fontFamily}`; // zo vet als een regel die per scenario verschilt
+  const breedtes = invoerTeksten.map(tekst => { vak.innerHTML = tekst; return potlood.measureText(vak.textContent.trim()).width; });
+  return Math.ceil(Math.max(...breedtes) + parseFloat(stijl.paddingLeft) + parseFloat(stijl.paddingRight)) + 2;
+}
+
 // Totalen van de mediane simulatie van elk scenario, met dezelfde regels als bij Scenario's. Elk scenario heeft een eigen mediane simulatie:
 // die met het middelste netto eindvermogen in het eerste gekozen stelsel.
+const medianenOpen = new Set(); // regels die openstaan: "onttrokken", "kosten" en "belasting"
 function toonVergelijkMediaan(resultaten, zichtbaar) {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id)), [eerste, naam] = systemen[0];
   const kolommen = systemen.map(([id]) => 1 + ["2029", "huidig", "vab", "geen"].indexOf(id));
   const metAflossing = resultaten.some(x => x.u.aflossing > 0);
   const perScenario = resultaten.map(x => {
     const leeg = x.vast ? "–" : x.spreiding ? null : "…"; // vast rendement, of nog aan het doorrekenen
-    const rijen = totalenRijen(leeg ? x.u : mediaanUitkomst(x.p, x.spreiding, eerste), gekozenStelsels.has("huidig"), false, metAflossing);
+    const rijen = totalenRijen(leeg ? x.u : mediaanUitkomst(x.p, x.spreiding, eerste), gekozenStelsels.has("huidig"), medianenOpen, metAflossing);
     return rijen.map(rij => rij.blok || kolommen.map(k => leeg || rij[k]));
   });
-  const rijen = totalenRijen(resultaten[0].u, false, false, metAflossing).map((rij, i) => (rij.blok ? blok(rij.blok, true) : duoRij(rij[0], perScenario.map(cellen => cellen[i]))));
+  const rijen = totalenRijen(resultaten[0].u, false, medianenOpen, metAflossing).map((rij, i) => (rij.blok ? blok(rij.blok, true) : duoRij(rij[0], perScenario.map(cellen => cellen[i]))));
   const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
   element("vm").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
+  koppelUitklapknoppen("vm", medianenOpen, () => toonVergelijkMediaan(resultaten, zichtbaar));
   element("vm").dataset.exporttitel = "Totalen van de mediane simulatie";
   element("vmtoelichting").textContent = `Per scenario de simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels van dat scenario rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan.`
     + (resultaten.some(x => x.vast) ? " Een scenario met een vast rendement heeft geen mediane simulatie." : "");
+  lijnTabellenUit();
 }
 
 // Dubbelklik op een tabbladnaam in de invoertabel van Vergelijken om het tabblad te hernoemen.

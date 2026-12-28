@@ -22,7 +22,7 @@ function verschilSpan(nieuw, huidig, laagIsGoed = false) {
 }
 
 // Bedrag gevolgd door dat verschil tussen haakjes.
-const metVerschil = (bedrag, nieuw, huidig, laagIsGoed = false) => `${bedrag} (${verschilSpan(nieuw, huidig, laagIsGoed)})`;
+const metVerschil = (bedrag, nieuw, huidig, laagIsGoed = false) => `${bedrag} <span class="erbij">(${verschilSpan(nieuw, huidig, laagIsGoed)})</span>`;
 
 // Tabel met blokkoppen: elk element van rijen is een rij (lijst cellen) of { blok: "Titel" }.
 function tabelBlokken(id, koppen, rijen) {
@@ -59,12 +59,17 @@ function controleerTotalen() {
 // Totalen van de getoonde reeks.
 function tekenTotalen() {
   tekenTotalentabel("tot", uitkomst, totalenInklapbaar);
-  element("tot").querySelectorAll(".uitklapknop").forEach(knop => {
+  koppelUitklapknoppen("tot", totalenOpen, tekenTotalen);
+}
+
+// De knoppen in een tabel met totalen klappen de onderdelen van een regel in of uit. open: de regels die openstaan; teken: tekent de tabel opnieuw.
+function koppelUitklapknoppen(tabelId, open, teken) {
+  element(tabelId).querySelectorAll(".uitklapknop").forEach(knop => {
     knop.onclick = () => {
       const sleutel = knop.dataset.uitklap;
-      if (!totalenOpen.delete(sleutel)) totalenOpen.add(sleutel);
-      tekenTotalen();
-      element("tot").querySelector(`[data-uitklap="${sleutel}"]`).focus({ preventScroll: true });
+      if (!open.delete(sleutel)) open.add(sleutel);
+      teken();
+      element(tabelId).querySelector(`[data-uitklap="${sleutel}"]`).focus({ preventScroll: true });
     };
   });
 }
@@ -92,21 +97,22 @@ function tekenTotalentabel(tabelId, u, inklapbaar) {
   const st = stelselsVan(invoer);
   const kies = ([label, ...cellen]) => [label, ...cellen.filter((cel, i) => st.has(["2029", "huidig", "vab", "geen"][i]))];
   element(tabelId).classList.toggle("vierstelsels", st.size > 3);
+  element(tabelId).classList.toggle("tweestelsels", st.size <= 2);
   const koppen = ["", ...[["2029", "2029-stelsel"], ["Huidig", "Huidig stelsel"], ["VAB", "Vermogensaanwasbelasting"], ["Geen", "Zonder belasting"]].map(([kort, lang]) => `<span title="${lang}">${kort}</span>`)];
-  tabelBlokken(tabelId, kies(koppen), totalenRijen(u, st.has("huidig"), inklapbaar).map(rij => (rij.blok ? rij : kies(rij))));
+  tabelBlokken(tabelId, kies(koppen), totalenRijen(u, st.has("huidig"), inklapbaar ? totalenOpen : null).map(rij => (rij.blok ? rij : kies(rij))));
 }
 
 // De regels van de tabel met totalen: { blok: "Titel" } of [naam, 2029, huidig, VAB, geen]. metH: met het verschil ten opzichte van het huidige stelsel.
-// metAflossing: ook de regels over het aflossen van de schuld.
-function totalenRijen(u, metH, inklapbaar, metAflossing = u.aflossing > 0) {
+// open: de regels waarvan de onderdelen openstaan, of null als alles er gewoon staat. metAflossing: ook de regels over het aflossen van de schuld.
+function totalenRijen(u, metH, open, metAflossing = u.aflossing > 0) {
   const geen = "–";
   // Het verschil met het huidige stelsel staat achter het bedrag, of eronder bij vier stelsels op een smaller scherm (zie css/stijl.css).
   const mv = (bedrag, nieuw, huidig, laagIsGoed) => (metH ? `${bedrag} <span class="erbij">(${verschilSpan(nieuw, huidig, laagIsGoed)})</span>` : bedrag);
   // De tabel staat tussen de grafiek en de boxplot: korte namen, met de volledige omschrijving als je de muis erop houdt.
   const naam = (kort, lang) => `<span title="${lang}">${kort}</span>`;
   // Een regel met onderdelen heeft een knop als naam; de onderdelen staan er alleen onder als de regel openstaat.
-  const uitklap = (sleutel, kort, lang) => !inklapbaar ? naam(kort, lang) : `<button type="button" class="uitklapknop" data-uitklap="${sleutel}" aria-expanded="${totalenOpen.has(sleutel)}" title="${lang}">${kort}</button>`;
-  const onderdelen = (sleutel, rijen) => (!inklapbaar || totalenOpen.has(sleutel) ? rijen : []);
+  const uitklap = (sleutel, kort, lang) => !open ? naam(kort, lang) : `<button type="button" class="uitklapknop" data-uitklap="${sleutel}" aria-expanded="${open.has(sleutel)}" title="${lang}">${kort}</button>`;
+  const onderdelen = (sleutel, rijen) => (!open || open.has(sleutel) ? rijen : []);
   // Eén cel per stelsel (2029, huidig, VAB, geen), met de uitkomsten van dat stelsel.
   const perStelsel = cel => [u.nieuw, u.huidig, u.vab, u.geen].map(cel);
   const bedragen = post => perStelsel(x => euroRond(x[post]));
@@ -222,7 +228,7 @@ function toonSpreiding() {
   const koppen = ["", "Laag (10%)", "Mediaan", "Hoog (90%)"];
   // Per percentiel: bedrag gevolgd door het procentuele verschil met hetzelfde percentiel van het huidige stelsel.
   const rij = (label, bron, referentie, laagIsGoed = false) => leeg ? [label, leeg, leeg, leeg] :
-    [label, ...bron.teksten.map((tekst, i) => (referentie ? `${tekst} <span class="erbij">(${verschilSpan(bron.waarden[i], referentie.waarden[i], laagIsGoed)})</span>` : tekst))];
+    [label, ...bron.teksten.map((tekst, i) => (referentie ? `<span class="bedrag">${tekst}</span> <span class="erbij">(${verschilSpan(bron.waarden[i], referentie.waarden[i], laagIsGoed)})</span>` : tekst))];
 
   // Titels voor de export (Reddit-tabel): in de lege eerste cel van de kopregel, met het aantal simulaties.
   const aantalSims = simulatieTekst(invoer);
@@ -850,6 +856,7 @@ let vergelijkMaxData = null;
 function toonMaxVergelijking(tabs) {
   vergelijkMaxData = tabs;
   voegMaxRijenToe();
+  lijnTabellenUit();
 }
 function voegMaxRijenToe() {
   const tabel = element("vt");
@@ -860,12 +867,12 @@ function voegMaxRijenToe() {
   const systemen = STELSELS.filter(([id]) => gekozenStelsels.has(id));
   if (!tabs.every(x => systemen.every(([id]) => x.perStelsel[id]))) return;
   const kopStelsels = tabs.map(() => systemen.map(([, naam], k) => `<th${k === 0 ? ' class="scheid"' : ""}>${naam}</th>`).join("")).join("");
-  const tekst = ({ bedrag, ofMeer, kans }) => (bedrag === null ? "Niet haalbaar" : `${euro(bedrag)}${ofMeer ? " of meer" : ""} (${tekstKans(kans)})`);
+  const tekst = ({ bedrag, ofMeer, kans }) => (bedrag === null ? "Niet haalbaar" : `${euro(bedrag)}${ofMeer ? " of meer" : ""} <span class="erbij">(${tekstKans(kans)})</span>`);
   // Het pensioen verschilt per periode; hier staat de laatste periode (bij Scenario's staan ze allemaal).
   const deel = kies => ({ bedrag, perioden = [] }) => {
     if (bedrag === null) return "–";
     const laatste = perioden[perioden.length - 1];
-    return laatste ? `${euro(kies(bedrag, laatste.pensioen))} (vanaf ${laatste.van})` : euro(kies(bedrag, 0));
+    return laatste ? `${euro(kies(bedrag, laatste.pensioen))} <span class="erbij">(vanaf ${laatste.van})</span>` : euro(kies(bedrag, 0));
   };
   const metPensioen = tabs.some(x => systemen.some(([id]) => x.perStelsel[id].perioden?.length));
   const rij = (label, tekst) => `<tr class="maxuitkomst"><td>${label}</td>${tabs.map(x => systemen.map(([id], k) => `<td${k === 0 ? ' class="scheid"' : ""}>${tekst(x.perStelsel[id])}</td>`).join("")).join("")}</tr>`;
