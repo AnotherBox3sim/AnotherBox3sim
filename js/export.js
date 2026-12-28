@@ -14,7 +14,10 @@ function downloadBlob(blob, bestandsnaam) {
 // Tekent een tabel (zoals hij op het scherm staat) op een canvas.
 // Er is geen bibliotheek nodig: cellen worden afzonderlijk getekend met de afmetingen en kleuren van de pagina.
 function tabelCanvas(tabel, schaal = 2) {
-  const kader = tabel.getBoundingClientRect();
+  const vak = tabel.getBoundingClientRect();
+  // Loopt de tabel door voorbij de laatste kolom (bij Vergelijken), dan blijft dat lege stuk weg.
+  const rechts = Math.max(...[...tabel.rows].filter(rij => rij.cells.length && rij.offsetHeight).map(rij => rij.cells[rij.cells.length - 1].getBoundingClientRect().right));
+  const kader = { left: vak.left, top: vak.top, height: vak.height, width: vak.right - rechts > 3 ? rechts - vak.left : vak.width };
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(kader.width) * schaal;
   canvas.height = Math.ceil(kader.height) * schaal;

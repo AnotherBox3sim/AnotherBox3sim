@@ -2316,59 +2316,63 @@ body.eenvoudig label[data-uitgebreid] {
   }
 }
 
-/* Mediane totalen bij Vergelijken: met weinig scenario's niet breder dan nodig, in het midden van het blok. De eerste kolom verspringt niet bij het uitklappen. */
-.w.smal {
-  width: fit-content;
-  max-width: 100%;
-  margin-left: auto;
-  margin-right: auto;
+/* De drie tabellen bij Vergelijken lopen over de hele breedte van het blok, maar de kolommen beginnen links en zijn niet breder dan nodig.
+   De ruimte die overblijft is een lege cel aan het einde van elke regel: zo lopen de balken en lijnen door en blijven de bedragen dicht bij de tekst. */
+:is(#vi, #vt, #vm) tr::after {
+  content: "";
+  display: table-cell;
+  border-left: 2px solid var(--lijn);
+  border-bottom: 1px solid var(--lijn);
 }
-.w.smal > table {
-  width: auto;
+:is(#vi, #vt, #vm) tbody tr:last-child::after {
+  border-bottom: 0;
 }
-/* De resultaten zijn even breed als de invoertabel erboven (#vi: 420px plus 210px per scenario, met de randen), of breder als de bedragen niet passen.
-   Wat eronder staat, krijgt dezelfde breedte. */
-.meebreed {
-  width: min-content;
-  min-width: min(100%, 422px + 210px * var(--scenarios, 1));
-  max-width: 100%;
-  margin: 0 auto;
+:is(#vi, #vt, #vm) thead tr::after {
+  background: var(--nieuw-zacht);
 }
-.meebreed > :not(.w) {
-  width: 0; /* de tabel bepaalt de breedte, niet deze teksten */
-  min-width: 100%;
-  box-sizing: border-box;
+#vi thead tr::after {
+  position: sticky; /* blijft staan met de rest van de kop */
+  top: 0;
+  z-index: 5;
+}
+:is(#vi, #vt, #vm) tr.blok::after {
+  background: var(--nieuw);
+}
+:is(#vi, #vt, #vm) tr.blok.sub::after {
+  background: var(--sel);
+}
+:is(#vi, #vt, #vm) tr.anders::after {
+  background: #fff1c7;
+}
+/* De regel onder de muis licht op, zodat je ziet welk bedrag bij welke tekst hoort. */
+:is(#vi, #vt, #vm) tbody tr:not(.blok):hover:hover > td,
+:is(#vi, #vt, #vm) tbody tr:not(.blok):hover:hover::after {
+  background: var(--sel);
+}
+:is(#vi, #vt, #vm) tbody tr.anders:not(.blok):hover:hover > td,
+:is(#vi, #vt, #vm) tbody tr.anders:not(.blok):hover:hover::after {
+  background: #ffe69c;
 }
 /* De invoertabel en de resultaten met dezelfde kolommen (zie lijnTabellenUit in js/vergelijken.js). */
-#vt.meten {
-  width: max-content;
-}
-#vt.meten thead {
-  display: none; /* een lange naam bepaalt de breedte niet */
-}
-.uitgelijnd .meebreed {
-  width: calc(var(--tabelbreedte) + 2px);
-  min-width: 0;
-}
-.uitgelijnd #vt {
+:is(#vt, #vm) {
   table-layout: fixed;
 }
-.uitgelijnd #vi {
-  width: var(--tabelbreedte);
+:is(#vt, #vm).meten {
+  table-layout: auto;
+  width: max-content;
 }
-.uitgelijnd #vi thead th {
-  width: var(--scenariokolom);
+:is(#vt, #vm).meten thead {
+  display: none; /* een lange naam bepaalt de breedte niet */
 }
-.uitgelijnd #vi thead th:first-child {
-  width: var(--tekstkolom);
+:is(#vt, #vm).meten td:first-child {
+  white-space: nowrap;
 }
-.uitgelijnd #vi td:not(:first-child) {
+#vi td:not(:first-child) {
   white-space: normal; /* een lange lijst met bedragen loopt door op de volgende regel */
+  overflow-wrap: anywhere;
 }
-#vm td:first-child {
-  min-width: 170px;
-}
-#vm td:not(:first-child) {
+#vm td:not(:first-child),
+#vm th {
   white-space: nowrap;
 }
 
@@ -2681,26 +2685,22 @@ body.eenvoudig label[data-uitgebreid] {
   margin: 22px 0 0;
   padding: 8px 18px 14px;
 }
-/* De tabel is niet breder dan nodig: een vaste breedte voor de omschrijving en per scenario een kolom erbij, tot het blok vol is. In het midden van het blok. */
+/* Een vaste breedte voor de omschrijving en per scenario een kolom erbij, tot het blok vol is. */
 #vginvoer .w {
   clear: both;
   box-shadow: none;
   border-radius: 10px;
-  width: fit-content;
-  max-width: 100%;
-  margin-left: auto;
-  margin-right: auto;
 }
 #vi {
-  width: auto;
+  table-layout: fixed;
   border-collapse: separate; /* de randen blijven staan bij de vaste kop en eerste kolom */
   border-spacing: 0;
 }
 #vi thead th {
-  width: 210px; /* een naam als "Voorbeeld inleg en onttrekking" past op één regel */
+  width: var(--scenariokolom, 210px); /* een naam als "Voorbeeld inleg en onttrekking" past op één regel */
 }
 #vi thead th:first-child {
-  width: 420px;
+  width: var(--tekstkolom, 420px);
 }
 /* Weinig ruimte: de titels passen niet op één regel en staan dan binnen het blok in plaats van in de rand. */
 @media (max-width: 1200px) {
