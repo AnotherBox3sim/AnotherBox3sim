@@ -234,7 +234,7 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
 // De tekstkolom past bij de langste omschrijving, elk scenario bij de langste bedragen; de rest is een lege kolom rechts (zie css/stijl.css).
 // Past het niet in de breedte, dan worden de scenario's eerst smaller en komen de percentages onder de bedragen (klasse krap); pas als ook dat
 // niet past, schuiven de tabellen samen opzij. Staat een tabel niet onder de invoer (heel breed scherm), dan krijgt hij eigen kolommen.
-const SCENARIOKOLOM = 210; // als er ruimte is; een naam als "Voorbeeld inleg en onttrekking" past op één regel
+const SCENARIOKOLOM = 210; // als er ruimte is; een naam als "50k 100pm onttrekking" past op één regel
 const SCENARIOKOLOM_KRAP = 110; // minstens; lange namen lopen door op de volgende regel
 const STELSELKOLOM_KRAP = 86; // minstens; "2029-stelsel" past op één regel
 const TEKSTKOLOM_UITKOMSTEN = 270; // langere omschrijvingen van uitkomsten lopen door op de volgende regel
