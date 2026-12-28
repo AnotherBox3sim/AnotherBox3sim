@@ -288,15 +288,15 @@ function toonVergelijkMediaan(resultaten, zichtbaar) {
   const metAflossing = resultaten.some(x => x.u.aflossing > 0);
   const perScenario = resultaten.map(x => {
     const leeg = x.vast ? "–" : x.spreiding ? null : "…"; // vast rendement, of nog aan het doorrekenen
-    const rijen = totalenRijen(leeg ? x.u : mediaanUitkomst(x.p, x.spreiding, eerste), gekozenStelsels.has("huidig"), medianenOpen, metAflossing);
+    const rijen = totalenRijen(leeg ? x.u : mediaanUitkomst(x.p, x.spreiding, eerste), gekozenStelsels.has("huidig"), medianenOpen, metAflossing, leeg ? x.u : mediaanEind(x.spreiding));
     return rijen.map(rij => rij.blok || kolommen.map(k => leeg || rij[k]));
   });
-  const rijen = totalenRijen(resultaten[0].u, false, medianenOpen, metAflossing).map((rij, i) => (rij.blok ? blok(rij.blok, true) : duoRij(rij[0], perScenario.map(cellen => cellen[i]))));
+  const rijen = totalenRijen(resultaten[0].u, false, medianenOpen, metAflossing, resultaten[0].u).map((rij, i) => (rij.blok ? blok(rij.blok, true) : duoRij(rij[0], perScenario.map(cellen => cellen[i]))));
   const kopNamen = zichtbaar.map(({ tab }) => `<th colspan="${systemen.length}" class="scheid">${veilig(tab.naam)}</th>`).join("");
   element("vm").innerHTML = `<thead><tr><th></th>${kopNamen}</tr></thead><tbody>${vergelijkRijen(rijen, zichtbaar, systemen)}</tbody>`;
   koppelUitklapknoppen("vm", medianenOpen, () => toonVergelijkMediaan(resultaten, zichtbaar));
   element("vm").dataset.exporttitel = "Totalen van de mediane simulatie";
-  element("vmtoelichting").textContent = `Per scenario de simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels van dat scenario rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan.`
+  element("vmtoelichting").textContent = `Per scenario de simulatie waarvan het netto eindvermogen (${naam}) precies in het midden ligt. Alle stelsels van dat scenario rekenen met de rendementen van die ene simulatie; het eindvermogen van de andere stelsels kan daardoor afwijken van hun eigen mediaan. Die staat onderaan, ter vergelijking.`
     + (resultaten.some(x => x.vast) ? " Een scenario met een vast rendement heeft geen mediane simulatie." : "");
   lijnTabellenUit();
 }

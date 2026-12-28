@@ -2395,7 +2395,7 @@ body.eenvoudig label[data-uitgebreid] {
   overflow-wrap: anywhere;
 }
 #vm td:not(:first-child),
-#vm tbody th {
+#vm tbody th:not(:first-child) {
   white-space: nowrap;
 }
 
