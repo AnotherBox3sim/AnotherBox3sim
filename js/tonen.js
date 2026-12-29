@@ -164,9 +164,9 @@ const tekstKans = aandeel => (aandeel * 100).toLocaleString("nl-NL", { maximumFr
 // - belasting (betaald), belastingMetUitgesteld, bruto en netto (eindvermogen vóór en na uitgestelde belasting): elk met .mediaan,
 //   .waarden = [10e, 50e, 90e, 25e, 75e percentiel] als getallen en .teksten = [laag, mediaan, hoog];
 // - mediaanNummer: het nummer van de simulatie met het middelste netto eindvermogen;
-// - kansBruto en kansNetto: het aandeel simulaties waarin het eindvermogen (inclusief spaargeld) op € 0 of minder uitkomt.
+// - kansBruto en kansNetto: het aandeel simulaties waarin het vermogen opraakt: aan het einde is er niet meer dan de bodem (zie bodemVan).
 // Alleen het 2029-stelsel kent uitgestelde belasting; bij de andere stelsels is bruto gelijk aan netto.
-function vatSpreidingSamen(getallen, aantal) {
+function vatSpreidingSamen(getallen, aantal, bodem = null) {
   const reeks = (stelsel, post) => {
     const plek = BEWAARD.findIndex(([s, q]) => s === stelsel && q === post);
     return Float64Array.from({ length: aantal }, (_, i) => getallen[i * BEWAARD.length + plek]);
@@ -177,22 +177,31 @@ function vatSpreidingSamen(getallen, aantal) {
     const waarden = [0.1, 0.5, 0.9, 0.25, 0.75].map(op); // de laatste twee (kwartielen) zijn voor de boxplots
     return { waarden, mediaan: waarden[1], teksten: waarden.slice(0, 3).map(euroRond) };
   };
-  const kansOpNul = waardenVan => {
-    const leeg = waardenVan.filter(w => w <= 0.5).length;
+  const kansOpLeeg = (waardenVan, stelsel) => {
+    const grens = (bodem ? bodem[stelsel].eind : 0) + 0.5;
+    const leeg = waardenVan.filter(w => w <= grens).length;
     return { kans: leeg / aantal, aantal: leeg, van: aantal };
   };
   const zonderUitgesteld = stelsel => {
-    const belasting = verdeling(reeks(stelsel, "belasting")), eindReeks = reeks(stelsel, "eind"), eind = verdeling(eindReeks), kans = kansOpNul(eindReeks);
+    const belasting = verdeling(reeks(stelsel, "belasting")), eindReeks = reeks(stelsel, "eind"), eind = verdeling(eindReeks), kans = kansOpLeeg(eindReeks, stelsel);
     return { belasting, belastingMetUitgesteld: belasting, bruto: eind, netto: eind, kansBruto: kans, kansNetto: kans, mediaanNummer: eindReeks.indexOf(eind.mediaan) };
   };
   const betaald = reeks("nieuw", "belasting"), bruto = reeks("nieuw", "eind"), latent = reeks("nieuw", "latent"), netto = bruto.map((w, i) => w - latent[i]);
   return {
     nieuw: {
       belasting: verdeling(betaald), belastingMetUitgesteld: verdeling(betaald.map((w, i) => w + latent[i])),
-      bruto: verdeling(bruto), netto: verdeling(netto), kansBruto: kansOpNul(bruto), kansNetto: kansOpNul(netto), mediaanNummer: netto.indexOf(verdeling(netto).mediaan),
+      bruto: verdeling(bruto), netto: verdeling(netto), kansBruto: kansOpLeeg(bruto, "nieuw"), kansNetto: kansOpLeeg(netto, "nieuw"), mediaanNummer: netto.indexOf(verdeling(netto).mediaan),
     },
     huidig: zonderUitgesteld("huidig"), vab: zonderUitgesteld("vab"), geen: zonderUitgesteld("geen"),
   };
+}
+
+// Wat er per stelsel overblijft als de beleggingen op zijn. Het minimale spaargeld blijft altijd staan, met de rente die je er niet van opneemt.
+// Daarom rekenen we door met alleen dat spaargeld: zonder beleggingen en zonder inleg. Een simulatie is geslaagd als er meer overblijft.
+// Zonder minimaal spaargeld is de bodem € 0 (null).
+function bodemVan(p) {
+  if (!(p.spaarMin > 0)) return null;
+  return simuleer({ ...p, V0: 0, S0: Math.min(p.S0, p.spaarMin), Km: 0, I0: 0, eenmaligeInleg: [] }, Array.from({ length: p.n }, () => 0));
 }
 
 // "4.000 simulaties", of zolang er nog wordt gerekend "de eerste 500 van 4.000 simulaties (voorlopig)".
@@ -256,7 +265,11 @@ function toonSpreiding() {
     ...opt("geen", rij(naam("Geen", "Zonder belasting"), geen.netto, hEind)),
   ]);
 
-  // Slagingskans: aandeel simulaties met meer dan € 0 over aan het eind.
+  // Slagingskans: aandeel simulaties waarin er aan het eind meer over is dan het minimale spaargeld (zonder minimum: meer dan € 0).
+  const metMinimum = invoer.spaarMin > 0;
+  element("kansKop").textContent = `Slagingskans (meer dan ${metMinimum ? "je minimale spaargeld" : "€ 0"} over)`;
+  element("kansUitleg").hidden = !metMinimum;
+  element("kansUitleg").textContent = metMinimum ? `Je minimale spaargeld (${euro(invoer.spaarMin)}) telt niet mee: dat blijft altijd staan. Een simulatie is geslaagd als er aan het eind meer over is dan dat spaargeld en de rente erop. Zijn je beleggingen en je andere spaargeld op, dan is hij niet geslaagd.` : "";
   // Achter de kans staat het verschil met het huidige stelsel in procentpunten.
   const kansVerschil = k => {
     if (k === huidig.kansNetto || !st.has("huidig")) return "";
@@ -646,8 +659,8 @@ async function rekenSimulaties(lijst, vlak, tussenstand, klaar) {
     if (ronde !== rekenRonde) return;
     if (verouderd()) return klaar(); // opnieuw beginnen
     werk.forEach(w => {
-      if (doel(w) === w.p.sims) uitCache(w.sleutel, () => vatSpreidingSamen(w.half.getallen, w.p.sims));
-      else if (!(w.half.voorlopig?.aantal >= stand)) w.half.voorlopig = { ...vatSpreidingSamen(w.half.getallen, stand), aantal: stand };
+      if (doel(w) === w.p.sims) uitCache(w.sleutel, () => vatSpreidingSamen(w.half.getallen, w.p.sims, bodemVan(w.p)));
+      else if (!(w.half.voorlopig?.aantal >= stand)) w.half.voorlopig = { ...vatSpreidingSamen(w.half.getallen, stand, bodemVan(w.p)), aantal: stand };
     });
     if (werk.every(w => doel(w) === w.p.sims)) break;
     tussenstand();
@@ -737,12 +750,9 @@ function pensioenPerPeriode(p, id, bedrag) {
 const MAXSTAP = 100, MAXPLAFOND = 100000000, SCHATTING = 500;
 async function zoekMaxOnttrekking(p, doel, st, mag, melding) {
   const { sims } = p;
-  // Het minimale spaargeld blijft altijd staan. "Leeg" betekent dus: het eindvermogen is niet meer dan wat bij een
-  // onbetaalbaar hoge onttrekking overblijft (zonder minimaal spaargeld is dat 0).
-  const leeg = p.spaarMin > 0 ? simuleer(metJaarbedrag(p, 1e15), maakSimulatieRendementen(p, 0)) : null;
   const metingen = STELSELS.filter(([id]) => st.has(id)).map(([id]) => {
     const post = id === "2029" ? "nieuw" : id; // 2029-stelsel: bruto, vóór uitgestelde belasting
-    return { id, plek: BEWAARD.findIndex(([stelsel, wat]) => stelsel === post && wat === "eind"), bodem: leeg ? leeg[post].eind : 0,
+    return { id, post, plek: BEWAARD.findIndex(([stelsel, wat]) => stelsel === post && wat === "eind"),
       goed: new Float64Array(sims).fill(-1), mis: new Float64Array(sims).fill(Infinity) };
   });
   let geprobeerd = 0;
@@ -751,14 +761,14 @@ async function zoekMaxOnttrekking(p, doel, st, mag, melding) {
     melding(++geprobeerd);
     const open = [];
     for (let i = 0; i < aantal; i++) if (meting.goed[i] < w && meting.mis[i] > w) open.push(i);
-    const q = metJaarbedrag(p, w), stukken = [];
+    const q = metJaarbedrag(p, w), bodem = bodemVan(q), stukken = []; // dezelfde bodem als bij de slagingskans
     for (let van = 0; van < open.length; van += STUKGROOTTE) {
       const nummers = open.slice(van, van + STUKGROOTTE);
       const bewaar = (getallen, begin) => {
         for (let k = 0; k < getallen.length / BEWAARD.length; k++) {
           const i = nummers[begin + k];
           metingen.forEach(m => { // één simulatie rekent alle stelsels door
-            if (getallen[k * BEWAARD.length + m.plek] - m.bodem <= 0.5) m.mis[i] = Math.min(m.mis[i], w);
+            if (getallen[k * BEWAARD.length + m.plek] - (bodem ? bodem[m.post].eind : 0) <= 0.5) m.mis[i] = Math.min(m.mis[i], w);
             else m.goed[i] = Math.max(m.goed[i], w);
           });
         }

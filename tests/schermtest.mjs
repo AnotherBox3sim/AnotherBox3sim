@@ -133,6 +133,29 @@ try {
       return { id, bedrag, goed: Math.abs(kansBij(bedrag) - kans) < 1e-9 && kans >= 0.9 && kansBij(bedrag + 100) < 0.9 };
     });`);
   meld(max.length === 4 && max.every(m => m.bedrag > 0 && m.goed), `maximale onttrekking klopt per stelsel: ${max.map(m => m.bedrag).join(", ")}`);
+  // Minimaal spaargeld: een simulatie waarin de beleggingen en het vrije spaargeld ooit op zijn, is niet geslaagd. De slagingskans en de maximale onttrekking gebruiken dezelfde grens.
+  const minimum = await f.js(`
+    stopSimulaties(); maanden = []; koersData = false;
+    const uit = [], basis = { ...leesInvoer(), V0: 500000, S0: 50000, spaarMin: 20000, W0: 25000, Wp: 0, Wm: 0, Km: 0, ws: 2030, n: 25, wjStappen: [], wmStappen: [], sims: 400, bron: "student", mu: 8, sigma: 15, nu: 5, gemmu: 0 };
+    for (const [naam, anders] of [["gewoon", {}], ["31 december", { wbegin: 0 }], ["per maand", { W0: 0, Wm: 2000 }], ["spaargeld onder het minimum", { S0: 10000 }], ["reeel", { reeel: 1 }],
+      ["stopt later", { W0: 45000, wjStappen: [{ jaar: 2045, bedrag: 0, pct: 0 }] }], ["pensioen dekt alles", { W0: 45000, leeftijd: 60, aow: 70, pensA: 90000 }]]) {
+      const p = { ...basis, ...anders }, u = Array.from({ length: p.sims }, (_, i) => simuleer(p, maakSimulatieRendementen(p, i)));
+      const spreiding = vatSpreidingSamen(rekenStuk(p, 0, p.sims), p.sims, bodemVan(p));
+      for (const id of ["nieuw", "huidig", "vab", "geen"]) {
+        const op = u.filter(x => x.jarenNominaal.some(j => j[id].eind <= 0.5 && j[id].spaarEind <= p.spaarMin + 0.5)).length / p.sims, kans = spreiding[id].kansBruto.kans;
+        uit.push({ naam: naam + " " + id, op, kans, goed: op > 0 && op === kans });
+      }
+      if (naam === "gewoon") {
+        const slaagt = 1 - spreiding.huidig.kansBruto.kans, max = await zoekMaxOnttrekking(p, slaagt, new Set(["huidig"]), () => true, () => {});
+        uit.push({ naam: "maximum bij dezelfde kans", max: max.huidig.bedrag, goed: max.huidig.bedrag >= p.W0 && max.huidig.bedrag < p.W0 * 1.05 });
+      }
+    }
+    // De uitleg op het scherm: alleen met een minimum.
+    const bewaard = invoer, teksten = [0, 20000].map(spaarMin => { invoer = { ...bewaard, spaarMin }; toonSpreiding(); return element("kansKop").textContent + " " + element("kansUitleg").hidden; });
+    invoer = bewaard; toonSpreiding();
+    uit.push({ naam: "uitleg", teksten, goed: teksten[0].endsWith("€ 0 over) true") && teksten[1].endsWith("minimale spaargeld over) false") });
+    return uit;`);
+  meld(minimum.every(m => m.goed), `slagingskans met minimaal spaargeld klopt in ${minimum.length} controles${minimum.filter(m => !m.goed).map(m => "; " + JSON.stringify(m)).join("")}`);
   // Nettopensioen in de maximale onttrekking: zonder heffingskortingen is dat bruto min box 1-belasting, vanaf de AOW-leeftijd.
   const pensioen = await f.js(`
     const p = { ...leesInvoer(), V0: 500000, n: 20, startjaar: 2029, ws: 2030, leeftijd: 60, aow: 67, pensA: 28000, b1: 0, ahkaan: 0, b1ta1: 17.94, b1g1: 39337, bron: "student", mu: 8, sigma: 15, nu: 5 };

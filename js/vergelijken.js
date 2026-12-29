@@ -210,7 +210,7 @@ function toonVergelijkResultaten(resultaten, zichtbaar) {
         });
       }))];
     }),
-    duoRij("Kans op eindvermogen van €0 of minder", resultaten.map(x => systemen.map(([s]) => {
+    duoRij(zichtbaar.some(({ tab }) => +tab.waarden.spaarMin > 0) ? "Kans dat hooguit je minimale spaargeld overblijft (zonder minimum: €0 of minder)" : "Kans op eindvermogen van €0 of minder", resultaten.map(x => systemen.map(([s]) => {
       if (x.vast) return "–";
       if (!x.spreiding) return "…";
       const k = vanStelsel(x.spreiding, s).kansNetto;

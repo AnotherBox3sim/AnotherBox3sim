@@ -569,8 +569,9 @@
           <!-- Eronder: de slagingskans en de maximale onttrekking die daarbij hoort. -->
           <div class="spreidingrij" data-uitgebreid>
             <div class="spreidingtabellen">
-              <h4 class="tabelkop">Slagingskans (meer dan € 0 over)</h4>
+              <h4 class="tabelkop" id="kansKop">Slagingskans (meer dan € 0 over)</h4>
               <div class="w"><table id="mcKans"></table></div>
+              <p id="kansUitleg" class="uitleg" hidden></p>
             </div>
             <div>
               <h4 class="tabelkop">
@@ -579,7 +580,8 @@
               <p class="uitleg">
                 Berekent per stelsel de hoogste onttrekking per jaar (op € 100
                 nauwkeurig, in prijzen van het startjaar) waarbij in minstens het
-                gekozen percentage van de simulaties meer dan € 0 overblijft. De
+                gekozen percentage van de simulaties meer dan € 0 overblijft
+                (of meer dan je minimale spaargeld, als je dat hebt ingevuld). De
                 andere invoer blijft gelijk. Het is een nettobedrag: de belasting
                 over je beleggingen is er al af. Verandert je onttrekking per
                 jaar in de loop van de tijd, dan rekent de tool hier met één
@@ -676,7 +678,7 @@
           Berekent voor alle scenario's die meedoen en per gekozen stelsel de
           hoogste jaarlijkse onttrekking (op € 100 nauwkeurig, in prijzen van
           het startjaar) waarbij het eindvermogen in minstens het gekozen
-          percentage van de simulaties boven € 0 blijft. Alleen de onttrekking per jaar
+          percentage van de simulaties boven € 0 blijft (of boven je minimale spaargeld, als je dat hebt ingevuld). Alleen de onttrekking per jaar
           wordt gevarieerd; verandert die in de loop van de tijd, dan rekent de tool met één vast bedrag voor alle jaren waarin je onttrekt. Het is een nettobedrag: wat je per jaar kunt uitgeven, zonder dat je daar nog belasting over betaalt. De belasting over je beleggingen (dividend, rente en winst bij verkoop) wordt apart berekend.
         </p>
         <div class="maxrij" data-uitgebreid>
@@ -832,6 +834,14 @@
           <span class="rand">Vermogen, onttrekking en inleg</span>
         </summary>
         <ul>
+          <li>
+            Slagingskans: een simulatie is geslaagd als er aan het eind meer dan
+            € 0 over is. Heb je minimaal spaargeld ingevuld, dan telt dat
+            spaargeld met de rente erop niet mee, want het blijft altijd staan.
+            Zijn de beleggingen en het andere spaargeld op, dan is de simulatie
+            dus niet geslaagd. De maximale onttrekking rekent met dezelfde
+            grens.
+          </li>
           <li>
             Reële waarden (instelling bij Looptijd en inflatie): de simulatie
             rekent altijd nominaal, met belasting op nominale bedragen. Met de
