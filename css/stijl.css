@@ -2864,3 +2864,22 @@ body #verg > .vouw:first-child {
 .vastekop:has(#scenariorij.alleenweergave) {
   padding-bottom: 3px;
 }
+
+/* ===== Tabblad Doelbedrag ===== */
+.doelvragen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+  gap: 0 20px;
+  align-items: start;
+}
+.doelvragen .velden {
+  margin-bottom: 14px;
+}
+#doelTab .uitleg {
+  margin: 10px 0 14px;
+  font-size: 13px;
+  color: var(--zacht);
+}
+#doelTab td:first-child {
+  white-space: normal;
+}

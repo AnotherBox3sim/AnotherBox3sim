@@ -76,6 +76,13 @@ try {
     const teLaag = onderkant.filter(([, onder]) => onder > hoogte).map(([naam, onder]) => `${naam} (${onder})`);
     if (breedte >= 1920) meld(!teLaag.length, `${breedte} Vergelijken: de invoer past onder de grafiek${teLaag.length ? ": niet " + teLaag.join(", ") : ""}`);
     await foto(`${breedte}-vergelijken`);
+    await f.js(`kies(tabbladen.length + 1)`);
+    const wachtDoel = `for (let i = 0; i < 240 && element("doelUitkomst").innerText.includes("Bezig"); i++) await new Promise(klaar => setTimeout(klaar, 100));`;
+    const doelTab = await f.js(`${wachtDoel} const uit = element("doelTab").innerText;
+      return { breed: ${breed}, hoog: document.documentElement.scrollHeight, rijen: element("doelInlegTabel").tBodies[0].rows.length + element("doelRendementTabel").tBodies[0].rows.length, fout: /NaN|undefined|Infinity|Bezig/.test(uit) };`);
+    meld(doelTab.rijen === 7 && !doelTab.fout, `${breedte} Doelbedrag: beide tabellen zijn ingevuld`);
+    if (breedte >= 1440) meld(doelTab.breed && doelTab.hoog <= hoogte, `${breedte} Doelbedrag: past op het scherm (${doelTab.hoog} van ${hoogte})`);
+    await foto(`${breedte}-doelbedrag`);
   }
   // Eén vinkje voor een vast rendement: het blijft gelden als er historische data wordt geladen, en een oud vinkje voor de dataset telt nog mee.
   const vast = await f.js(`
@@ -133,6 +140,30 @@ try {
       return { id, bedrag, goed: Math.abs(kansBij(bedrag) - kans) < 1e-9 && kans >= 0.9 && kansBij(bedrag + 100) < 0.9 };
     });`);
   meld(max.length === 4 && max.every(m => m.bedrag > 0 && m.goed), `maximale onttrekking klopt per stelsel: ${max.map(m => m.bedrag).join(", ")}`);
+  // Doelbedrag: apart nagerekend, zonder belasting maand voor maand en na belasting met alle simulaties, voor de verdeling en voor historische data.
+  const doelen = await f.js(`
+    const uit = [], oud = { maanden, bron: element("bron").value };
+    const maandVoorMaand = (V0, Km, rendementen) => rendementen.reduce((w, r) => { for (let m = 0; m < 12; m++) w = w * (1 + r) ** (1 / 12) + Km; return w; }, V0);
+    for (const [bron, data] of [["student", []], ["historisch", Array.from({ length: 120 }, (_, i) => 0.04 * Math.sin(i * 1.7) + 0.006)]]) {
+      maanden = data; koersData = false; element("bron").value = bron; element("sims").value = 600;
+      Object.entries({ doelBedrag: 300000, doelJaren: 15, doelStart: 20000 }).forEach(([id, w]) => { element(id).value = w; });
+      for (const stelsel of ["nieuw", "huidig", "vab"]) {
+        element("doelStelsel").value = stelsel;
+        const { p, doel } = leesDoel(), reeksen = Array.from({ length: p.sims }, (_, i) => maakSimulatieRendementen(p, i));
+        const zonder = Float64Array.from(reeksen, r => inlegZonderBelasting(doel, p.V0, r)).sort();
+        const na = await zoekDoelInleg(p, doel, stelsel, 900, zonder, () => true);
+        const deel = goed => reeksen.filter(goed).length / p.sims;
+        const kansNa = Km => deel(r => simuleer({ ...p, Km }, r)[stelsel].netto >= doel), kansZonder = Km => deel(r => maandVoorMaand(p.V0, Km, r) >= doel);
+        const goedNa = na.bedragen.every((Km, i) => kansNa(Km * 1.001) >= DOELKANSEN[i] && kansNa(Km * 0.99) < DOELKANSEN[i]);
+        const goedZonder = DOELKANSEN.every((k, i) => { const Km = zonder[plaatsVan(k, p.sims)]; return kansZonder(Km * 1.000001) >= k && kansZonder(Km * 0.999) < k; });
+        const vast = Array(p.n).fill(0.05), Km = inlegNaBelasting(p, doel, stelsel, vast);
+        const vastGoed = Math.abs(simuleer({ ...p, Km }, vast)[stelsel].netto - doel) < 1 && Math.abs(simuleer({ ...p, Km: inlegZonderBelasting(doel, p.V0, vast) }, vast).geen.eind - doel) < 1;
+        uit.push([bron, stelsel, goedNa, goedZonder, vastGoed, na.kans === kansNa(900), na.bedragen.map(Math.round).join("/")].join(" "));
+      }
+    }
+    maanden = oud.maanden; element("bron").value = oud.bron;
+    return uit;`);
+  meld(doelen.length === 6 && doelen.every(d => !d.includes("false")), `doelbedrag klopt met de aparte narekening: ${doelen.join(" | ")}`);
   // Nettopensioen in de maximale onttrekking: zonder heffingskortingen is dat bruto min box 1-belasting, vanaf de AOW-leeftijd.
   const pensioen = await f.js(`
     const p = { ...leesInvoer(), V0: 500000, n: 20, startjaar: 2029, ws: 2030, leeftijd: 60, aow: 67, pensA: 28000, b1: 0, ahkaan: 0, b1ta1: 17.94, b1g1: 39337, bron: "student", mu: 8, sigma: 15, nu: 5 };

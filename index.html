@@ -95,6 +95,56 @@
       </div>
     </div>
 
+    <!-- Tab Doelbedrag: welke inleg of welk rendement is nodig? -->
+    <div id="doelTab" hidden>
+      <fieldset class="groep" id="doelInvoer">
+        <legend>Je doel</legend>
+        <div class="velden">
+          <label>Doelbedrag (€)<input id="doelBedrag" type="number" min="0" step="any" value="100000" /></label>
+          <label>Looptijd (jaren, 1 tot 60)<input id="doelJaren" type="number" min="1" max="60" step="1" value="20" /></label>
+          <label>Startvermogen (€)<input id="doelStart" type="number" min="0" step="any" value="0" /></label>
+          <label>Belastingstelsel<select id="doelStelsel">
+              <option value="nieuw">2029</option>
+              <option value="huidig">huidig</option>
+              <option value="vab">VAB</option>
+            </select></label>
+          <label><input id="doelPartner" type="checkbox" /> Fiscaal partner</label>
+        </div>
+      </fieldset>
+      <p id="doelMelding"></p>
+      <div id="doelUitkomst">
+        <p id="doelBron" class="uitleg"></p>
+        <div class="doelvragen">
+          <fieldset class="groep">
+            <legend>Hoeveel moet ik per maand inleggen?</legend>
+            <div class="w"><table id="doelInlegTabel"></table></div>
+            <p class="uitleg">
+              Een kans van 75% betekent: met deze inleg haal je het doelbedrag
+              in 75% van de simulaties. Rendementen schommelen; wil je meer
+              zekerheid, dan moet je meer inleggen.
+            </p>
+          </fieldset>
+          <fieldset class="groep">
+            <legend>Welk gemiddeld rendement heb ik nodig?</legend>
+            <div class="velden">
+              <label>Inleg per maand (€)<input id="doelInleg" type="number" min="0" step="any" value="250" /></label>
+            </div>
+            <div class="w"><table id="doelRendementTabel"></table></div>
+            <p id="doelVergelijk" class="uitleg"></p>
+          </fieldset>
+        </div>
+        <p class="uitleg">
+          Zo rekent dit tabblad: je legt elke maand hetzelfde bedrag in, aan het
+          einde van de maand. Elk jaarrendement is omgerekend naar twaalf
+          gelijke maandrendementen. Alle bedragen zijn zonder correctie voor
+          inflatie: € 100.000 is over twintig jaar minder waard dan nu. Er zijn
+          geen kosten meegerekend. Voor de belasting is 2% van het rendement
+          dividend, dat je weer belegt. "Na belasting" is wat je overhoudt als
+          je aan het einde alles verkoopt.
+        </p>
+      </div>
+    </div>
+
     <!-- Tab Belastingtarieven -->
     <div id="tarief" hidden>
       <p>
@@ -1247,6 +1297,7 @@
     <script src="js/data.js"></script>
     <script src="js/instellingen.js"></script>
     <script src="js/bestand.js"></script>
+    <script src="js/doel.js"></script>
     <script src="js/start.js"></script>
   </body>
 </html>

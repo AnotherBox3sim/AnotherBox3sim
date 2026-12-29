@@ -185,16 +185,19 @@ function kies(i) {
   wisBevestigen = false;
   const vergelijken = i === tabbladen.length;
   element("sim").hidden = i >= tabbladen.length;
-  element("rendementen").hidden = i !== tabbladen.length + 3;
-  element("tarief").hidden = i !== tabbladen.length + 1;
-  element("data").hidden = i !== tabbladen.length + 2;
-  element("aannames").hidden = i !== tabbladen.length + 4;
-  element("staatTab").hidden = i !== tabbladen.length + 5;
+  element("doelTab").hidden = i !== tabbladen.length + 1;
+  element("rendementen").hidden = i !== tabbladen.length + 4;
+  element("tarief").hidden = i !== tabbladen.length + 2;
+  element("data").hidden = i !== tabbladen.length + 3;
+  element("aannames").hidden = i !== tabbladen.length + 5;
+  element("staatTab").hidden = i !== tabbladen.length + 6;
   element("verg").hidden = !vergelijken;
   if (i < tabbladen.length) laatsteTabblad = i;
   toonTabs();
   if (vergelijken) return toonVergelijking();
-  if (i > tabbladen.length) return stopSimulaties(); // hier is niets van de simulaties te zien
+  if (i > tabbladen.length) stopSimulaties(); // hier is niets van de simulaties te zien
+  if (i === tabbladen.length + 1) return toonDoel();
+  if (i > tabbladen.length) return;
   vulVelden(tabbladen[i]);
   herbereken();
 }
