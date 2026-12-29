@@ -95,6 +95,66 @@
       </div>
     </div>
 
+    <!-- Tab Doelbedrag: welke inleg of welk rendement is nodig? -->
+    <div id="doelTab" hidden>
+      <div class="doelinvoer">
+      <fieldset class="groep" id="doelInvoer">
+        <legend>Je doel</legend>
+        <div class="velden">
+          <label>Doelbedrag (€)<input id="doelBedrag" type="number" min="0" step="any" value="100000" /></label>
+          <label>Looptijd (jaren, 1 tot 60)<input id="doelJaren" type="number" min="1" max="60" step="1" value="20" /></label>
+          <label>Startvermogen (€)<input id="doelStart" type="number" min="0" step="any" value="0" /></label>
+        </div>
+        <div class="doelstelsels" role="group" aria-label="Belastingstelsels">
+          <span>Belastingstelsels</span>
+          <label><input id="doel2029" type="checkbox" checked /> 2029-stelsel</label>
+          <label><input id="doelHuidig" type="checkbox" checked /> Huidig stelsel</label>
+          <label><input id="doelVab" type="checkbox" checked /> VAB</label>
+          <label class="los"><input id="doelPartner" type="checkbox" /> Fiscaal partner</label>
+        </div>
+      </fieldset>
+      <fieldset class="groep" id="doelOpties">
+        <legend>Opties</legend>
+        <div class="velden">
+          <label>Dividend (% van de waarde per jaar)<input id="doelDividend" type="number" min="0" step="any" value="2" /></label>
+          <label>Inflatie (% per jaar)<input id="doelInflatie" type="number" min="0" step="any" value="2" disabled /></label>
+        </div>
+        <div class="doelstelsels">
+          <label><input id="doelInflatieAan" type="checkbox" /> Inflatiecorrectie (doelbedrag en inleg)</label>
+        </div>
+      </fieldset>
+      </div>
+      <p id="doelMelding"></p>
+      <div id="doelUitkomst">
+        <p id="doelBron" class="uitleg"></p>
+        <div class="doelvragen">
+          <fieldset class="groep">
+            <legend>Hoeveel moet ik per maand inleggen?</legend>
+            <div class="w"><table id="doelInlegTabel"></table></div>
+            <p class="uitleg" id="doelKansUitleg"></p>
+          </fieldset>
+          <fieldset class="groep">
+            <legend>Welk gemiddeld rendement heb ik nodig?</legend>
+            <div class="velden">
+              <label>Inleg per maand (€)<input id="doelInleg" type="number" min="0" step="any" value="250" /></label>
+            </div>
+            <div class="w"><table id="doelRendementTabel"></table></div>
+            <p id="doelVergelijk" class="uitleg"></p>
+          </fieldset>
+        </div>
+        <p class="uitleg">
+          Zo rekent dit tabblad: je legt aan het einde van elke maand in. Elk
+          jaarrendement is omgerekend naar twaalf gelijke maandrendementen.
+          <span id="doelInflatieUitleg"></span> Er zijn geen kosten
+          meegerekend. Dividend is een deel van het rendement en je belegt het
+          weer; het telt vooral voor de belasting in het 2029-stelsel. Bij de belastingstelsels zie
+          je wat nodig is om het doelbedrag na belasting over te houden, als je
+          aan het einde alles verkoopt. Tot 2029 geldt voor elk stelsel het
+          huidige stelsel. VAB is de vermogensaanwasbelasting.
+        </p>
+      </div>
+    </div>
+
     <!-- Tab Belastingtarieven -->
     <div id="tarief" hidden>
       <p>
@@ -1257,6 +1317,7 @@
     <script src="js/data.js"></script>
     <script src="js/instellingen.js"></script>
     <script src="js/bestand.js"></script>
+    <script src="js/doel.js"></script>
     <script src="js/start.js"></script>
   </body>
 </html>

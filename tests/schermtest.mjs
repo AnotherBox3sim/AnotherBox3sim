@@ -76,6 +76,15 @@ try {
     const teLaag = onderkant.filter(([, onder]) => onder > hoogte).map(([naam, onder]) => `${naam} (${onder})`);
     if (breedte >= 1920) meld(!teLaag.length, `${breedte} Vergelijken: de invoer past onder de grafiek${teLaag.length ? ": niet " + teLaag.join(", ") : ""}`);
     await foto(`${breedte}-vergelijken`);
+    await f.js(`kies(tabbladen.length + 1)`);
+    const wachtDoel = `for (let i = 0; i < 240 && element("doelUitkomst").innerText.includes("Bezig"); i++) await new Promise(klaar => setTimeout(klaar, 100));`;
+    const doelTab = await f.js(`${wachtDoel} const uit = element("doelTab").innerText;
+      return { breed: ${breed}, hoog: document.documentElement.scrollHeight, rijen: element("doelInlegTabel").tBodies[0].rows.length + element("doelRendementTabel").tBodies[0].rows.length, fout: /NaN|undefined|Infinity|Bezig/.test(uit), koppen: element("doelInlegTabel").tHead.rows[0].cells.length, schuift: [...element("doelTab").querySelectorAll(".w")].some(vak => vak.scrollWidth > vak.clientWidth + 1) };`);
+    meld(doelTab.rijen === 7 && doelTab.koppen === 5 && !doelTab.fout && !doelTab.schuift, `${breedte} Doelbedrag: beide tabellen zijn ingevuld, met een kolom per stelsel die past`);
+    if (breedte >= 1440) meld(doelTab.breed && doelTab.hoog <= hoogte, `${breedte} Doelbedrag: past op het scherm (${doelTab.hoog} van ${hoogte})`);
+    const blokken = await f.js(`return [...document.querySelectorAll(".doelinvoer > fieldset, .doelvragen > fieldset")].map(blok => blok.getBoundingClientRect()).map(r => [r.top, r.height].map(Math.round).join(" "))`);
+    if (breedte >= 1440) meld(blokken.length === 4 && blokken[0] === blokken[1] && blokken[2] === blokken[3], `${breedte} Doelbedrag: de blokken naast elkaar zijn even hoog (${blokken.join(" | ")})`);
+    await foto(`${breedte}-doelbedrag`);
   }
   // Eén vinkje voor een vast rendement: het blijft gelden als er historische data wordt geladen, en een oud vinkje voor de dataset telt nog mee.
   const vast = await f.js(`
@@ -156,6 +165,47 @@ try {
     uit.push({ naam: "uitleg", teksten, goed: teksten[0].endsWith("€ 0 over) true") && teksten[1].endsWith("minimale spaargeld over) false") });
     return uit;`);
   meld(minimum.every(m => m.goed), `slagingskans met minimaal spaargeld klopt in ${minimum.length} controles${minimum.filter(m => !m.goed).map(m => "; " + JSON.stringify(m)).join("")}`);
+  // Doelbedrag: apart nagerekend, zonder belasting maand voor maand en na belasting met alle simulaties, voor de verdeling en voor historische data.
+  const doelen = await f.js(`
+    const uit = [], oud = { maanden, bron: element("bron").value };
+    const maandVoorMaand = (V0, Km, rendementen) => { let inleg = Km; return rendementen.reduce((w, r) => { for (let m = 0; m < 12; m++) w = w * (1 + r) ** (1 / 12) + inleg; if (element("doelInflatieAan").checked) inleg *= 1.03; return w; }, V0); };
+    for (const [bron, data, dividend, inflatie] of [["student", [], 2, 0], ["student", [], 4, 1], ["historisch", Array.from({ length: 120 }, (_, i) => 0.04 * Math.sin(i * 1.7) + 0.006), 0, 1]]) {
+      maanden = data; koersData = false; element("bron").value = bron; element("sims").value = 600;
+      Object.entries({ doelBedrag: 300000, doelJaren: 15, doelStart: 20000, doelDividend: dividend, doelInflatieAan: inflatie, doelInflatie: 3 }).forEach(([id, w]) => zetVeld(id, w));
+      const { p, doel, stelsels } = leesDoel(), groei = inlegGroei(p), doelGoed = Math.abs(doel - (inflatie ? 300000 * 1.03 ** 14 : 300000)) < 0.01 && p.dy === dividend, reeksen = Array.from({ length: p.sims }, (_, i) => maakSimulatieRendementen(p, i));
+      const zonder = Float64Array.from(reeksen, r => inlegZonderBelasting(doel, p.V0, r, groei)).sort();
+      const alle = await zoekDoelInleg(p, doel, stelsels, 900, zonder, () => true);
+      for (const stelsel of stelsels) {
+        const na = alle[stelsel];
+        const deel = goed => reeksen.filter(goed).length / p.sims;
+        const kansNa = Km => deel(r => simuleer({ ...p, Km }, r)[stelsel].netto >= doel), kansZonder = Km => deel(r => maandVoorMaand(p.V0, Km, r) >= doel);
+        const goedNa = na.bedragen.every((Km, i) => kansNa(Km * 1.001) >= DOELKANSEN[i] && kansNa(Km * 0.99) < DOELKANSEN[i]);
+        const goedZonder = DOELKANSEN.every((k, i) => { const Km = zonder[plaatsVan(k, p.sims)]; return kansZonder(Km * 1.000001) >= k && kansZonder(Km * 0.999) < k; });
+        const vast = Array(p.n).fill(0.05), Km = inlegNaBelasting(p, doel, stelsel, vast);
+        const vastGoed = Math.abs(simuleer({ ...p, Km }, vast)[stelsel].netto - doel) < 1 && Math.abs(simuleer({ ...p, Km: inlegZonderBelasting(doel, p.V0, vast, groei) }, vast).geen.eind - doel) < 1;
+        uit.push([bron, "dividend " + dividend, "inflatie " + inflatie, stelsel, doelGoed, goedNa, goedZonder, vastGoed, na.kans === kansNa(900), na.bedragen.map(Math.round).join("/")].join(" "));
+      }
+    }
+    maanden = oud.maanden; element("bron").value = oud.bron;
+    return uit;`);
+  meld(doelen.length === 9 && doelen.every(d => !d.includes("false")), `doelbedrag klopt met de aparte narekening: ${doelen.join(" | ")}`);
+  // Doelbedrag volgt de bron en de waarden van Rendementen en simulaties, ook als er historische data is geladen.
+  const bronnen = await f.js(`
+    const oud = { maanden, sigma: element("sigma").value, mu: element("mu").value, vast: element("vastRend").value, bron: element("bron").value }, uit = [];
+    maanden = Array.from({ length: 48 }, (_, i) => (i % 2 ? 0.03 : -0.01)); koersData = false; element("sims").value = 50;
+    kies(tabbladen.length + 1);
+    const kijk = async (bron, velden = {}) => {
+      Object.entries(velden).forEach(([id, w]) => { element(id).value = w; });
+      element("bron").value = bron; element("bron").onchange();
+      for (let i = 0; i < 200 && element("doelUitkomst").innerText.includes("Bezig"); i++) await new Promise(klaar => setTimeout(klaar, 50));
+      const rijen = element("doelInlegTabel").tBodies[0].rows;
+      uit.push([bron, rijen[0].cells[0].textContent.match(/[(](.*)[)]/)[1], rijen.length, element("doelBron").textContent.includes({ historisch: "historische data", "data-gemiddeld": "gemiddelde van", vast: "vaste", normaal: "normale", student: "Student" }[bron])].join(" "));
+    };
+    await kijk("historisch"); await kijk("data-gemiddeld"); await kijk("vast", { vastRend: 6.5 }); await kijk("normaal", { mu: 5, sigma: 10 }); await kijk("student", { mu: 9, sigma: 20 });
+    maanden = oud.maanden; element("bron").value = oud.bron; element("sigma").value = oud.sigma; element("mu").value = oud.mu; element("vastRend").value = oud.vast; bronHandmatig = false; bewaarReeks(); kies(0); stopSimulaties();
+    return uit.join(" | ");`);
+  const datagemiddelde = ((((0.99 * 1.03) ** 6) - 1) * 100).toFixed(2).replace(".", ",") + "%";
+  meld(bronnen === `historisch ${datagemiddelde} 4 true | data-gemiddeld ${datagemiddelde} 1 true | vast 6,50% 1 true | normaal 5,00% 4 true | student 9,00% 4 true`, `doelbedrag volgt de gekozen rendementen (${bronnen})`);
   // Nettopensioen in de maximale onttrekking: zonder heffingskortingen is dat bruto min box 1-belasting, vanaf de AOW-leeftijd.
   const pensioen = await f.js(`
     const p = { ...leesInvoer(), V0: 500000, n: 20, startjaar: 2029, ws: 2030, leeftijd: 60, aow: 67, pensA: 28000, b1: 0, ahkaan: 0, b1ta1: 17.94, b1g1: 39337, bron: "student", mu: 8, sigma: 15, nu: 5 };

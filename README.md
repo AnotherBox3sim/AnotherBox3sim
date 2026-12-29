@@ -39,6 +39,7 @@ Deze tool is gevibecoded met Claude (van Anthropic): de code is geschreven in ee
 - Meerdere scenario's, te kopiëren, te hernoemen en te vergelijken.
 - Rendementen uit historische maandcijfers (willekeurige blokken uit de historische data), een vast rendement, of een normale of Student-t-verdeling.
 - Spreiding over duizenden simulaties, getoond als boxplots (mediaan, 25e-75e en 10e-90e percentiel), plus de kans dat het vermogen opraakt en de totalen van de mediane simulatie.
+- Doelbedrag: hoeveel je per maand moet inleggen om een bedrag te halen, en welk gemiddeld rendement je nodig hebt bij een bepaalde inleg. Zonder belasting en per belastingstelsel naast elkaar, met instelbaar dividend en naar keuze inflatiecorrectie.
 - Exporteren van grafieken en tabellen als PNG of als tekst voor Reddit.
 - Gegevens downloaden en weer uploaden als bestand, zodat je een scenario kunt bewaren of delen.
 

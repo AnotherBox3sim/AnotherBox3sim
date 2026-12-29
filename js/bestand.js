@@ -2,11 +2,11 @@
 // Gegevens van de tool opslaan in een bestand en weer laden: tabbladen, tarieven, rendementen, historische data en weergave-keuzes.
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
-const STAAT_SLEUTELS = [OPSLAG, TARIEFOPSLAG, REEKSOPSLAG, MAANDOPSLAG, KOERSOPSLAG, KOLOMOPSLAG, STELSELOPSLAG, CSVNAAMOPSLAG];
+const STAAT_SLEUTELS = [OPSLAG, TARIEFOPSLAG, REEKSOPSLAG, MAANDOPSLAG, KOERSOPSLAG, KOLOMOPSLAG, STELSELOPSLAG, CSVNAAMOPSLAG, DOELOPSLAG];
 const STAAT_NAMEN = {
   [OPSLAG]: "scenario's", [TARIEFOPSLAG]: "belastingtarieven", [REEKSOPSLAG]: "rendementen en simulaties",
   [MAANDOPSLAG]: "historische data", [KOERSOPSLAG]: "koersen na dividenduitkering", [KOLOMOPSLAG]: "kolomkeuze", [STELSELOPSLAG]: "stelselkeuze",
-  [CSVNAAMOPSLAG]: "namen van de databestanden",
+  [CSVNAAMOPSLAG]: "namen van de databestanden", [DOELOPSLAG]: "doelbedrag",
 };
 const HISTORIE_SLEUTELS = [MAANDOPSLAG, KOERSOPSLAG]; // de historische data en de keuze die daarbij hoort
 let ingelezenStaat = null;

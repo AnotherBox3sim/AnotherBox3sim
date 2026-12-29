@@ -317,7 +317,7 @@ const KOLOMOPSLAG = "box3-kolommen";
 const OPSLAG = "box3-tabbladen";
 
 // Bovenste rij: Scenario's, Vergelijken, Belastingtarieven, Historische data, Rendementen en simulaties.
-const HOOFDTABS = ["Scenario's", "Vergelijken", "Belastingtarieven", "Historische data", "Rendementen en simulaties", "Aannames", "Opslaan en laden"];
+const HOOFDTABS = ["Scenario's", "Vergelijken", "Doelbedrag", "Belastingtarieven", "Historische data", "Rendementen en simulaties", "Aannames", "Opslaan en laden"];
 
 // De stelsels: [id, naam], in de volgorde waarin ze op het scherm staan.
 const STELSELS = [["2029", "2029-stelsel"], ["huidig", "Huidig stelsel"], ["vab", "VAB"], ["geen", "Zonder belasting"]];
@@ -393,6 +393,8 @@ const EENMALIG_UITLEG = `<button type="button" id="eenmaligToevoegen">+ Toevoege
 const TARIEFOPSLAG = "box3-tarieven";
 
 const REEKSOPSLAG = "box3-reeks";
+
+const DOELOPSLAG = "box3-doel"; // de invoer van het tabblad Doelbedrag
 
 const BRONUITLEG = {
   historisch: "Elk jaar komt uit aaneengesloten blokken maanden uit de geladen data (de bootstrap).",

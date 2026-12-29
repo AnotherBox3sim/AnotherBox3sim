@@ -2864,3 +2864,43 @@ body #verg > .vouw:first-child {
 .vastekop:has(#scenariorij.alleenweergave) {
   padding-bottom: 3px;
 }
+
+/* ===== Tabblad Doelbedrag ===== */
+.doelinvoer,
+.doelvragen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+  gap: 0 20px;
+}
+/* Drie velden op één rij in het halve blok. */
+.doelinvoer .velden {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+.doelvragen .velden {
+  margin-bottom: 14px;
+}
+#doelTab .uitleg {
+  margin: 10px 0 14px;
+  font-size: 13px;
+  color: var(--zacht);
+}
+#doelTab td:first-child {
+  white-space: normal;
+}
+.doelstelsels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 14px;
+}
+.doelstelsels > span {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--zacht);
+}
+/* Fiscaal partner is geen stelsel: iets los van de rij. */
+.doelstelsels .los {
+  padding-left: 20px;
+  border-left: 1px solid var(--lijn);
+}
