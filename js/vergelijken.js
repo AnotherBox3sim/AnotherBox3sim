@@ -82,15 +82,15 @@ function toonVergelijking() {
         if (id.startsWith("#")) return blok(id.slice(1), false, true, true);
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>
-            veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")));
+            veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")), null, "", id);
         }
         if (id === "@aflossing") {
           return invoerRij("Extra aflossingen", zichtbaar.map(({ tab }) =>
-            veilig(aflossingenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${e.uit ? " (" + e.uit + " uit spaargeld)" : ""}`).join("; ") || "geen")));
+            veilig(aflossingenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${e.uit ? " (" + e.uit + " uit spaargeld)" : ""}`).join("; ") || "geen")), null, "", id);
         }
         if (id === "@eenmalig") {
           return invoerRij("Eenmalige onttrekking", zichtbaar.map(({ tab }) =>
-            veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")));
+            veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")), null, "", id);
         }
         if (id.startsWith("@")) { // de volgende kolommen van de onttrekking per maand of per jaar
           return invoerRij("Daarna (jaar: bedrag)", zichtbaar.map(({ tab }) => veilig(stappenAlsTekst(stappenVanTab(tab, id.slice(1))) || "geen")), id.slice(1),
@@ -147,7 +147,21 @@ function toonVergelijkSpreiding(resultaten, zichtbaar) {
 // Bouwstenen voor de tabellen. Blokkop; bij resultaatblokken staan de kopjes 2029-stelsel en huidig stelsel in dezelfde regel.
 const blok = (titel, metStelsels = false, invoer = false, sub = false) => ({ titel, metStelsels, invoer, sub });
 // Invoerrij: één waarde per tabblad, over alle kolommen van dat tabblad.
-const invoerRij = (label, waarden, veld = null, uitleg = "") => ({ label, waarden, veld, uitleg, invoer: true, anders: new Set(waarden).size > 1 });
+// veld: het gegeven dat je in de tabel kunt wijzigen (null = niet hier); bron: het gegeven dat een ander scenario kan overnemen.
+const invoerRij = (label, waarden, veld = null, uitleg = "", bron = veld) => ({ label, waarden, veld, uitleg, bron, invoer: true, anders: new Set(waarden).size > 1 });
+
+// Knopje om de waarde van een scenario over te nemen in de andere scenario's die meedoen. Het staat in rijen die verschillen en in de cel die je wijzigt.
+const overnemenKnop = (tab, bron) => `<button type="button" class="overnemen" data-van="${tab}" data-bron="${bron}" title="Neem deze waarde over in de andere scenario's" aria-label="Neem de waarde van ${veilig(tabbladen[tab].naam)} over in de andere scenario's">`
+  + `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h15M15 5l4 4M20 15H5M9 19l-4-4"></path></svg></button>`;
+const EENMALIGE_LIJSTEN = { "@inleg": ["inleggen", inleggenVanTab], "@aflossing": ["aflossingen", aflossingenVanTab], "@eenmalig": ["eenmalige", eenmaligenVanTab] };
+function neemOver(van, bron) {
+  const tab = tabbladen[van];
+  const [naam, waarde] = EENMALIGE_LIJSTEN[bron] ? [EENMALIGE_LIJSTEN[bron][0], EENMALIGE_LIJSTEN[bron][1](tab)]
+    : [bron, bron in STAPTABELLEN ? stappenVanTab(tab, bron) : tab.waarden[bron] ?? SIMVELDEN.find(([id]) => id === bron)[2]];
+  tabbladen.forEach(ander => { if (ander !== tab && ander.inVergelijking !== false) ander.waarden[naam] = kopie(waarde); });
+  bewaar();
+  toonVergelijking();
+}
 // Resultaatrij: per tabblad een rijtje [2029-stelsel, huidig stelsel, VAB].
 const duoRij = (label, paren) => ({ label, paren });
 
@@ -156,9 +170,10 @@ function vergelijkRijen(rijen, zichtbaar, systemen) {
   const kolommen = 1 + systemen.length * zichtbaar.length;
   const scheid = k => (k === 0 ? ' class="scheid"' : ""); // een lijn vóór elk scenario
   const kopStelsels = zichtbaar.map(() => systemen.map(([, naam], k) => `<th${scheid(k)}>${naam}</th>`).join("")).join("");
+  const knop = (rij, k) => (rij.anders && rij.bron ? overnemenKnop(zichtbaar[k].index, rij.bron) : "");
   const invoerCel = (rij, w, k) => rij.veld
-    ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Klik om te wijzigen">${w === "" ? "0" : w}</td>`
-    : `<td colspan="${systemen.length}" class="scheid">${w}</td>`;
+    ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Klik om te wijzigen">${w === "" ? "0" : w}${knop(rij, k)}</td>`
+    : `<td colspan="${systemen.length}" class="scheid">${w}${knop(rij, k)}</td>`;
   const cellen = rij => {
     if (rij.titel && rij.metStelsels) return `<tr class="blok"><th>${rij.titel}</th>${kopStelsels}</tr>`;
     if (rij.titel) return `<tr class="blok${rij.sub ? " sub" : ""}${rij.invoer ? " invoer" : ""}"><th colspan="${kolommen}">${rij.titel}</th></tr>`;

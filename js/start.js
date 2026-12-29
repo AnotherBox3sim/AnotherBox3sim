@@ -41,6 +41,13 @@ element("vi").ondblclick = gebeurtenis => {
 // Klik op een waarde in de invoertabel van Vergelijken om de invoer van dat tabblad te wijzigen.
 // Bij mousedown, want na het bewaren van een andere open cel is de tabel al opnieuw getekend voordat er een klik komt.
 element("vi").onmousedown = gebeurtenis => {
+  const knop = gebeurtenis.target.closest(".overnemen");
+  if (knop) {
+    if (gebeurtenis.button !== 0) return;
+    gebeurtenis.preventDefault();
+    if (sluitOpenCel) sluitOpenCel(true); // eerst bewaren wat je net hebt ingevuld
+    return neemOver(+knop.dataset.van, knop.dataset.bron);
+  }
   const cel = gebeurtenis.target.closest("td.wijzigbaar");
   if (gebeurtenis.button !== 0 || !cel || cel.querySelector("input")) return;
   gebeurtenis.preventDefault();
@@ -48,6 +55,12 @@ element("vi").onmousedown = gebeurtenis => {
   if (sluitOpenCel) sluitOpenCel(true); // bewaart de cel die nog openstond
   else element("vi").querySelector("input")?.blur(); // of de naam die werd gewijzigd
   wijzigCel(tab, veld);
+};
+
+// Met het toetsenbord komt er alleen een klik (detail 0).
+element("vi").onclick = gebeurtenis => {
+  const knop = gebeurtenis.target.closest(".overnemen");
+  if (knop && gebeurtenis.detail === 0) neemOver(+knop.dataset.van, knop.dataset.bron);
 };
 
 let sluitOpenCel = null; // sluit de cel die nu gewijzigd wordt (true = bewaren)
@@ -74,6 +87,7 @@ function wijzigCel(tabNummer, veldId) {
   veld.setAttribute("aria-label", "Nieuwe waarde");
   cel.textContent = "";
   cel.appendChild(veld);
+  if (tabbladen.filter(t => t.inVergelijking !== false).length > 1) cel.insertAdjacentHTML("beforeend", overnemenKnop(+tabNummer, id));
   let klaar = false;
   const stop = bewaren => {
     if (klaar) return;

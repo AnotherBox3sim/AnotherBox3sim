@@ -916,6 +916,44 @@ td.wijzigbaar input {
   text-align: right;
   padding: 2px 6px;
 }
+/* Knopje om een waarde over te nemen in de andere scenario's: links in de cel, zodat het bedrag op zijn plek blijft. */
+#vi td:has(.overnemen) {
+  position: relative;
+}
+.overnemen {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--lijn);
+  border-radius: 5px;
+  background: var(--vlak);
+  color: var(--nieuw);
+  opacity: 0;
+}
+#vi tr:hover .overnemen,
+.overnemen:focus-visible,
+input + .overnemen {
+  opacity: 1;
+}
+.overnemen:hover {
+  background: var(--nieuw);
+  color: var(--op-accent);
+}
+@media (hover: none) {
+  .overnemen {
+    opacity: 1;
+  }
+}
+td.wijzigbaar:has(.overnemen) input {
+  width: calc(100% - 20px);
+  min-width: 0;
+}
 tr.anders td:first-child {
   box-shadow: inset 4px 0 0 #e0a100;
   font-weight: 650;
@@ -6793,15 +6831,15 @@ function toonVergelijking() {
         if (id.startsWith("#")) return blok(id.slice(1), false, true, true);
         if (id === "@inleg") {
           return invoerRij("Eenmalige inleg", zichtbaar.map(({ tab }) =>
-            veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")));
+            veilig(inleggenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}`).join("; ") || "geen")), null, "", id);
         }
         if (id === "@aflossing") {
           return invoerRij("Extra aflossingen", zichtbaar.map(({ tab }) =>
-            veilig(aflossingenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${e.uit ? " (" + e.uit + " uit spaargeld)" : ""}`).join("; ") || "geen")));
+            veilig(aflossingenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${e.uit ? " (" + e.uit + " uit spaargeld)" : ""}`).join("; ") || "geen")), null, "", id);
         }
         if (id === "@eenmalig") {
           return invoerRij("Eenmalige onttrekking", zichtbaar.map(({ tab }) =>
-            veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")));
+            veilig(eenmaligenVanTab(tab).filter(e => e.bedrag !== "").map(e => `${e.jaar}: ${e.bedrag}${+e.herbeleg > 0 ? " (herbeleg " + e.herbeleg + "%)" : ""}`).join("; ") || "geen")), null, "", id);
         }
         if (id.startsWith("@")) { // de volgende kolommen van de onttrekking per maand of per jaar
           return invoerRij("Daarna (jaar: bedrag)", zichtbaar.map(({ tab }) => veilig(stappenAlsTekst(stappenVanTab(tab, id.slice(1))) || "geen")), id.slice(1),
@@ -6858,7 +6896,21 @@ function toonVergelijkSpreiding(resultaten, zichtbaar) {
 // Bouwstenen voor de tabellen. Blokkop; bij resultaatblokken staan de kopjes 2029-stelsel en huidig stelsel in dezelfde regel.
 const blok = (titel, metStelsels = false, invoer = false, sub = false) => ({ titel, metStelsels, invoer, sub });
 // Invoerrij: één waarde per tabblad, over alle kolommen van dat tabblad.
-const invoerRij = (label, waarden, veld = null, uitleg = "") => ({ label, waarden, veld, uitleg, invoer: true, anders: new Set(waarden).size > 1 });
+// veld: het gegeven dat je in de tabel kunt wijzigen (null = niet hier); bron: het gegeven dat een ander scenario kan overnemen.
+const invoerRij = (label, waarden, veld = null, uitleg = "", bron = veld) => ({ label, waarden, veld, uitleg, bron, invoer: true, anders: new Set(waarden).size > 1 });
+
+// Knopje om de waarde van een scenario over te nemen in de andere scenario's die meedoen. Het staat in rijen die verschillen en in de cel die je wijzigt.
+const overnemenKnop = (tab, bron) => `<button type="button" class="overnemen" data-van="${tab}" data-bron="${bron}" title="Neem deze waarde over in de andere scenario's" aria-label="Neem de waarde van ${veilig(tabbladen[tab].naam)} over in de andere scenario's">`
+  + `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h15M15 5l4 4M20 15H5M9 19l-4-4"></path></svg></button>`;
+const EENMALIGE_LIJSTEN = { "@inleg": ["inleggen", inleggenVanTab], "@aflossing": ["aflossingen", aflossingenVanTab], "@eenmalig": ["eenmalige", eenmaligenVanTab] };
+function neemOver(van, bron) {
+  const tab = tabbladen[van];
+  const [naam, waarde] = EENMALIGE_LIJSTEN[bron] ? [EENMALIGE_LIJSTEN[bron][0], EENMALIGE_LIJSTEN[bron][1](tab)]
+    : [bron, bron in STAPTABELLEN ? stappenVanTab(tab, bron) : tab.waarden[bron] ?? SIMVELDEN.find(([id]) => id === bron)[2]];
+  tabbladen.forEach(ander => { if (ander !== tab && ander.inVergelijking !== false) ander.waarden[naam] = kopie(waarde); });
+  bewaar();
+  toonVergelijking();
+}
 // Resultaatrij: per tabblad een rijtje [2029-stelsel, huidig stelsel, VAB].
 const duoRij = (label, paren) => ({ label, paren });
 
@@ -6867,9 +6919,10 @@ function vergelijkRijen(rijen, zichtbaar, systemen) {
   const kolommen = 1 + systemen.length * zichtbaar.length;
   const scheid = k => (k === 0 ? ' class="scheid"' : ""); // een lijn vóór elk scenario
   const kopStelsels = zichtbaar.map(() => systemen.map(([, naam], k) => `<th${scheid(k)}>${naam}</th>`).join("")).join("");
+  const knop = (rij, k) => (rij.anders && rij.bron ? overnemenKnop(zichtbaar[k].index, rij.bron) : "");
   const invoerCel = (rij, w, k) => rij.veld
-    ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Klik om te wijzigen">${w === "" ? "0" : w}</td>`
-    : `<td colspan="${systemen.length}" class="scheid">${w}</td>`;
+    ? `<td colspan="${systemen.length}" class="scheid wijzigbaar" data-tab="${zichtbaar[k].index}" data-veld="${rij.veld}" title="Klik om te wijzigen">${w === "" ? "0" : w}${knop(rij, k)}</td>`
+    : `<td colspan="${systemen.length}" class="scheid">${w}${knop(rij, k)}</td>`;
   const cellen = rij => {
     if (rij.titel && rij.metStelsels) return `<tr class="blok"><th>${rij.titel}</th>${kopStelsels}</tr>`;
     if (rij.titel) return `<tr class="blok${rij.sub ? " sub" : ""}${rij.invoer ? " invoer" : ""}"><th colspan="${kolommen}">${rij.titel}</th></tr>`;
@@ -8486,6 +8539,13 @@ element("vi").ondblclick = gebeurtenis => {
 // Klik op een waarde in de invoertabel van Vergelijken om de invoer van dat tabblad te wijzigen.
 // Bij mousedown, want na het bewaren van een andere open cel is de tabel al opnieuw getekend voordat er een klik komt.
 element("vi").onmousedown = gebeurtenis => {
+  const knop = gebeurtenis.target.closest(".overnemen");
+  if (knop) {
+    if (gebeurtenis.button !== 0) return;
+    gebeurtenis.preventDefault();
+    if (sluitOpenCel) sluitOpenCel(true); // eerst bewaren wat je net hebt ingevuld
+    return neemOver(+knop.dataset.van, knop.dataset.bron);
+  }
   const cel = gebeurtenis.target.closest("td.wijzigbaar");
   if (gebeurtenis.button !== 0 || !cel || cel.querySelector("input")) return;
   gebeurtenis.preventDefault();
@@ -8493,6 +8553,12 @@ element("vi").onmousedown = gebeurtenis => {
   if (sluitOpenCel) sluitOpenCel(true); // bewaart de cel die nog openstond
   else element("vi").querySelector("input")?.blur(); // of de naam die werd gewijzigd
   wijzigCel(tab, veld);
+};
+
+// Met het toetsenbord komt er alleen een klik (detail 0).
+element("vi").onclick = gebeurtenis => {
+  const knop = gebeurtenis.target.closest(".overnemen");
+  if (knop && gebeurtenis.detail === 0) neemOver(+knop.dataset.van, knop.dataset.bron);
 };
 
 let sluitOpenCel = null; // sluit de cel die nu gewijzigd wordt (true = bewaren)
@@ -8519,6 +8585,7 @@ function wijzigCel(tabNummer, veldId) {
   veld.setAttribute("aria-label", "Nieuwe waarde");
   cel.textContent = "";
   cel.appendChild(veld);
+  if (tabbladen.filter(t => t.inVergelijking !== false).length > 1) cel.insertAdjacentHTML("beforeend", overnemenKnop(+tabNummer, id));
   let klaar = false;
   const stop = bewaren => {
     if (klaar) return;

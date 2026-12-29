@@ -909,6 +909,44 @@ td.wijzigbaar input {
   text-align: right;
   padding: 2px 6px;
 }
+/* Knopje om een waarde over te nemen in de andere scenario's: links in de cel, zodat het bedrag op zijn plek blijft. */
+#vi td:has(.overnemen) {
+  position: relative;
+}
+.overnemen {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--lijn);
+  border-radius: 5px;
+  background: var(--vlak);
+  color: var(--nieuw);
+  opacity: 0;
+}
+#vi tr:hover .overnemen,
+.overnemen:focus-visible,
+input + .overnemen {
+  opacity: 1;
+}
+.overnemen:hover {
+  background: var(--nieuw);
+  color: var(--op-accent);
+}
+@media (hover: none) {
+  .overnemen {
+    opacity: 1;
+  }
+}
+td.wijzigbaar:has(.overnemen) input {
+  width: calc(100% - 20px);
+  min-width: 0;
+}
 tr.anders td:first-child {
   box-shadow: inset 4px 0 0 #e0a100;
   font-weight: 650;

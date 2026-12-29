@@ -86,6 +86,28 @@ try {
     if (breedte >= 1440) meld(blokken.length === 4 && blokken[0] === blokken[1] && blokken[2] === blokken[3], `${breedte} Doelbedrag: de blokken naast elkaar zijn even hoog (${blokken.join(" | ")})`);
     await foto(`${breedte}-doelbedrag`);
   }
+  // Een waarde overnemen in de andere scenario's: alleen in rijen die verschillen, alleen in scenario's die meedoen, en ook tijdens het invullen.
+  const over = await f.js(`
+    const oud = kopie(tabbladen), oudTab = vergelijkTab, uit = [];
+    const muis = doel => doel.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
+    const open = titel => [...element("vitabs").children].find(k => k.textContent === titel).click();
+    const cel = (tab, veld) => element("vi").querySelector('td[data-tab="' + tab + '"][data-veld="' + veld + '"]');
+    const stand = id => tabbladen.map(t => (typeof t.waarden[id] === "object" ? JSON.stringify(t.waarden[id]) : t.waarden[id])).join(",");
+    while (tabbladen.length < 4) tabbladen.push({ ...kopie(tabbladen[0]), naam: "Extra " + tabbladen.length, id: 90 + tabbladen.length });
+    tabbladen.length = 4; tabbladen.forEach((t, i) => { t.inVergelijking = i !== 3; Object.assign(t.waarden, { V0: 1000 * (i + 1), S0: 500, partner: i === 1 ? 1 : 0, inleggen: i === 2 ? [{ jaar: 2031, bedrag: "700" }] : [], wjStappen: i ? [] : [{ jaar: 2040, bedrag: "100" }] }); });
+    toonVergelijking(); open("Vermogen en inkomen");
+    uit.push(!cel(0, "S0").querySelector(".overnemen") && !!cel(0, "V0").querySelector(".overnemen")); // gelijk: geen knopje
+    muis(cel(1, "V0").querySelector(".overnemen")); uit.push(stand("V0"));
+    muis(cel(0, "S0")); cel(0, "S0").querySelector("input").value = 800; muis(cel(0, "S0").querySelector(".overnemen")); uit.push(stand("S0"));
+    open("Belasting"); cel(1, "partner").querySelector(".overnemen").click(); uit.push(stand("partner"));
+    open("Onttrekking"); muis(cel(0, "wjStappen").querySelector(".overnemen")); uit.push(stand("wjStappen"));
+    tabbladen[1].waarden.wjStappen[0].bedrag = "5"; uit.push(tabbladen[0].waarden.wjStappen[0].bedrag); // een eigen kopie, geen gedeelde lijst
+    open("Eenmalige inleg en onttrekking"); muis(element("vi").querySelector('[data-van="2"][data-bron="@inleg"]')); uit.push(stand("inleggen"));
+    uit.push(JSON.parse(localStorage.getItem(OPSLAG)).slice(0, 3).every(t => t.waarden.S0 === 800));
+    tabbladen.splice(0, tabbladen.length, ...oud); vergelijkTab = oudTab; bewaar(); toonVergelijking();
+    return uit.join(" | ");`);
+  const lijst = '[{"jaar":2040,"bedrag":"100"}]', los = '[{"jaar":2031,"bedrag":"700"}]';
+  meld(over === `true | 2000,2000,2000,4000 | 800,800,800,500 | 1,1,1,0 | ${lijst},${lijst},${lijst},[] | 100 | ${los},${los},${los},[] | true`, `Vergelijken: een waarde overnemen in de andere scenario's (${over})`);
   // Eén vinkje voor een vast rendement: het blijft gelden als er historische data wordt geladen, en een oud vinkje voor de dataset telt nog mee.
   const vast = await f.js(`
     const oud = { maanden, bron: element("bron").value, tab: kopie(tabbladen[0].waarden) }, uit = [];
