@@ -2866,11 +2866,15 @@ body #verg > .vouw:first-child {
 }
 
 /* ===== Tabblad Doelbedrag ===== */
+.doelinvoer,
 .doelvragen {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
   gap: 0 20px;
-  align-items: start;
+}
+/* Drie velden op één rij in het halve blok. */
+.doelinvoer .velden {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 }
 .doelvragen .velden {
   margin-bottom: 14px;
