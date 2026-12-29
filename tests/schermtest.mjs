@@ -79,8 +79,8 @@ try {
     await f.js(`kies(tabbladen.length + 1)`);
     const wachtDoel = `for (let i = 0; i < 240 && element("doelUitkomst").innerText.includes("Bezig"); i++) await new Promise(klaar => setTimeout(klaar, 100));`;
     const doelTab = await f.js(`${wachtDoel} const uit = element("doelTab").innerText;
-      return { breed: ${breed}, hoog: document.documentElement.scrollHeight, rijen: element("doelInlegTabel").tBodies[0].rows.length + element("doelRendementTabel").tBodies[0].rows.length, fout: /NaN|undefined|Infinity|Bezig/.test(uit) };`);
-    meld(doelTab.rijen === 7 && !doelTab.fout, `${breedte} Doelbedrag: beide tabellen zijn ingevuld`);
+      return { breed: ${breed}, hoog: document.documentElement.scrollHeight, rijen: element("doelInlegTabel").tBodies[0].rows.length + element("doelRendementTabel").tBodies[0].rows.length, fout: /NaN|undefined|Infinity|Bezig/.test(uit), koppen: element("doelInlegTabel").tHead.rows[0].cells.length, schuift: [...element("doelTab").querySelectorAll(".w")].some(vak => vak.scrollWidth > vak.clientWidth + 1) };`);
+    meld(doelTab.rijen === 7 && doelTab.koppen === 5 && !doelTab.fout && !doelTab.schuift, `${breedte} Doelbedrag: beide tabellen zijn ingevuld, met een kolom per stelsel die past`);
     if (breedte >= 1440) meld(doelTab.breed && doelTab.hoog <= hoogte, `${breedte} Doelbedrag: past op het scherm (${doelTab.hoog} van ${hoogte})`);
     await foto(`${breedte}-doelbedrag`);
   }
@@ -147,11 +147,11 @@ try {
     for (const [bron, data] of [["student", []], ["historisch", Array.from({ length: 120 }, (_, i) => 0.04 * Math.sin(i * 1.7) + 0.006)]]) {
       maanden = data; koersData = false; element("bron").value = bron; element("sims").value = 600;
       Object.entries({ doelBedrag: 300000, doelJaren: 15, doelStart: 20000 }).forEach(([id, w]) => { element(id).value = w; });
-      for (const stelsel of ["nieuw", "huidig", "vab"]) {
-        element("doelStelsel").value = stelsel;
-        const { p, doel } = leesDoel(), reeksen = Array.from({ length: p.sims }, (_, i) => maakSimulatieRendementen(p, i));
-        const zonder = Float64Array.from(reeksen, r => inlegZonderBelasting(doel, p.V0, r)).sort();
-        const na = await zoekDoelInleg(p, doel, stelsel, 900, zonder, () => true);
+      const { p, doel, stelsels } = leesDoel(), reeksen = Array.from({ length: p.sims }, (_, i) => maakSimulatieRendementen(p, i));
+      const zonder = Float64Array.from(reeksen, r => inlegZonderBelasting(doel, p.V0, r)).sort();
+      const alle = await zoekDoelInleg(p, doel, stelsels, 900, zonder, () => true);
+      for (const stelsel of stelsels) {
+        const na = alle[stelsel];
         const deel = goed => reeksen.filter(goed).length / p.sims;
         const kansNa = Km => deel(r => simuleer({ ...p, Km }, r)[stelsel].netto >= doel), kansZonder = Km => deel(r => maandVoorMaand(p.V0, Km, r) >= doel);
         const goedNa = na.bedragen.every((Km, i) => kansNa(Km * 1.001) >= DOELKANSEN[i] && kansNa(Km * 0.99) < DOELKANSEN[i]);

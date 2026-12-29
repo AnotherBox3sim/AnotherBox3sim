@@ -103,12 +103,13 @@
           <label>Doelbedrag (€)<input id="doelBedrag" type="number" min="0" step="any" value="100000" /></label>
           <label>Looptijd (jaren, 1 tot 60)<input id="doelJaren" type="number" min="1" max="60" step="1" value="20" /></label>
           <label>Startvermogen (€)<input id="doelStart" type="number" min="0" step="any" value="0" /></label>
-          <label>Belastingstelsel<select id="doelStelsel">
-              <option value="nieuw">2029</option>
-              <option value="huidig">huidig</option>
-              <option value="vab">VAB</option>
-            </select></label>
-          <label><input id="doelPartner" type="checkbox" /> Fiscaal partner</label>
+        </div>
+        <div class="doelstelsels" role="group" aria-label="Belastingstelsels">
+          <span>Belastingstelsels</span>
+          <label><input id="doel2029" type="checkbox" checked /> 2029-stelsel</label>
+          <label><input id="doelHuidig" type="checkbox" checked /> Huidig stelsel</label>
+          <label><input id="doelVab" type="checkbox" checked /> VAB</label>
+          <label class="los"><input id="doelPartner" type="checkbox" /> Fiscaal partner</label>
         </div>
       </fieldset>
       <p id="doelMelding"></p>
@@ -139,8 +140,10 @@
           gelijke maandrendementen. Alle bedragen zijn zonder correctie voor
           inflatie: € 100.000 is over twintig jaar minder waard dan nu. Er zijn
           geen kosten meegerekend. Voor de belasting is 2% van het rendement
-          dividend, dat je weer belegt. "Na belasting" is wat je overhoudt als
-          je aan het einde alles verkoopt.
+          dividend, dat je weer belegt. Bij de belastingstelsels zie
+          je wat nodig is om het doelbedrag na belasting over te houden, als je
+          aan het einde alles verkoopt. Tot 2029 geldt voor elk stelsel het
+          huidige stelsel. VAB is de vermogensaanwasbelasting.
         </p>
       </div>
     </div>

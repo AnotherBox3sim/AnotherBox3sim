@@ -2890,6 +2890,23 @@ body #verg > .vouw:first-child {
 #doelTab td:first-child {
   white-space: normal;
 }
+.doelstelsels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 14px;
+}
+.doelstelsels > span {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--zacht);
+}
+/* Fiscaal partner is geen stelsel: iets los van de rij. */
+.doelstelsels .los {
+  padding-left: 20px;
+  border-left: 1px solid var(--lijn);
+}
 </style>
   </head>
   <body>
@@ -2988,12 +3005,13 @@ body #verg > .vouw:first-child {
           <label>Doelbedrag (€)<input id="doelBedrag" type="number" min="0" step="any" value="100000" /></label>
           <label>Looptijd (jaren, 1 tot 60)<input id="doelJaren" type="number" min="1" max="60" step="1" value="20" /></label>
           <label>Startvermogen (€)<input id="doelStart" type="number" min="0" step="any" value="0" /></label>
-          <label>Belastingstelsel<select id="doelStelsel">
-              <option value="nieuw">2029</option>
-              <option value="huidig">huidig</option>
-              <option value="vab">VAB</option>
-            </select></label>
-          <label><input id="doelPartner" type="checkbox" /> Fiscaal partner</label>
+        </div>
+        <div class="doelstelsels" role="group" aria-label="Belastingstelsels">
+          <span>Belastingstelsels</span>
+          <label><input id="doel2029" type="checkbox" checked /> 2029-stelsel</label>
+          <label><input id="doelHuidig" type="checkbox" checked /> Huidig stelsel</label>
+          <label><input id="doelVab" type="checkbox" checked /> VAB</label>
+          <label class="los"><input id="doelPartner" type="checkbox" /> Fiscaal partner</label>
         </div>
       </fieldset>
       <p id="doelMelding"></p>
@@ -3024,8 +3042,10 @@ body #verg > .vouw:first-child {
           gelijke maandrendementen. Alle bedragen zijn zonder correctie voor
           inflatie: € 100.000 is over twintig jaar minder waard dan nu. Er zijn
           geen kosten meegerekend. Voor de belasting is 2% van het rendement
-          dividend, dat je weer belegt. "Na belasting" is wat je overhoudt als
-          je aan het einde alles verkoopt.
+          dividend, dat je weer belegt. Bij de belastingstelsels zie
+          je wat nodig is om het doelbedrag na belasting over te houden, als je
+          aan het einde alles verkoopt. Tot 2029 geldt voor elk stelsel het
+          huidige stelsel. VAB is de vermogensaanwasbelasting.
         </p>
       </div>
     </div>
@@ -8179,7 +8199,9 @@ element("staatToepassen").onclick = pasStaatToe;
 // Tabblad Doelbedrag: welke inleg per maand of welk gemiddeld rendement is nodig om een doelbedrag te halen?
 // Klassieke scripts (geen modules), zodat de tool ook werkt als je het HTML-bestand direct opent (file://).
 
-const DOELVELDEN = ["doelBedrag", "doelJaren", "doelStart", "doelStelsel", "doelPartner", "doelInleg"];
+// Per stelsel: het vinkje, de naam in simuleer() en de kop van de kolom.
+const DOELSTELSELS = [["doel2029", "nieuw", "2029-stelsel"], ["doelHuidig", "huidig", "Huidig stelsel"], ["doelVab", "vab", "VAB"]];
+const DOELVELDEN = ["doelBedrag", "doelJaren", "doelStart", ...DOELSTELSELS.map(([id]) => id), "doelPartner", "doelInleg"];
 const DOELKANSEN = [0.5, 0.75, 0.9];
 const DOELMAXSIMS = 4000; // meer simulaties maken de uitkomst hier nauwelijks nauwkeuriger
 
@@ -8187,7 +8209,6 @@ try {
   const bewaard = JSON.parse(localStorage.getItem(DOELOPSLAG)) || {};
   DOELVELDEN.forEach(id => { if (id in bewaard) zetVeld(id, bewaard[id]); });
 } catch (e) { /* standaardwaarden houden */ }
-if (!element("doelStelsel").value) element("doelStelsel").value = "nieuw"; // onbekende keuze in een oud of aangepast bestand
 
 // Alle invoer voor simuleer(): de standaardwaarden van een leeg scenario, met de tarieven van Belastingtarieven en de velden van dit tabblad.
 // Is er historische data geladen, dan rekent dit tabblad daar altijd mee; anders met de bron van Rendementen en simulaties.
@@ -8202,7 +8223,7 @@ function leesDoel() {
     bron, reeks: 1, gemmu: 0, vastRend: +element("vastRend").value || 0, blok: Math.max(1, Math.round(getal("blok") || 12)),
     mu: +element("mu").value || 0, sigma: getal("sigma"), nu: bron === "student" ? Math.min(100, Math.max(2.5, getal("nu") || 5)) : 0,
     sims: Math.min(DOELMAXSIMS, Math.max(10, Math.round(getal("sims")) || DOELMAXSIMS)) };
-  return { p, doel: getal("doelBedrag"), stelsel: element("doelStelsel").value, inleg: getal("doelInleg") };
+  return { p, doel: getal("doelBedrag"), stelsels: DOELSTELSELS.filter(([id]) => element(id).checked).map(([, stelsel]) => stelsel), inleg: getal("doelInleg") };
 }
 
 // Het samengestelde gemiddelde per jaar (als deel) van de data of de verdeling waar de simulaties uit trekken.
@@ -8240,60 +8261,74 @@ const inlegNaBelasting = (p, doel, stelsel, rendementen) =>
 // Plaats van een kans in een lijst die van laag naar hoog is gesorteerd: tot en met die plaats zit minstens dat deel van de simulaties.
 const plaatsVan = (kans, aantal) => Math.max(0, Math.ceil(kans * aantal - 1e-9) - 1);
 
-// Het eindvermogen van de simulaties met deze nummers, bij de inleg in p.
-async function doelEindwaarden(p, stelsel, nummers, mag) {
-  const eind = new Float64Array(nummers.length), plek = post => BEWAARD.findIndex(([s, wat]) => s === stelsel && wat === post);
-  const eindPlek = plek("eind"), latentPlek = eindigtVoorRegeling(p) ? -1 : plek("latent"); // alleen het 2029-stelsel heeft uitgestelde belasting
+// Het eindvermogen van de simulaties met deze nummers bij de inleg in p, voor elk stelsel in de lijst.
+async function doelEindwaarden(p, stelsels, nummers, mag) {
+  const plek = (stelsel, post) => BEWAARD.findIndex(([s, wat]) => s === stelsel && wat === post);
+  const lijst = stelsels.map(stelsel => ({ eind: new Float64Array(nummers.length), eindPlek: plek(stelsel, "eind"),
+    latentPlek: eindigtVoorRegeling(p) ? -1 : plek(stelsel, "latent") })); // alleen het 2029-stelsel heeft uitgestelde belasting
   const stukken = [];
   for (let van = 0; van < nummers.length; van += STUKGROOTTE) {
     stukken.push({ p, van, tot: Math.min(nummers.length, van + STUKGROOTTE), nummers, bewaar: (getallen, begin) => {
       for (let k = 0; k < getallen.length / BEWAARD.length; k++) {
         const rij = k * BEWAARD.length;
-        eind[begin + k] = getallen[rij + eindPlek] - (latentPlek >= 0 ? getallen[rij + latentPlek] : 0);
+        lijst.forEach(({ eind, eindPlek, latentPlek }) => { eind[begin + k] = getallen[rij + eindPlek] - (latentPlek >= 0 ? getallen[rij + latentPlek] : 0); });
       }
     } });
   }
   await verdeelOverKernen(stukken, mag, () => {});
-  return eind;
+  return lijst.map(({ eind }) => eind);
 }
 
-// Na belasting is de inleg niet direct uit te rekenen. Per simulatie houden we bij welke inleg net te weinig was (laag) en welke genoeg (hoog),
-// met het eindvermogen daarbij. Daartussen schatten we met een rechte lijn; op die schatting rekenen we opnieuw, tot het bedrag niet meer verandert.
+// Na belasting is de inleg niet direct uit te rekenen. Per stelsel en simulatie houden we bij welke inleg net te weinig was (laag) en welke genoeg
+// (hoog), met het eindvermogen daarbij. Daartussen schatten we met een rechte lijn; op die schatting rekenen we opnieuw, tot het bedrag niet meer verandert.
 // Dat hoeft alleen voor simulaties waarvan de schatting in de buurt ligt (marge): bij de andere is al duidelijk of het bedrag genoeg is.
-// zonder: de gesorteerde inleg zonder belasting, als beginpunt. Geeft per kans het maandbedrag, en de kans bij de ingevulde inleg.
-async function zoekDoelInleg(p, doel, stelsel, inleg, zonder, mag) {
-  const aantal = p.sims, laag = new Float64Array(aantal).fill(-1), hoog = new Float64Array(aantal).fill(Infinity);
-  const bijLaag = new Float64Array(aantal), bijHoog = new Float64Array(aantal);
-  const schat = i => (hoog[i] === Infinity || hoog[i] === 0 ? hoog[i]
+// Eén simulatie rekent alle stelsels door, dus wat we voor het ene stelsel uitrekenen, helpt ook bij de andere.
+// zonder: de gesorteerde inleg zonder belasting, als beginpunt. Geeft per stelsel de maandbedragen (bij DOELKANSEN) en de kans bij de ingevulde inleg;
+// klaar(stelsel, uitkomst) volgt zodra een stelsel af is.
+async function zoekDoelInleg(p, doel, stelsels, inleg, zonder, mag, klaar = () => {}) {
+  const aantal = p.sims, lijst = () => new Float64Array(aantal);
+  const metingen = stelsels.map(stelsel => ({ stelsel, laag: lijst().fill(-1), hoog: lijst().fill(Infinity), bijLaag: lijst(), bijHoog: lijst() }));
+  const schat = ({ laag, hoog, bijLaag, bijHoog }, i) => (hoog[i] === Infinity || hoog[i] === 0 ? hoog[i]
     : laag[i] < 0 ? 0 : laag[i] + (doel - bijLaag[i]) * (hoog[i] - laag[i]) / (bijHoog[i] - bijLaag[i]));
-  const meet = async (Km, marge = Infinity) => {
+  const meet = async (meting, Km, marge = Infinity) => {
     const nummers = [];
     for (let i = 0; i < aantal; i++) {
-      if (Km > laag[i] && Km < hoog[i] && (hoog[i] === Infinity || Math.abs(schat(i) - Km) <= marge * Km)) nummers.push(i);
+      if (Km > meting.laag[i] && Km < meting.hoog[i] && (meting.hoog[i] === Infinity || Math.abs(schat(meting, i) - Km) <= marge * Km)) nummers.push(i);
     }
     if (!nummers.length) return;
-    const eind = await doelEindwaarden({ ...p, Km }, stelsel, nummers, mag);
+    const waarden = await doelEindwaarden({ ...p, Km }, stelsels, nummers, mag);
     if (!mag()) return;
-    nummers.forEach((i, k) => { if (eind[k] >= doel) { hoog[i] = Km; bijHoog[i] = eind[k]; } else { laag[i] = Km; bijLaag[i] = eind[k]; } });
+    metingen.forEach(({ laag, hoog, bijLaag, bijHoog }, m) => nummers.forEach((i, k) => {
+      const eind = waarden[m][k];
+      if (Km <= laag[i] || Km >= hoog[i]) return; // hier wisten we al meer
+      if (eind >= doel) { hoog[i] = Km; bijHoog[i] = eind; } else { laag[i] = Km; bijLaag[i] = eind; }
+    }));
   };
-  const schatting = kans => Float64Array.from(hoog, (_, i) => schat(i)).sort()[plaatsVan(kans, aantal)];
-  if (p.V0 > 0) await meet(0); else laag.fill(0); // zonder startvermogen en zonder inleg blijft het € 0
+  if (p.V0 > 0) await meet(metingen[0], 0); else metingen.forEach(({ laag }) => laag.fill(0)); // zonder startvermogen en zonder inleg blijft het € 0
   let boven = Math.max(zonder[plaatsVan(DOELKANSEN.at(-1), aantal)] * 1.3, doel / (12 * p.n) / 4);
-  if (mag()) await meet(boven);
-  const bedragen = [];
-  for (const kans of DOELKANSEN) {
-    let Km = schatting(kans);
-    for (let ronde = 0; ronde < 25 && mag(); ronde++) {
-      if (Km === Infinity) boven *= 2;
-      await meet(Km === Infinity ? boven : Km, ronde ? 0.05 : 0.25);
-      const volgende = schatting(kans), klaar = Math.abs(volgende - Km) <= Math.max(0.1, Km * 1e-4);
-      Km = volgende;
-      if (klaar) break;
+  if (mag()) await meet(metingen[0], boven);
+  const uitkomsten = {};
+  for (const meting of metingen) {
+    const schattingen = () => Float64Array.from(meting.hoog, (_, i) => schat(meting, i));
+    const bijKans = kans => schattingen().sort()[plaatsVan(kans, aantal)];
+    const bedragen = [];
+    for (const kans of DOELKANSEN) {
+      let Km = bijKans(kans);
+      for (let ronde = 0; ronde < 25 && mag(); ronde++) {
+        if (Km === Infinity) boven *= 2;
+        await meet(meting, Km === Infinity ? boven : Km, ronde ? 0.05 : 0.25);
+        const volgende = bijKans(kans), stabiel = Math.abs(volgende - Km) <= Math.max(0.1, Km * 1e-4);
+        Km = volgende;
+        if (stabiel) break;
+      }
+      bedragen.push(Km);
     }
-    bedragen.push(Km);
+    if (mag()) await meet(meting, inleg, 0.25);
+    if (!mag()) return null;
+    uitkomsten[meting.stelsel] = { bedragen, kans: schattingen().filter(Km => Km <= inleg).length / aantal };
+    klaar(meting.stelsel, uitkomsten[meting.stelsel]);
   }
-  if (mag()) await meet(inleg, 0.25);
-  return mag() ? { bedragen, kans: Array.from(hoog, (_, i) => schat(i)).filter(Km => Km <= inleg).length / aantal } : null;
+  return uitkomsten;
 }
 
 const doelPercentage = deel => (deel * 100).toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
@@ -8304,15 +8339,14 @@ let doelRonde = 0;
 
 async function toonDoel() {
   const ronde = ++doelRonde, mag = () => ronde === doelRonde && !element("doelTab").hidden;
-  const { p, doel, stelsel, inleg } = leesDoel();
+  const { p, doel, stelsels, inleg } = leesDoel();
   const invoerOk = doel > 0, kan = kanRekenen() && invoerOk;
   element("doelMelding").textContent = !kanRekenen() ? GEEN_DATA : invoerOk ? "" : "Vul een doelbedrag in.";
   element("doelUitkomst").hidden = !kan;
   if (!kan) return;
 
   const vast = p.bron === "vast", gemiddeld = doelGemiddelde(p), gelijk = Array.from({ length: p.n }, () => gemiddeld);
-  const stelselNaam = element("doelStelsel").selectedOptions[0].textContent;
-  const koppen = ["", "Zonder belasting", `Na belasting (${stelselNaam})`];
+  const koppen = ["", "Zonder belasting", ...DOELSTELSELS.filter(([, stelsel]) => stelsels.includes(stelsel)).map(([, , kop]) => kop)];
   const eindjaar = STARTJAAR + p.n - 1;
   element("doelBron").textContent = (p.bron === "historisch"
     ? `Rendementen: historische data "${datasets[datasetKeuze]?.naam || "zonder naam"}", ${maanden.length} maanden, gemiddeld ${doelPercentage(gemiddeld)} per jaar.`
@@ -8322,36 +8356,36 @@ async function toonDoel() {
 
   // Vraag 1 zonder belasting en met een vast rendement, en vraag 2: direct uit te rekenen.
   const gemiddeldZonder = inlegZonderBelasting(doel, p.V0, gelijk);
-  const gemiddeldNa = inlegNaBelasting(p, doel, stelsel, gelijk);
+  const gemiddeldNa = stelsels.map(stelsel => inlegNaBelasting(p, doel, stelsel, gelijk));
   const zonder = vast ? null : Float64Array.from({ length: p.sims }, (_, i) => inlegZonderBelasting(doel, p.V0, maakSimulatieRendementen(p, i))).sort();
   const elkJaar = r => Array.from({ length: p.n }, () => r);
   const LAAGST = -0.99, HOOGST = 10; // zoekgebied: -99% tot 1000% per jaar
   const nodigZonder = laagsteWaarde(r => inlegZonderBelasting(doel, p.V0, elkJaar(r)) <= inleg, LAAGST, HOOGST);
   const metInleg = { ...p, Km: inleg };
-  const nodigNa = laagsteWaarde(r => eindNa(metInleg, stelsel, elkJaar(r)) >= doel, LAAGST, HOOGST);
+  const nodigNa = stelsels.map(stelsel => laagsteWaarde(r => eindNa(metInleg, stelsel, elkJaar(r)) >= doel, LAAGST, HOOGST));
   const rendementTekst = (r, om = x => x) => (r === Infinity ? "Niet haalbaar" : r === LAAGST ? "Geen" : doelPercentage(om(r)));
 
-  const toon = na => {
-    const wacht = '<span class="zacht">Bezig…</span>';
+  const na = {}; // per stelsel de uitkomst van de simulaties, zodra die klaar is
+  const toon = () => {
+    const perStelsel = tekst => stelsels.map(stelsel => (na[stelsel] ? tekst(na[stelsel]) : '<span class="zacht">Bezig…</span>'));
     tabel("doelInlegTabel", koppen, [
-      [`Elk jaar het gemiddelde (${doelPercentage(gemiddeld)})`, doelInlegTekst(gemiddeldZonder), doelInlegTekst(gemiddeldNa)],
-      ...(vast ? [] : DOELKANSEN.map((kans, i) => [`Kans van ${kans * 100}% dat je het haalt`, doelInlegTekst(zonder[plaatsVan(kans, p.sims)]), na ? doelInlegTekst(na.bedragen[i]) : wacht])),
+      [`Elk jaar het gemiddelde (${doelPercentage(gemiddeld)})`, doelInlegTekst(gemiddeldZonder), ...gemiddeldNa.map(doelInlegTekst)],
+      ...(vast ? [] : DOELKANSEN.map((kans, i) => [`Kans van ${kans * 100}% dat je het haalt`, doelInlegTekst(zonder[plaatsVan(kans, p.sims)]), ...perStelsel(({ bedragen }) => doelInlegTekst(bedragen[i]))])),
     ]);
     tabel("doelRendementTabel", koppen, [
-      ["Nodig per jaar", rendementTekst(nodigZonder), rendementTekst(nodigNa)],
-      ["Omgerekend per maand", rendementTekst(nodigZonder, naarMaand), rendementTekst(nodigNa, naarMaand)],
-      ...(vast ? [] : [["Kans dat je het haalt", procentHeel(zonder.filter(k => k <= inleg).length / p.sims), na ? procentHeel(na.kans) : wacht]]),
+      ["Nodig per jaar", rendementTekst(nodigZonder), ...nodigNa.map(r => rendementTekst(r))],
+      ["Omgerekend per maand", rendementTekst(nodigZonder, naarMaand), ...nodigNa.map(r => rendementTekst(r, naarMaand))],
+      ...(vast ? [] : [["Kans dat je het haalt", procentHeel(zonder.filter(k => k <= inleg).length / p.sims), ...perStelsel(({ kans }) => procentHeel(kans))]]),
     ]);
   };
   const totaal = p.V0 + inleg * 12 * p.n;
   element("doelVergelijk").textContent = `Je legt in totaal ${euro(totaal)} in${p.V0 > 0 ? ", inclusief je startvermogen" : ""}. `
     + (totaal >= doel ? "Dat is al genoeg voor je doelbedrag, dus je hebt geen positief rendement nodig."
       : `Ter vergelijking: het gemiddelde ${p.bron === "historisch" ? "van je historische data" : "waar de tool mee rekent"} is ${doelPercentage(gemiddeld)} per jaar.`);
-  toon(null);
-  if (vast) return;
+  toon();
+  if (vast || !stelsels.length) return;
   await adempauze();
-  const na = mag() ? await zoekDoelInleg(p, doel, stelsel, inleg, zonder, mag) : null;
-  if (na && mag()) toon(na);
+  if (mag()) await zoekDoelInleg(p, doel, stelsels, inleg, zonder, mag, (stelsel, uitkomst) => { na[stelsel] = uitkomst; toon(); });
 }
 
 const procentHeel = deel => (deel > 0 && deel < 0.01 ? "minder dan 1%" : deel < 1 && deel > 0.99 ? "meer dan 99%" : Math.round(deel * 100) + "%");
